@@ -38,7 +38,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 5. **Run everything:** `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`. Fix what breaks, including older tests.
 6. **Check end to end** when the issue delivers an endpoint or a screen: start the AppHost, exercise it and stop it.
 7. **Update `docs/`** in the same pull request (`docs/agents/guides/documentation.md`).
-8. **Open the pull request** with `Closes #<n>`, the title in English in the Conventional Commits format, and the test list with the result of each test. Wait for CI. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho" (step 9), set `status:blocked` instead of `status:in-review`, and say why.
+8. **Open the pull request** with `Closes #<n>`, the title in English in the Conventional Commits format, and the test list with the result of each test. Wait for CI. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho" (step 9), set `status:blocked` instead of `status:in-review`, and say why. The pull request stays open: to resume, fix the cause (or wait for the fix on `main`), update the branch and, with CI green, set `status:in-review`; do not start "Steps" again.
 9. **Publish the final report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
 10. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, **deliver the final report** in the conversation with the link to the comment and the new label, and stop. The owner merges after `/revisar-issue`.
 
@@ -68,7 +68,7 @@ When the issue is in `status:changes-requested`, the pull request is already ope
 5. **Fix each chosen finding** on the same branch, test-first, with the rules below. A new test takes the next free ID of the issue list. Commit per finding.
 6. **Run `check.ps1`**, push and wait for CI.
 7. **Publish the re-execution report** on the pull request (`gh pr comment <pr> --body-file <file>`), from the template below.
-8. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, deliver the report in the conversation with the new label, and stop. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho", set `status:blocked` instead of `status:in-review`, and say why, as in step 8 of "Steps".
+8. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, deliver the report in the conversation with the new label, and stop. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho", set `status:blocked` instead of `status:in-review`, and say why, as in step 8 of "Steps"; it resumes the same way, with `status:in-review` once CI is green.
 
 ## Rules for the tests
 
