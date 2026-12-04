@@ -17,13 +17,13 @@ Talk to the owner in Portuguese. The review report is written in Portuguese, fro
 ## Steps
 
 1. **Read the issue** (`gh issue view <n> --comments`) and find the pull request that closes it (`gh pr list --state all --search "<n> in:body"`; confirm the `Closes #<n>`). Without a pull request, stop and say so. If the pull request is already merged, say so in the first line of the report and review `main` at the merge commit: in step 4, update `main` instead of checking out the pull request.
-2. **Check the entry state** (`AGENTS.md`, "Issue states"): the issue must be in `status:in-review`. In any other state, say which state it is in and which command fits, and stop; go on only on the owner's explicit order in the conversation, recorded first in a comment on the issue (`gh issue comment <n> --body-file <file>`). A pull request that is already merged is reviewed whatever the label.
+2. **Check the entry state** (`AGENTS.md`, "Issue states"): the issue must be in `status:in-review`. Note the current `status:*` label: the label change in step 8 removes it (`<current>`). In any other state, say which state it is in and which command fits, and stop; go on only on the owner's explicit order in the conversation, recorded first in a comment on the issue (`gh issue comment <n> --body-file <file>`). A pull request that is already merged is reviewed whatever the label.
 3. **Read the pull request:** `gh pr view <pr> --comments`, `gh pr diff <pr>` and the CI status. The comments hold the execution report and any earlier review.
 4. **Read the documents** the issue cites. The review is against the written rule, not against a memory of it.
 5. **Bring the code:** `gh pr checkout <pr>`, then run `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`.
 6. **Check** the list below.
 7. **Publish the report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
-8. **Mark the issue** from the verdict: "Pode ir para a main" → `gh issue edit <n> --remove-label status:in-review --add-label status:approved`; "Corrigir antes do merge" → `--add-label status:changes-requested` instead. For a pull request already merged, change no label.
+8. **Mark the issue** from the verdict: "Pode ir para a main" → `gh issue edit <n> --remove-label <current> --add-label status:approved`; "Corrigir antes do merge" → `--add-label status:changes-requested` instead. For a pull request already merged, change no label.
 9. **Deliver the report** in the conversation, with the link to the comment and the new label, and stop. The next step goes in the last line of the report:
    - `status:approved`: the owner merges.
    - `status:changes-requested`: the owner says which findings to apply, in a pull request comment or in the next conversation, and runs `/executar-issue <n>` in a new conversation.

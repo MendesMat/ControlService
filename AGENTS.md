@@ -79,7 +79,7 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 | `status:approved` | Review approved; waiting for the owner's merge | `/revisar-issue` |
 | `status:blocked` | Stopped, waiting for an answer from the owner | The command that stopped; the owner, when answering, sets the label of the next step |
 
-- **At most one `status:*` label per issue.** After the merge, `Closes #<n>` closes the issue and the label stays as it is.
+- **At most one `status:*` label per issue.** After the merge, `Closes #<n>` closes the issue and the label stays as it is. Each command's first label change removes the current `status:*` label, the one its entry check read, not a fixed one, so a command started from another state on the owner's order does not leave two labels.
 - **Entry state.** Each command starts only from its entry label: `/levantar-issue` from `status:survey`, an open issue with no `status:*` label, or the text of a new issue; `/executar-issue` from `status:ready` or `status:changes-requested`; `/revisar-issue` from `status:in-review`. In any other state the command says which state the issue is in and which command fits, and stops. It goes on only on the owner's explicit order in the conversation, recorded in a comment on the issue.
 - **One issue at a time.** `/levantar-issue` and `/executar-issue` check whether another open issue is in `status:in-progress`, `status:in-review`, `status:changes-requested` or `status:approved` (work still outside `main`). If one is, they remind the owner of this rule and ask whether to go on, before starting.
 - **Dependencies.** Every issue listed under "Dependências" must be closed: `/levantar-issue` warns about an open one when presenting the draft; `/executar-issue` stops and names it.

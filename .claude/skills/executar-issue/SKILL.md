@@ -16,7 +16,7 @@ Talk to the owner in Portuguese. The final report is written in Portuguese, from
 
 The states and their rules are in `AGENTS.md`, "Issue states".
 
-1. **Check the entry state:** `gh issue view <n> --json state,labels`.
+1. **Check the entry state:** `gh issue view <n> --json state,labels`. Note the current `status:*` label: the first label change removes it (`<current>` below).
    - `status:ready`: a first execution; follow "Steps".
    - `status:changes-requested`: a re-execution; follow "Re-execution".
    - Any other state: say which state the issue is in and which command fits, and stop. Go on only on the owner's explicit order in the conversation, and record it first: `gh issue comment <n> --body-file <file>`, quoting the order.
@@ -28,7 +28,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 
 1. **Read the issue** (`gh issue view <n> --comments`) and the documents it cites.
 2. **Read the related code again** before changing it: it may have changed since the survey.
-3. **Prepare git:** the identity, an updated `main` and a new branch (`docs/agents/workflows/git-and-pull-requests.md`, steps 1 and 2). If a stop comment on the issue (see "When to stop in the middle") names a branch, check out that branch and go on from its partial work instead of creating a new one. Then mark the issue: `gh issue edit <n> --remove-label status:ready --add-label status:in-progress`.
+3. **Prepare git:** the identity, an updated `main` and a new branch (`docs/agents/workflows/git-and-pull-requests.md`, steps 1 and 2). If a stop comment on the issue (see "When to stop in the middle") names a branch, check out that branch and go on from its partial work instead of creating a new one. Then mark the issue: `gh issue edit <n> --remove-label <current> --add-label status:in-progress`.
 4. **For each test of the list, in order,** one full cycle:
    - **Red:** write the test, with the comment `// #<n>-T01` on the line above it. Run it filtered and confirm that it fails **for the expected reason**. A compile error for a type that does not exist yet counts; a typo in the test does not.
    - **Green:** the smallest code that makes the test pass.
@@ -64,7 +64,7 @@ When the issue is in `status:changes-requested`, the pull request is already ope
 1. **Find the pull request** (`gh pr list --state open --search "<n> in:body"`, confirming the `Closes #<n>`) and bring its branch: `gh pr checkout <pr>`, then `git pull`.
 2. **Read the latest review report:** `gh pr view <pr> --comments`. A pull request may have several reviews; use the **last** comment that starts with `# Issue #<n> — <título>: revisão`, not the first.
 3. **Read the owner's choices:** the pull request comments posted after that report, or the request in this conversation. If neither says which findings to apply, ask. **A finding the owner did not choose is not applied.**
-4. **Mark the issue:** `gh issue edit <n> --remove-label status:changes-requested --add-label status:in-progress`.
+4. **Mark the issue:** `gh issue edit <n> --remove-label <current> --add-label status:in-progress`.
 5. **Fix each chosen finding** on the same branch, test-first, with the rules below. A new test takes the next free ID of the issue list. Commit per finding.
 6. **Run `check.ps1`**, push and wait for CI.
 7. **Publish the re-execution report** on the pull request (`gh pr comment <pr> --body-file <file>`), from the template below.
