@@ -72,10 +72,10 @@ powershell.exe -NoProfile -File check.ps1
 git push -u origin feat/cpf-value-object
 ```
 
-Write the pull request body to a file, following `.github/pull_request_template.md` (What, Why, How to test, Checklist). Then:
+Write the pull request body to a file outside the repository, following `.github/pull_request_template.md` (What, Why, How to test, Checklist). Then:
 
 ```bash
-gh pr create --base main --title "feat(users): validate CPF check digits" --body-file pr-body.md
+gh pr create --base main --title "feat(users): validate CPF check digits" --body-file "$TEMP/pr-body-<n>.md"
 ```
 
 - The title follows Conventional Commits: it becomes the commit message on `main` after the squash merge.
