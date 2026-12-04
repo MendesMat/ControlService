@@ -68,7 +68,7 @@ When the issue is in `status:changes-requested`, the pull request is already ope
 5. **Fix each chosen finding** on the same branch, test-first, with the rules below. A new test takes the next free ID of the issue list. Commit per finding.
 6. **Run `check.ps1`**, push and wait for CI.
 7. **Publish the re-execution report** on the pull request (`gh pr comment <pr> --body-file <file>`), from the template below.
-8. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, deliver the report in the conversation with the new label, and stop.
+8. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, deliver the report in the conversation with the new label, and stop. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho", set `status:blocked` instead of `status:in-review`, and say why, as in step 8 of "Steps".
 
 ## Rules for the tests
 

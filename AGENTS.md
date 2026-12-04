@@ -83,7 +83,7 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 - **Entry state.** Each command starts only from its entry label: `/levantar-issue` from `status:survey`, an open issue with no `status:*` label, or the text of a new issue; `/executar-issue` from `status:ready` or `status:changes-requested`; `/revisar-issue` from `status:in-review`. In any other state the command says which state the issue is in and which command fits, and stops. It goes on only on the owner's explicit order in the conversation, recorded in a comment on the issue.
 - **One issue at a time.** `/levantar-issue` and `/executar-issue` check whether another open issue is in `status:in-progress`, `status:in-review`, `status:changes-requested` or `status:approved` (work still outside `main`). If one is, they remind the owner of this rule and ask whether to go on, before starting.
 - **Dependencies.** Every issue listed under "Dependências" must be closed: `/levantar-issue` warns about an open one when presenting the draft; `/executar-issue` stops and names it.
-- **The label changes in the last step** of each command, and the final message says the new label.
+- **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label.
 
 ## Tests
 

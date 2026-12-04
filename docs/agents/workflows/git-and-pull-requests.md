@@ -103,7 +103,7 @@ When CI is green and the work comes from an issue:
 1. Publish the final report on the pull request, from a file outside the repository:
 
    ```bash
-   gh pr comment <number> --body-file report.md
+   gh pr comment <number> --body-file "$TEMP/report-<n>.md"
    ```
 
 2. Move the issue to review ([AGENTS.md, "Issue states"](../../../AGENTS.md#issue-states)):
