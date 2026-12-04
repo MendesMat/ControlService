@@ -78,6 +78,8 @@ Write the pull request body to a file outside the repository, following `.github
 gh pr create --base main --title "feat(users): validate CPF check digits" --body-file "$TEMP/pr-body-<n>.md"
 ```
 
+`$TEMP` is the Git Bash variable; in PowerShell, use `$env:TEMP`.
+
 - The title follows Conventional Commits: it becomes the commit message on `main` after the squash merge.
 - When the work comes from an issue, the body contains `Closes #<number>`, so GitHub closes the issue when the owner merges. One pull request per issue; a large issue may be delivered in several pull requests, and only the last one closes it (the others say `Part of #<number>`).
 - Keep pull requests small and focused; split unrelated changes.
@@ -105,6 +107,8 @@ When CI is green and the work comes from an issue:
    ```bash
    gh pr comment <number> --body-file "$TEMP/report-<n>.md"
    ```
+
+   In PowerShell, use `$env:TEMP` instead of `$TEMP`.
 
 2. Move the issue to review ([AGENTS.md, "Issue states"](../../../AGENTS.md#issue-states)):
 
