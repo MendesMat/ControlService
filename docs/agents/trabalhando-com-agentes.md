@@ -94,6 +94,8 @@ A revisão só relata: ela não altera código. Se ela deixou a issue em `status
 2. Rode `/executar-issue <n>` numa conversa nova. O agente lê o último relatório de revisão e as suas escolhas, corrige na mesma branch, teste antes do código, e comenta no pull request o que mudou, achado por achado. Achado que você não escolheu não é aplicado.
 3. Rode `/revisar-issue <n>` de novo, numa conversa nova. A correção também passa por um segundo olhar antes de chegar à `main`.
 
+Uma revisão aprovada também pode trazer achados que você queira aplicar antes do merge. Nesse caso, diga quais, troque a label de `status:approved` para `status:changes-requested` e siga os passos 2 e 3 acima.
+
 Se o pull request já foi mesclado quando a revisão rodou, o relatório fica no pull request e os achados que você escolher viram uma issue nova, pelo `/levantar-issue`.
 
 ## Modelos e cota

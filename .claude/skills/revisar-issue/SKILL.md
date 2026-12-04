@@ -25,7 +25,7 @@ Talk to the owner in Portuguese. The review report is written in Portuguese, fro
 7. **Publish the report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
 8. **Mark the issue** from the verdict: "Pode ir para a main" → `gh issue edit <n> --remove-label <current> --add-label status:approved`; "Corrigir antes do merge" → `--add-label status:changes-requested` instead. For a pull request already merged, change no label.
 9. **Deliver the report** in the conversation, with the link to the comment and the new label, and stop. The next step goes in the last line of the report:
-   - `status:approved`: the owner merges.
+   - `status:approved`: the owner merges. To apply some findings before the merge, the owner says which, changes the label to `status:changes-requested` and runs `/executar-issue <n>` in a new conversation.
    - `status:changes-requested`: the owner says which findings to apply, in a pull request comment or in the next conversation, and runs `/executar-issue <n>` in a new conversation.
    - pull request already merged: the findings the owner chooses become a new issue, through `/levantar-issue`.
 
