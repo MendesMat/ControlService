@@ -63,7 +63,7 @@ When the issue is in `status:changes-requested`, the pull request is already ope
 
 1. **Find the pull request** (`gh pr list --state open --search "<n> in:body"`, confirming the `Closes #<n>`) and bring its branch: `gh pr checkout <pr>`, then `git pull`.
 2. **Read the latest review report:** `gh pr view <pr> --comments`. A pull request may have several reviews; use the **last** comment that starts with `# Issue #<n> — <título>: revisão`, not the first.
-3. **Read the owner's choices:** the pull request comments posted after that report, or the request in this conversation. If neither says which findings to apply, ask. **A finding the owner did not choose is not applied.**
+3. **Read the owner's choices:** the pull request comments posted after that report, or the request in this conversation. If the re-execution resumes after a stop, read also the last stop comment on the issue (`gh issue view <n> --comments`): it says which findings were already applied and holds the owner's answer. If none of them says which findings to apply, ask. **A finding the owner did not choose is not applied.**
 4. **Mark the issue:** `gh issue edit <n> --remove-label <current> --add-label status:in-progress`.
 5. **Fix each chosen finding** on the same branch, test-first, with the rules below. A new test takes the next free ID of the issue list. Commit per finding.
 6. **Run `check.ps1`**, push and wait for CI.
