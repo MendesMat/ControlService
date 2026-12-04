@@ -28,7 +28,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 
 1. **Read the issue** (`gh issue view <n> --comments`) and the documents it cites.
 2. **Read the related code again** before changing it: it may have changed since the survey.
-3. **Prepare git:** the identity, an updated `main` and a new branch (`docs/agents/workflows/git-and-pull-requests.md`, steps 1 and 2). Then mark the issue: `gh issue edit <n> --remove-label status:ready --add-label status:in-progress`.
+3. **Prepare git:** the identity, an updated `main` and a new branch (`docs/agents/workflows/git-and-pull-requests.md`, steps 1 and 2). If a stop comment on the issue (see "When to stop in the middle") names a branch, check out that branch and go on from its partial work instead of creating a new one. Then mark the issue: `gh issue edit <n> --remove-label status:ready --add-label status:in-progress`.
 4. **For each test of the list, in order,** one full cycle:
    - **Red:** write the test, with the comment `// #<n>-T01` on the line above it. Run it filtered and confirm that it fails **for the expected reason**. A compile error for a type that does not exist yet counts; a typo in the test does not.
    - **Green:** the smallest code that makes the test pass.
@@ -51,7 +51,9 @@ Only in these cases, explaining in the six points:
 - The current architecture makes the requirement needlessly complex.
 - The real code contradicts the issue in a way that changes the scope.
 
-To stop: commit and push the partial work to the branch, **without opening a pull request** (an open pull request suggests work ready for review); comment on the issue with the reason in the six points and the branch name (`gh issue comment <n> --body-file <file>`); then `gh issue edit <n> --remove-label status:in-progress --add-label status:blocked`, and tell the owner in the conversation, with the new label.
+To stop: commit and push the partial work to the branch, **without opening a pull request** (an open pull request suggests work ready for review); comment on the issue with the reason in the six points and the branch name (`gh issue comment <n> --body-file <file>`); then `gh issue edit <n> --remove-label status:in-progress --add-label status:blocked`, and tell the owner in the conversation, with the new label. When they answer, they set `status:ready`, and step 3 resumes on that branch.
+
+During a re-execution the pull request is already open: leave it open, push the partial work to its branch, and say in the comment which findings were already applied; then set `status:blocked` the same way. When the owner answers, they set `status:changes-requested`, and the re-execution resumes on the same pull request with the findings not yet applied.
 
 **A failing test is not a reason to stop:** fix it. After two failed attempts at the same problem, stop trying by trial and error and look for the root cause. If it stays unsolved, go on with the other tests and report that one as FALHOU, with what you tried.
 
