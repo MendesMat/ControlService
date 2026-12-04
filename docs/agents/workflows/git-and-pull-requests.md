@@ -72,11 +72,13 @@ powershell.exe -NoProfile -File check.ps1
 git push -u origin feat/cpf-value-object
 ```
 
-Write the pull request body to a file, following `.github/pull_request_template.md` (What, Why, How to test, Checklist). Then:
+Write the pull request body to a file outside the repository, following `.github/pull_request_template.md` (What, Why, How to test, Checklist). Then:
 
 ```bash
-gh pr create --base main --title "feat(users): validate CPF check digits" --body-file pr-body.md
+gh pr create --base main --title "feat(users): validate CPF check digits" --body-file "$TEMP/pr-body-<n>.md"
 ```
+
+`$TEMP` is the Git Bash variable; in PowerShell, use `$env:TEMP`.
 
 - The title follows Conventional Commits: it becomes the commit message on `main` after the squash merge.
 - When the work comes from an issue, the body contains `Closes #<number>`, so GitHub closes the issue when the owner merges. One pull request per issue; a large issue may be delivered in several pull requests, and only the last one closes it (the others say `Part of #<number>`).
@@ -98,7 +100,23 @@ gh pr update-branch
 
 ## 7. Hand over to the owner
 
-When CI is green, tell the owner in Portuguese: the pull request link, what changed, how you verified it, and anything they should look at closely. End with the next step: `/revisar-issue <n>` in a new conversation, before the merge. Then stop.
+When CI is green and the work comes from an issue:
+
+1. Publish the final report on the pull request, from a file outside the repository:
+
+   ```bash
+   gh pr comment <number> --body-file "$TEMP/report-<n>.md"
+   ```
+
+   In PowerShell, use `$env:TEMP` instead of `$TEMP`.
+
+2. Move the issue to review ([AGENTS.md, "Issue states"](../../../AGENTS.md#issue-states)):
+
+   ```bash
+   gh issue edit <n> --remove-label status:in-progress --add-label status:in-review
+   ```
+
+Then tell the owner in Portuguese: the pull request link, the link to the report comment, what changed, how you verified it, anything they should look at closely, and the new label. End with the next step: `/revisar-issue <n>` in a new conversation, before the merge. Then stop.
 
 ## 8. After the owner merges
 
