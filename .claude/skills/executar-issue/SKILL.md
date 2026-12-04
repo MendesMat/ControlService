@@ -124,7 +124,7 @@ Classes, interfaces, camadas, padrões ou pacotes novos: <cada um com o porquê>
 
 Problemas fora do escopo, que não foram alterados: <lista>, ou "nenhum".
 
-Estado da issue: `status:in-review`. Próximo passo: `/revisar-issue <n>`, numa conversa nova, **antes do merge**.
+Estado da issue: `<status:in-review ou status:blocked>`. Próximo passo: <`/revisar-issue <n>` numa conversa nova, **antes do merge**; ou, com CI vermelho, a causa e como retomar>.
 ```
 
 ## Re-execution report
@@ -146,5 +146,5 @@ Achados não aplicados, porque o dono não os escolheu: <números>, ou "nenhum".
 
 Suíte completa: <total> testes, <resultado>. Testes antigos alterados: <quais e por quê>, ou "nenhum".
 
-Estado da issue: `status:in-review`. Próximo passo: `/revisar-issue <n>`, numa conversa nova, **antes do merge**.
+Estado da issue: `<status:in-review ou status:blocked>`. Próximo passo: <`/revisar-issue <n>` numa conversa nova, **antes do merge**; ou, com CI vermelho, a causa e como retomar>.
 ```
