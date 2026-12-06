@@ -15,7 +15,7 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
         var page = query.Page ?? 1;
         var pageSize = query.PageSize ?? DefaultPageSize;
         var search = query.Search ?? string.Empty;
-        var filter = new UserListFilter(TextNormalization.Normalize(search), CpfDigitsIn(search), null, page, pageSize);
+        var filter = new UserListFilter(TextNormalization.Normalize(search), CpfDigitsIn(search), StatusOf(query.Status), page, pageSize);
 
         var result = await users.ListAsync(filter, cancellationToken);
 
@@ -29,6 +29,14 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
             .ToArray();
         return Result<ListUsersResponse>.Success(new ListUsersResponse(items, page, pageSize, result.TotalCount));
     }
+
+    // USR-20: only active users unless the person asks otherwise; `null` means every status.
+    private static UserStatus? StatusOf(string? status) => status switch
+    {
+        "inactive" => UserStatus.Inactive,
+        "all" => null,
+        _ => UserStatus.Active,
+    };
 
     // USR-38: the CPF is compared only when the search, without dots, dashes and spaces, is made only of digits.
     // A search with no digits at all must not compare it: an empty text is contained in every CPF.

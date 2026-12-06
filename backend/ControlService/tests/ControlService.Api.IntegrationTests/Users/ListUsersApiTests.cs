@@ -100,6 +100,24 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         (await FoundIdsAsync(client, token, $"x{fragment}")).ShouldNotContain(user.Id);
     }
 
+    // #59-T05
+    [Fact]
+    public async Task The_list_filters_by_status_and_shows_only_active_users_by_default() // USR-20
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        var active = await UserTestSupport.CreateListedUserAsync(factory.Services, $"Ativo {marker}", $"Ativo {marker}");
+        var inactive = await UserTestSupport.CreateListedUserAsync(factory.Services, $"Inativo {marker}", $"Inativo {marker}");
+        await AuthTestSupport.DeactivateUserAsync(factory.Services, inactive.Id);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+
+        (await FoundIdsAsync(client, token, new { search = marker })).ShouldBe([active.Id]);
+        (await FoundIdsAsync(client, token, new { search = marker, status = "" })).ShouldBe([active.Id]);
+        (await FoundIdsAsync(client, token, new { search = marker, status = "active" })).ShouldBe([active.Id]);
+        (await FoundIdsAsync(client, token, new { search = marker, status = "inactive" })).ShouldBe([inactive.Id]);
+        (await FoundIdsAsync(client, token, new { search = marker, status = "all" })).ShouldBe([active.Id, inactive.Id]);
+    }
+
     /// <summary>A CPF with valid check digits that belongs to nobody known: the rest of the assembly uses
     /// 52998224725, and a CPF is not unique (USR-08), so each test makes its own.</summary>
     private static string NewFictitiousCpf()
@@ -133,9 +151,12 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         return remainder == 10 ? 0 : remainder;
     }
 
-    private static async Task<Guid[]> FoundIdsAsync(HttpClient client, string token, string search)
+    private static Task<Guid[]> FoundIdsAsync(HttpClient client, string token, string search) =>
+        FoundIdsAsync(client, token, new { search });
+
+    private static async Task<Guid[]> FoundIdsAsync(HttpClient client, string token, object body)
     {
-        using var response = await SearchAsync(client, token, new { search });
+        using var response = await SearchAsync(client, token, body);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return (await response.ReadJsonAsync()).GetProperty("items").EnumerateArray()
             .Select(item => item.GetProperty("id").GetGuid()).ToArray();
