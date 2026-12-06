@@ -87,11 +87,11 @@ public static class UsersEndpoints
         return TypedResults.Created($"{ApiV1Group.Prefix}{UsersRoute}/{result.Value.Id}", result.Value);
     }
 
-    // A missing or null field is treated as empty, so it fails validation instead of crashing (API-12).
-    // `id`, `status`, `isSystem` and the audit fields are not read: the server decides them.
     // Every field is optional: a missing or null one means its default (API-17, USR-20).
     private sealed record ListUsersRequest(int? Page = null, int? PageSize = null, string? Search = null, string? Status = null);
 
+    // A missing or null field is treated as empty, so it fails validation instead of crashing (API-12).
+    // `id`, `status`, `isSystem` and the audit fields are not read: the server decides them.
     private sealed record SuggestLoginRequest(string? FullName = null);
 
     private sealed record CreateUserRequest(
