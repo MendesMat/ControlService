@@ -118,6 +118,20 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         (await FoundIdsAsync(client, token, new { search = marker, status = "all" })).ShouldBe([active.Id, inactive.Id]);
     }
 
+    // #59-T06
+    [Fact]
+    public async Task An_unknown_status_is_refused_under_the_status_field() // USR-39, API-15
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Reader);
+
+        using var response = await SearchAsync(client, token, new { status = "pending" });
+
+        var problem = await response.ShouldBeProblemAsync(
+            HttpStatusCode.BadRequest, "validation_failed", ProfileTestSupport.FieldsToFix);
+        problem.FieldErrors("status").ShouldBe(["Este filtro de situação não existe. Atualize a página e tente de novo."]);
+    }
+
     /// <summary>A CPF with valid check digits that belongs to nobody known: the rest of the assembly uses
     /// 52998224725, and a CPF is not unique (USR-08), so each test makes its own.</summary>
     private static string NewFictitiousCpf()

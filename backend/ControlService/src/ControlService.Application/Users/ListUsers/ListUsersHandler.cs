@@ -12,10 +12,15 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
 
     public async Task<Result<ListUsersResponse>> Handle(ListUsersQuery query, CancellationToken cancellationToken)
     {
+        if (!TryParseStatus(query.Status, out var status))
+        {
+            return Result<ListUsersResponse>.Failure(UserErrors.UnknownStatusFilter);
+        }
+
         var page = query.Page ?? 1;
         var pageSize = query.PageSize ?? DefaultPageSize;
         var search = query.Search ?? string.Empty;
-        var filter = new UserListFilter(TextNormalization.Normalize(search), CpfDigitsIn(search), StatusOf(query.Status), page, pageSize);
+        var filter = new UserListFilter(TextNormalization.Normalize(search), CpfDigitsIn(search), status, page, pageSize);
 
         var result = await users.ListAsync(filter, cancellationToken);
 
@@ -30,13 +35,26 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
         return Result<ListUsersResponse>.Success(new ListUsersResponse(items, page, pageSize, result.TotalCount));
     }
 
-    // USR-20: only active users unless the person asks otherwise; `null` means every status.
-    private static UserStatus? StatusOf(string? status) => status switch
+    // USR-20, USR-39: missing, null or empty means "active"; the values are compared exactly, so "Active" is unknown.
+    // `status` is `null` for "all".
+    private static bool TryParseStatus(string? text, out UserStatus? status)
     {
-        "inactive" => UserStatus.Inactive,
-        "all" => null,
-        _ => UserStatus.Active,
-    };
+        switch (text)
+        {
+            case null or "" or "active":
+                status = UserStatus.Active;
+                return true;
+            case "inactive":
+                status = UserStatus.Inactive;
+                return true;
+            case "all":
+                status = null;
+                return true;
+            default:
+                status = null;
+                return false;
+        }
+    }
 
     // USR-38: the CPF is compared only when the search, without dots, dashes and spaces, is made only of digits.
     // A search with no digits at all must not compare it: an empty text is contained in every CPF.
