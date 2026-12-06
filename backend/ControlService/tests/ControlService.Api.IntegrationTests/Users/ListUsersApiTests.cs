@@ -132,6 +132,26 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         problem.FieldErrors("status").ShouldBe(["Este filtro de situação não existe. Atualize a página e tente de novo."]);
     }
 
+    // #59-T07
+    [Fact]
+    public async Task The_paging_defaults_are_page_1_with_10_items_and_values_out_of_range_are_brought_to_the_limit() // API-17
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Reader);
+
+        (await PagingOfAsync(client, token, new { })).ShouldBe((1, 10));
+        (await PagingOfAsync(client, token, new { page = 0, pageSize = 500 })).ShouldBe((1, 100));
+        (await PagingOfAsync(client, token, new { page = -3, pageSize = 0 })).ShouldBe((1, 1));
+    }
+
+    private static async Task<(int Page, int PageSize)> PagingOfAsync(HttpClient client, string token, object body)
+    {
+        using var response = await SearchAsync(client, token, body);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.ReadJsonAsync();
+        return (page.GetProperty("page").GetInt32(), page.GetProperty("pageSize").GetInt32());
+    }
+
     /// <summary>A CPF with valid check digits that belongs to nobody known: the rest of the assembly uses
     /// 52998224725, and a CPF is not unique (USR-08), so each test makes its own.</summary>
     private static string NewFictitiousCpf()

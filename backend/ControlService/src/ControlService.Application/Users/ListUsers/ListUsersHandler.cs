@@ -9,6 +9,7 @@ namespace ControlService.Application.Users.ListUsers;
 public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRepository profiles) : IQueryHandler<ListUsersQuery, ListUsersResponse>
 {
     private const int DefaultPageSize = 10;
+    private const int MaxPageSize = 100;
 
     public async Task<Result<ListUsersResponse>> Handle(ListUsersQuery query, CancellationToken cancellationToken)
     {
@@ -17,8 +18,9 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
             return Result<ListUsersResponse>.Failure(UserErrors.UnknownStatusFilter);
         }
 
-        var page = query.Page ?? 1;
-        var pageSize = query.PageSize ?? DefaultPageSize;
+        // API-17: a value out of range is brought to the nearest limit, never refused.
+        var page = Math.Max(query.Page ?? 1, 1);
+        var pageSize = Math.Clamp(query.PageSize ?? DefaultPageSize, 1, MaxPageSize);
         var search = query.Search ?? string.Empty;
         var filter = new UserListFilter(TextNormalization.Normalize(search), CpfDigitsIn(search), status, page, pageSize);
 
