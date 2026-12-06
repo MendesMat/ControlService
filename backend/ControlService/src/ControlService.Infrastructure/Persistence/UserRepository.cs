@@ -48,4 +48,28 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
             .GroupBy(assignment => assignment.ProfileId)
             .Select(group => new { ProfileId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(entry => entry.ProfileId, entry => entry.Count, cancellationToken);
+
+    public async Task<UserPage> ListAsync(UserListFilter filter, CancellationToken cancellationToken)
+    {
+        var matching = dbContext.Users.AsNoTracking()
+            .Where(user => user.NormalizedDisplayName.Contains(filter.Search));
+
+        var total = await matching.CountAsync(cancellationToken);
+        var offset = (long)(filter.Page - 1) * filter.PageSize;
+        if (offset >= total)
+        {
+            return new UserPage([], total);
+        }
+
+        var rows = await matching
+            .OrderBy(user => user.NormalizedDisplayName).ThenBy(user => user.Id)
+            .Skip((int)offset).Take(filter.PageSize)
+            .Select(user => new { user.Id, user.Login, user.DisplayName, user.FullName, user.Status, user.IsSystem })
+            .ToListAsync(cancellationToken);
+
+        return new UserPage(
+            rows.Select(row => new UserListItem(row.Id, row.Login.Value, row.DisplayName, row.FullName, row.Status, row.IsSystem, []))
+                .ToArray(),
+            total);
+    }
 }
