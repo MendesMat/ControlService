@@ -144,6 +144,97 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         (await PagingOfAsync(client, token, new { page = -3, pageSize = 0 })).ShouldBe((1, 1));
     }
 
+    // #59-T08
+    [Fact]
+    public async Task Someone_denied_on_users_cannot_list_them() // PERM-26
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.PermissionProfiles, AccessLevel.Manager);
+
+        using var response = await SearchAsync(client, token, new { });
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden", ProfileTestSupport.Denied);
+    }
+
+    // #59-T09
+    [Fact]
+    public async Task Percent_and_underscore_in_the_search_are_plain_text_and_not_wildcards() // users.md (listing)
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Carla", $"Carla Dias {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Bruno", $"Bruno Lima {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Alvaro", $"Alvaro Reis {marker}");
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+
+        foreach (var search in new[] { $"{marker}%", $"{marker}_" })
+        {
+            using var response = await SearchAsync(client, token, new { search });
+
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            var page = await response.ReadJsonAsync();
+            page.GetProperty("totalCount").GetInt32().ShouldBe(0);
+            page.GetProperty("items").GetArrayLength().ShouldBe(0);
+        }
+    }
+
+    // #59-T10
+    [Fact]
+    public async Task Null_fields_mean_the_defaults() // API-17, USR-20
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        // The name sorts before nearly every other, so a deactivated user would be on the first page if it were not filtered.
+        var inactive = await UserTestSupport.CreateListedUserAsync(factory.Services, $"000000000000 Inativo {marker}", $"Inativo {marker}");
+        await AuthTestSupport.DeactivateUserAsync(factory.Services, inactive.Id);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Reader);
+
+        using var response = await SearchAsync(
+            client, token, new { page = (int?)null, pageSize = (int?)null, search = (string?)null, status = (string?)null });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.ReadJsonAsync();
+        page.GetProperty("page").GetInt32().ShouldBe(1);
+        page.GetProperty("pageSize").GetInt32().ShouldBe(10);
+        var items = page.GetProperty("items").EnumerateArray().ToArray();
+        items.ShouldNotBeEmpty();
+        items.ShouldAllBe(item => item.GetProperty("status").GetString() == "active");
+    }
+
+    // #59-T11
+    [Fact]
+    public async Task A_page_after_the_last_comes_empty_with_the_real_total() // API-17
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Carla", $"Carla Dias {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Bruno", $"Bruno Lima {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Alvaro", $"Alvaro Reis {marker}");
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+
+        using var response = await SearchAsync(client, token, new { search = marker, page = 5, pageSize = 2 });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.ReadJsonAsync();
+        page.GetProperty("items").GetArrayLength().ShouldBe(0);
+        page.GetProperty("page").GetInt32().ShouldBe(5);
+        page.GetProperty("totalCount").GetInt32().ShouldBe(3);
+    }
+
+    // #59-T12
+    [Fact]
+    public async Task A_reader_on_users_can_list_them() // PERM-03
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Reader);
+
+        using var response = await SearchAsync(client, token, new { });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.ReadJsonAsync()).EnumerateObject().Select(property => property.Name).Order().ShouldBe(
+            ["items", "page", "pageSize", "totalCount"]);
+    }
+
     private static async Task<(int Page, int PageSize)> PagingOfAsync(HttpClient client, string token, object body)
     {
         using var response = await SearchAsync(client, token, body);
