@@ -62,6 +62,33 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         items[1].GetProperty("profileNames").GetArrayLength().ShouldBe(0);
     }
 
+    // #59-T03
+    [Fact]
+    public async Task The_search_looks_in_the_full_name_the_display_name_and_the_login_ignoring_accents_and_case() // CNV-09
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        var byFullName = await UserTestSupport.CreateListedUserAsync(
+            factory.Services, $"Quim {marker}", $"Joaquim Fernández {marker}", login: $"a{marker}");
+        var byDisplayName = await UserTestSupport.CreateListedUserAsync(
+            factory.Services, $"Zélia Cardoso {marker}", $"Maria Silva {marker}", login: $"b{marker}");
+        var byLogin = await UserTestSupport.CreateListedUserAsync(
+            factory.Services, $"Pedro {marker}", $"Pedro Alves {marker}", login: $"entrada.{marker}");
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+
+        (await FoundIdsAsync(client, token, $"  FERNANDEZ {marker.ToUpperInvariant()} ")).ShouldBe([byFullName.Id]);
+        (await FoundIdsAsync(client, token, $"zelia cardoso {marker}")).ShouldBe([byDisplayName.Id]);
+        (await FoundIdsAsync(client, token, $"ENTRADA.{marker.ToUpperInvariant()}")).ShouldBe([byLogin.Id]);
+    }
+
+    private static async Task<Guid[]> FoundIdsAsync(HttpClient client, string token, string search)
+    {
+        using var response = await SearchAsync(client, token, new { search });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return (await response.ReadJsonAsync()).GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("id").GetGuid()).ToArray();
+    }
+
     private static Task<HttpResponseMessage> SearchAsync(HttpClient client, string token, object body) =>
         client.SendWithTokenAsync(HttpMethod.Post, UserTestSupport.SearchPath, token, body);
 

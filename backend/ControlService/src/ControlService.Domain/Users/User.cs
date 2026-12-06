@@ -17,6 +17,7 @@ public sealed class User : AuditedAggregate
         DisplayName = displayName.Trim();
         NormalizedDisplayName = TextNormalization.Normalize(DisplayName);
         FullName = fullName.Trim();
+        NormalizedFullName = TextNormalization.Normalize(FullName);
     }
 
     public Guid Id { get; }
@@ -32,6 +33,9 @@ public sealed class User : AuditedAggregate
     public string NormalizedDisplayName { get; }
 
     public string FullName { get; }
+
+    /// <summary>The full name without accents, in lowercase, for the list's search (CNV-09).</summary>
+    public string NormalizedFullName { get; }
 
     // Not a constructor parameter: EF Core cannot bind a complex property to one.
     public PersonalData PersonalData { get; private set; } = PersonalData.Empty;

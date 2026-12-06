@@ -51,8 +51,23 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
 
     public async Task<UserPage> ListAsync(UserListFilter filter, CancellationToken cancellationToken)
     {
-        var matching = dbContext.Users.AsNoTracking()
-            .Where(user => user.NormalizedDisplayName.Contains(filter.Search));
+        // Raw SQL because the login and the CPF are value objects stored through converters, which EF cannot search
+        // inside, as in ListLoginsStartingWithAsync. `strpos` takes the text literally, so "%" and "_" are plain
+        // characters, as they would not be in LIKE. An empty search is contained in every text, which is what
+        // "no filter" means; an empty CPF text must not be, so the CPF is compared only when there is one (USR-38).
+        // A missing CPF is NULL, and strpos(NULL, ...) is never true.
+        var status = filter.Status?.ToString();
+        var cpfDigits = filter.CpfDigits ?? string.Empty;
+        var matching = dbContext.Users
+            .FromSql($"""
+                SELECT * FROM users
+                WHERE ({status}::text IS NULL OR status = {status}::text)
+                  AND (strpos(full_name_normalized, {filter.Search}) > 0
+                    OR strpos(display_name_normalized, {filter.Search}) > 0
+                    OR strpos(login, {filter.Search}) > 0
+                    OR ({cpfDigits}::text <> '' AND strpos(cpf, {cpfDigits}) > 0))
+                """)
+            .AsNoTracking();
 
         var total = await matching.CountAsync(cancellationToken);
         var offset = (long)(filter.Page - 1) * filter.PageSize;

@@ -137,6 +137,11 @@ namespace ControlService.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("display_name_normalized");
 
+                    b.Property<string>("NormalizedFullName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("full_name_normalized");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text")
