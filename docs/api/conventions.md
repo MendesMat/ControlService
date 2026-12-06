@@ -11,7 +11,7 @@ The front-end calls the API only through its `api` object. Replacing the prototy
 | API-01 | Every route starts with `/api/v1` (decision 4). A breaking change goes to `/api/v2`. |
 | API-02 | Request and response bodies are JSON with the field names of the data model (CNV-02). CPF, phone and CEP are accepted with or without a mask and returned digits only (CNV-07). |
 | API-03 | Single-record responses include the display names of who acted: `createdByName`, `updatedByName` and, for users, `deactivatedByName`. |
-| API-04 | Personal data and passwords never travel in the URL, only in the body (for example `suggestLogin`), so they are not written to logs. |
+| API-04 | Personal data and passwords never travel in the URL, only in the body (for example `suggestLogin`), so they are not written to logs. A list whose search may hold personal data follows API-17. |
 
 ## Creating and versioning
 
@@ -27,6 +27,7 @@ The front-end calls the API only through its `api` object. Replacing the prototy
 | API-07 | Lists are **paged on the server**: the client asks only for what it shows ("page 1 of users with 'silva', 10 per page"), and the server searches, sorts, counts and returns `{ items, page, pageSize, totalCount }` (decision 17). This keeps large screens fast and never sends the browser data the person may not see. |
 | API-08 | Small reference lists come whole: permission profiles, the screen catalog and, in the future, payment methods. |
 | API-09 | Every uniqueness check (login, display name, profile name) is done by the server. |
+| API-17 | The page and the size come in the request: `page` starts at 1 and is 1 by default; `pageSize` is 10 by default and goes from 1 to 100. A value out of range is brought to the nearest limit, without an error, and the response carries the values actually used. A page after the last answers 200 with `items` empty, the `page` asked for and the real `totalCount`, so the screen can go back to the last page. A list whose search may hold personal data is asked for with `POST /api/v1/<collection>/search`, with `{ page, pageSize, search, ...filters }` in the body (API-04); a missing or `null` field means its default. |
 
 ## Authentication and authorization
 
