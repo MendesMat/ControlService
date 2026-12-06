@@ -32,6 +32,36 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         secondPage.GetProperty("totalCount").GetInt32().ShouldBe(3);
     }
 
+    // #59-T02
+    [Fact]
+    public async Task Each_item_has_only_the_list_fields_with_the_profile_names() // LGPD, USR-22, CNV-09
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        var withProfiles = await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Com perfis", $"Com Perfis {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Sem perfil", $"Sem Perfil {marker}");
+        var zeta = await ProfileTestSupport.CreateProfileAsync(factory.Services, $"Zeta {marker}");
+        var alamo = await ProfileTestSupport.CreateProfileAsync(factory.Services, $"álamo {marker}");
+        await ProfileTestSupport.AssignProfileAsync(factory.Services, withProfiles.Id, zeta);
+        await ProfileTestSupport.AssignProfileAsync(factory.Services, withProfiles.Id, alamo);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+
+        using var response = await SearchAsync(client, token, new { search = marker });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var items = (await response.ReadJsonAsync()).GetProperty("items").EnumerateArray().ToArray();
+        items.Length.ShouldBe(2);
+        var first = items[0];
+        first.EnumerateObject().Select(property => property.Name).Order().ShouldBe(
+            ["displayName", "fullName", "id", "isSystem", "login", "profileNames", "status"]);
+        first.GetProperty("id").GetGuid().ShouldBe(withProfiles.Id);
+        first.GetProperty("status").GetString().ShouldBe("active");
+        first.GetProperty("isSystem").GetBoolean().ShouldBeFalse();
+        first.GetProperty("profileNames").EnumerateArray().Select(name => name.GetString()).ShouldBe(
+            [$"álamo {marker}", $"Zeta {marker}"]);
+        items[1].GetProperty("profileNames").GetArrayLength().ShouldBe(0);
+    }
+
     private static Task<HttpResponseMessage> SearchAsync(HttpClient client, string token, object body) =>
         client.SendWithTokenAsync(HttpMethod.Post, UserTestSupport.SearchPath, token, body);
 

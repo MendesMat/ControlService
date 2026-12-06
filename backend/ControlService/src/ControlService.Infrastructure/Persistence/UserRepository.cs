@@ -64,11 +64,20 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
         var rows = await matching
             .OrderBy(user => user.NormalizedDisplayName).ThenBy(user => user.Id)
             .Skip((int)offset).Take(filter.PageSize)
-            .Select(user => new { user.Id, user.Login, user.DisplayName, user.FullName, user.Status, user.IsSystem })
+            .Select(user => new
+            {
+                user.Id,
+                user.Login,
+                user.DisplayName,
+                user.FullName,
+                user.Status,
+                user.IsSystem,
+                ProfileIds = EF.Property<List<ProfileAssignment>>(user, "_profileAssignments").Select(assignment => assignment.ProfileId).ToList(),
+            })
             .ToListAsync(cancellationToken);
 
         return new UserPage(
-            rows.Select(row => new UserListItem(row.Id, row.Login.Value, row.DisplayName, row.FullName, row.Status, row.IsSystem, []))
+            rows.Select(row => new UserListItem(row.Id, row.Login.Value, row.DisplayName, row.FullName, row.Status, row.IsSystem, row.ProfileIds))
                 .ToArray(),
             total);
     }
