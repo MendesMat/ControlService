@@ -14,7 +14,8 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
     {
         var page = query.Page ?? 1;
         var pageSize = query.PageSize ?? DefaultPageSize;
-        var filter = new UserListFilter(TextNormalization.Normalize(query.Search ?? string.Empty), null, null, page, pageSize);
+        var search = query.Search ?? string.Empty;
+        var filter = new UserListFilter(TextNormalization.Normalize(search), CpfDigitsIn(search), null, page, pageSize);
 
         var result = await users.ListAsync(filter, cancellationToken);
 
@@ -27,6 +28,14 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
                 item.IsSystem, NamesOf(item.ProfileIds, profileNames)))
             .ToArray();
         return Result<ListUsersResponse>.Success(new ListUsersResponse(items, page, pageSize, result.TotalCount));
+    }
+
+    // USR-38: the CPF is compared only when the search, without dots, dashes and spaces, is made only of digits.
+    // A search with no digits at all must not compare it: an empty text is contained in every CPF.
+    private static string? CpfDigitsIn(string search)
+    {
+        var withoutMask = new string(search.Where(character => character is not ('.' or '-' or ' ')).ToArray());
+        return withoutMask.Length > 0 && withoutMask.All(char.IsAsciiDigit) ? withoutMask : null;
     }
 
     // Alphabetical by the normalized name, so "álamo" comes before "Zeta" (CNV-09).

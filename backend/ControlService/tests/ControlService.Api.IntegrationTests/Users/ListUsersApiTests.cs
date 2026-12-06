@@ -81,6 +81,58 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         (await FoundIdsAsync(client, token, $"ENTRADA.{marker.ToUpperInvariant()}")).ShouldBe([byLogin.Id]);
     }
 
+    // #59-T04
+    [Fact]
+    public async Task The_search_matches_the_cpf_with_or_without_a_mask_and_only_when_it_is_made_of_digits() // CNV-08, USR-38
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        var cpf = NewFictitiousCpf();
+        var user = await UserTestSupport.CreateListedUserAsync(
+            factory.Services, $"Com CPF {marker}", $"Com Cpf {marker}", cpf: cpf);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+        var masked = $"{cpf[..3]}.{cpf[3..6]}.{cpf[6..9]}-{cpf[9..]}";
+        var fragment = cpf[3..9];
+
+        (await FoundIdsAsync(client, token, masked)).ShouldContain(user.Id);
+        (await FoundIdsAsync(client, token, cpf)).ShouldContain(user.Id);
+        (await FoundIdsAsync(client, token, fragment)).ShouldContain(user.Id);
+        (await FoundIdsAsync(client, token, $"x{fragment}")).ShouldNotContain(user.Id);
+    }
+
+    /// <summary>A CPF with valid check digits that belongs to nobody known: the rest of the assembly uses
+    /// 52998224725, and a CPF is not unique (USR-08), so each test makes its own.</summary>
+    private static string NewFictitiousCpf()
+    {
+        while (true)
+        {
+            var digits = new int[11];
+            for (var i = 0; i < 9; i++)
+            {
+                digits[i] = Random.Shared.Next(10);
+            }
+
+            digits[9] = CheckDigit(digits, 9, firstWeight: 10);
+            digits[10] = CheckDigit(digits, 10, firstWeight: 11);
+            if (digits.Distinct().Count() > 1)
+            {
+                return string.Concat(digits);
+            }
+        }
+    }
+
+    private static int CheckDigit(int[] digits, int count, int firstWeight)
+    {
+        var sum = 0;
+        for (var i = 0; i < count; i++)
+        {
+            sum += digits[i] * (firstWeight - i);
+        }
+
+        var remainder = sum * 10 % 11;
+        return remainder == 10 ? 0 : remainder;
+    }
+
     private static async Task<Guid[]> FoundIdsAsync(HttpClient client, string token, string search)
     {
         using var response = await SearchAsync(client, token, new { search });
