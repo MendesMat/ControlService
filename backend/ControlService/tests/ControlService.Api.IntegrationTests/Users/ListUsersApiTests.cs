@@ -77,8 +77,8 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
 
         (await FoundIdsAsync(client, token, $"  FERNANDEZ {marker.ToUpperInvariant()} ")).ShouldBe([byFullName.Id]);
-        (await FoundIdsAsync(client, token, $"zelia cardoso {marker}")).ShouldBe([byDisplayName.Id]);
-        (await FoundIdsAsync(client, token, $"ENTRADA.{marker.ToUpperInvariant()}")).ShouldBe([byLogin.Id]);
+        (await FoundIdsAsync(client, token, $"elia cardoso {marker}")).ShouldBe([byDisplayName.Id]);
+        (await FoundIdsAsync(client, token, $"TRADA.{marker.ToUpperInvariant()}")).ShouldBe([byLogin.Id]);
     }
 
     // #59-T04
@@ -218,6 +218,26 @@ public sealed class ListUsersApiTests(AuthApiFactory factory) : IClassFixture<Au
         var page = await response.ReadJsonAsync();
         page.GetProperty("items").GetArrayLength().ShouldBe(0);
         page.GetProperty("page").GetInt32().ShouldBe(5);
+        page.GetProperty("totalCount").GetInt32().ShouldBe(3);
+    }
+
+    // #59-T13
+    [Fact]
+    public async Task A_very_large_page_number_comes_empty_with_the_real_total() // API-17
+    {
+        var marker = ProfileTestSupport.UniqueSuffix();
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Carla", $"Carla Dias {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Bruno", $"Bruno Lima {marker}");
+        await UserTestSupport.CreateListedUserAsync(factory.Services, $"{marker} Alvaro", $"Alvaro Reis {marker}");
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
+
+        using var response = await SearchAsync(client, token, new { search = marker, page = int.MaxValue, pageSize = 100 });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.ReadJsonAsync();
+        page.GetProperty("items").GetArrayLength().ShouldBe(0);
+        page.GetProperty("page").GetInt32().ShouldBe(int.MaxValue);
         page.GetProperty("totalCount").GetInt32().ShouldBe(3);
     }
 
