@@ -22,6 +22,10 @@ function Invoke-Gh([string[]]$Arguments) {
     return $parsed
 }
 
+function Get-LabelNames($Issue) {
+    $Issue.labels | ForEach-Object { $_.name }
+}
+
 # The open issues in the "Blocked by" relation of an issue.
 function Get-OpenBlockers($Issue) {
     $nodes = @($Issue.blockedBy.nodes)
@@ -89,7 +93,7 @@ try {
 
     $openIssues = @($issues | Where-Object { $_.state -eq 'OPEN' } | Sort-Object number)
     foreach ($issue in $openIssues) {
-        $labels = @($issue.labels | ForEach-Object { $_.name })
+        $labels = @(Get-LabelNames $issue)
         if (-not $issue.milestone -and $labels -notcontains 'triage' -and $labels -notcontains 'postponed') {
             $problems += "#$($issue.number) has no milestone, no triage label and no postponed label"
         }
@@ -118,7 +122,7 @@ try {
         }
     }
 
-    $inTriage = @($openIssues | Where-Object { @($_.labels | ForEach-Object { $_.name }) -contains 'triage' }).Count
+    $inTriage = @($openIssues | Where-Object { @(Get-LabelNames $_) -contains 'triage' }).Count
     if ($inTriage) { $warnings += "$inTriage issue(s) waiting for triage" }
 
     $warnings | ForEach-Object { Write-Output "warning: $_" }
