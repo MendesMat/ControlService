@@ -22,6 +22,13 @@ function Invoke-Gh([string[]]$Arguments) {
     return $parsed
 }
 
+# The open issues in the "Blocked by" relation of an issue.
+function Get-OpenBlockers($Issue) {
+    $nodes = @($Issue.blockedBy.nodes)
+    if ($Issue.blockedBy.totalCount -ne $nodes.Count) { throw "gh did not list every blocker of #$($Issue.number)" }
+    $nodes | Where-Object { $_.state -eq 'OPEN' } | ForEach-Object { [int]$_.number }
+}
+
 $exitCode = 0
 $previousEncoding = [Console]::OutputEncoding
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -78,10 +85,13 @@ try {
             ForEach-Object { [int]$_.Groups[1].Value } |
             Where-Object { $_ -ne $issue.number -and $issuesByNumber[$_].state -eq 'OPEN' } |
             Select-Object -Unique)
-        $blockers = @($issue.blockedBy.nodes | ForEach-Object { [int]$_.number })
+        $blockers = @(Get-OpenBlockers $issue)
 
         foreach ($number in ($listed | Where-Object { $blockers -notcontains $_ })) {
             $warnings += "#$($issue.number) lists #$number under `"$heading`", but it is not in `"Blocked by`""
+        }
+        foreach ($number in ($blockers | Where-Object { $listed -notcontains $_ })) {
+            $warnings += "#$($issue.number) is blocked by #$number, but `"$heading`" does not list it"
         }
     }
 
