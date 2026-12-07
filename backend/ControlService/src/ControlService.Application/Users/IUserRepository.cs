@@ -25,4 +25,8 @@ public interface IUserRepository
 
     /// <summary>How many users have each profile, deactivated ones included. A profile nobody has is absent.</summary>
     Task<IReadOnlyDictionary<Guid, int>> CountByProfileAsync(CancellationToken cancellationToken);
+
+    /// <summary>One page of users matching the filter, ordered by normalized display name, read as a projection
+    /// (not the aggregate), with the total of the whole search. A page past the last has no items.</summary>
+    Task<UserPage> ListAsync(UserListFilter filter, CancellationToken cancellationToken);
 }

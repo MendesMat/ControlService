@@ -29,6 +29,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(user => user.NormalizedDisplayName).IsUnique().HasDatabaseName("ix_users_display_name_normalized");
 
         builder.Property(user => user.FullName).IsRequired();
+        builder.Property(user => user.NormalizedFullName).HasColumnName("full_name_normalized").IsRequired();
 
         builder.Property(user => user.Status).HasConversion<string>().IsRequired();
 

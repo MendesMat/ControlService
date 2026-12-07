@@ -12,6 +12,8 @@ internal static class UserTestSupport
 
     public const string SuggestionPath = "/api/v1/users/login-suggestion";
 
+    public const string SearchPath = "/api/v1/users/search";
+
     public const string TemporaryPassword = "temporaria-1";
 
     /// <summary>A complete, valid request body with fictitious data. `marker` makes the login and the names
@@ -45,6 +47,26 @@ internal static class UserTestSupport
         ["profileIds"] = Array.Empty<Guid>(),
         ["temporaryPassword"] = TemporaryPassword,
     };
+
+    /// <summary>Writes an active user straight to the database, for the list tests, which need names and a CPF
+    /// that the shared helper does not set. The login is the marker plus a short suffix, so it is unique.</summary>
+    public static async Task<User> CreateListedUserAsync(
+        IServiceProvider services, string displayName, string fullName, string? login = null, string? cpf = null)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var suffix = Guid.NewGuid().ToString("N")[..12];
+        login ??= $"u{suffix}";
+        var personalData = cpf is null
+            ? null
+            : PersonalData.Create(
+                Cpf.Create(cpf).Value, string.Empty, null, null, null, Address.Empty, EmergencyContact.Empty);
+        var user = User.Create(
+            Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, fullName, personalData);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
+    }
 
     /// <summary>Reads the user straight from the database, outside the API.</summary>
     public static async Task<User> FindUserAsync(IServiceProvider services, Guid id)

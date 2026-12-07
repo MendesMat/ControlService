@@ -23,4 +23,14 @@ public static class UserErrors
 
         return new Error("validation_failed", "Alguns campos precisam ser corrigidos.", Fields: fields);
     }
+
+    /// <summary>A list filter that is not `active`, `inactive` or `all` (USR-39). It is checked by the query handler,
+    /// since the validation decorator exists only for commands.</summary>
+    public static Error UnknownStatusFilter { get; } = new(
+        "validation_failed",
+        "Alguns campos precisam ser corrigidos.",
+        Fields: new Dictionary<string, string[]>
+        {
+            ["status"] = ["Este filtro de situação não existe. Atualize a página e tente de novo."],
+        });
 }

@@ -35,4 +35,7 @@ internal sealed class InMemoryUserRepository : IUserRepository
             .SelectMany(user => user.ProfileIds)
             .GroupBy(profileId => profileId)
             .ToDictionary(group => group.Key, group => group.Count()));
+
+    public Task<UserPage> ListAsync(UserListFilter filter, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("No handler test lists users yet: the list is tested through its endpoint.");
 }

@@ -48,4 +48,52 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
             .GroupBy(assignment => assignment.ProfileId)
             .Select(group => new { ProfileId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(entry => entry.ProfileId, entry => entry.Count, cancellationToken);
+
+    public async Task<UserPage> ListAsync(UserListFilter filter, CancellationToken cancellationToken)
+    {
+        // Raw SQL because the login and the CPF are value objects stored through converters, which EF cannot search
+        // inside, as in ListLoginsStartingWithAsync. `strpos` takes the text literally, so "%" and "_" are plain
+        // characters, as they would not be in LIKE. An empty search is contained in every text, which is what
+        // "no filter" means; an empty CPF text must not be, so the CPF is compared only when there is one (USR-38).
+        // A missing CPF is NULL, and strpos(NULL, ...) is never true.
+        var status = filter.Status?.ToString();
+        var cpfDigits = filter.CpfDigits ?? string.Empty;
+        var matching = dbContext.Users
+            .FromSql($"""
+                SELECT * FROM users
+                WHERE ({status}::text IS NULL OR status = {status}::text)
+                  AND (strpos(full_name_normalized, {filter.Search}) > 0
+                    OR strpos(display_name_normalized, {filter.Search}) > 0
+                    OR strpos(login, {filter.Search}) > 0
+                    OR ({cpfDigits}::text <> '' AND strpos(cpf, {cpfDigits}) > 0))
+                """)
+            .AsNoTracking();
+
+        var total = await matching.CountAsync(cancellationToken);
+        var offset = (long)(filter.Page - 1) * filter.PageSize;
+        if (offset >= total)
+        {
+            return new UserPage([], total);
+        }
+
+        var rows = await matching
+            .OrderBy(user => user.NormalizedDisplayName).ThenBy(user => user.Id)
+            .Skip((int)offset).Take(filter.PageSize)
+            .Select(user => new
+            {
+                user.Id,
+                user.Login,
+                user.DisplayName,
+                user.FullName,
+                user.Status,
+                user.IsSystem,
+                ProfileIds = EF.Property<List<ProfileAssignment>>(user, "_profileAssignments").Select(assignment => assignment.ProfileId).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return new UserPage(
+            rows.Select(row => new UserListItem(row.Id, row.Login.Value, row.DisplayName, row.FullName, row.Status, row.IsSystem, row.ProfileIds))
+                .ToArray(),
+            total);
+    }
 }

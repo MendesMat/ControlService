@@ -370,14 +370,14 @@ As sete primeiras também são o que permite testar um handler com um repositór
 
 ### 17. Listas paginadas no servidor
 
-1. **O que é.** A tela pede só o que vai mostrar ("página 1, 10 por página, busca 'silva'"). O servidor filtra, ordena, conta e devolve `{ items, page, pageSize, totalCount }`. **Ainda não está construído:** a primeira lista chega com o cadastro de usuários. Por enquanto é a regra API-07 do contrato.
+1. **O que é.** A tela pede só o que vai mostrar ("página 1, 10 por página, busca 'silva'"). O servidor filtra, ordena, conta e devolve `{ items, page, pageSize, totalCount }`. A primeira lista é a de usuários (regras API-07 e API-17). Ela é pedida por `POST /api/v1/users/search`, com a página e os filtros no corpo, e não por `GET` com a busca na URL: a busca pode ter um trecho de CPF, e endereços ficam gravados em logs, proxies e telemetria (API-04).
 2. **Que problema resolve.** Não se envia ao navegador mil registros para mostrar dez.
 3. **O que acontece sem isso.** A tela baixa tudo e filtra em JavaScript. Funciona com 50 registros e trava com 5.000.
-4. **Quanto custa.** Cada lista recebe parâmetros de página, busca e ordenação, e faz duas consultas: os itens e o total.
+4. **Quanto custa.** Cada lista recebe parâmetros de página, busca e ordenação, e faz duas consultas: os itens e o total. A busca por trecho do CPF e do login é escrita em SQL, porque o EF Core não procura dentro de Value Objects com conversor; ela usa `strpos`, para que `%` e `_` sejam texto comum. Cada lista devolve uma projeção, não o agregado, e a resposta de página ainda não tem um tipo comum: ele nasce quando a segunda lista chegar.
 5. **Alternativas mais simples.** Devolver a lista inteira.
 6. **Por que escolhemos assim.** O front-end já foi desenhado com esse formato, e mudar o contrato de uma lista depois que a tela existe custa mais do que nascer paginada.
 
-- **Onde ver no código:** ainda não há; a regra está em [api/conventions.md](api/conventions.md).
+- **Onde ver no código:** [ListUsersHandler.cs](../backend/ControlService/src/ControlService.Application/Users/ListUsers/ListUsersHandler.cs), a consulta `ListAsync` em [UserRepository.cs](../backend/ControlService/src/ControlService.Infrastructure/Persistence/UserRepository.cs), a rota em [UsersEndpoints.cs](../backend/ControlService/src/ControlService.API/Users/UsersEndpoints.cs) e as regras em [api/conventions.md](api/conventions.md).
 - **Em uma frase:** o servidor devolve só a página pedida e o total, e o navegador nunca recebe o que não vai mostrar.
 
 ## Bloco C — Login e permissões

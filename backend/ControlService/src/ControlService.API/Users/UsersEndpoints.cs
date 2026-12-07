@@ -4,6 +4,7 @@ using ControlService.Application.Common;
 using ControlService.Application.Users;
 using ControlService.Application.Users.CreateUser;
 using ControlService.Application.Users.GetUser;
+using ControlService.Application.Users.ListUsers;
 using ControlService.Application.Users.SuggestLogin;
 using ControlService.Domain.Access;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,10 @@ public static class UsersEndpoints
             .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Reader)
             .WithSummary("One user with the names of who acted; the version is in the body and in the ETag.");
 
+        api.MapPost($"{UsersRoute}/search", ListUsers)
+            .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Reader)
+            .WithSummary("A page of users, filtered by a search and a status; the filters travel in the body, never in the URL.");
+
         api.MapPost($"{UsersRoute}/login-suggestion", SuggestLogin)
             .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Editor)
             .WithSummary("Suggests a login from a full name; the name travels in the body, never in the URL.");
@@ -30,6 +35,15 @@ public static class UsersEndpoints
             .WithSummary("Registers a user with a temporary password the person must replace at the first sign-in.");
 
         return api;
+    }
+
+    private static async Task<Results<Ok<ListUsersResponse>, ProblemHttpResult>> ListUsers(
+        ListUsersRequest request,
+        IQueryHandler<ListUsersQuery, ListUsersResponse> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.Handle(new ListUsersQuery(request.Page, request.PageSize, request.Search, request.Status), cancellationToken);
+        return result.IsFailure ? result.Error.ToProblem() : TypedResults.Ok(result.Value);
     }
 
     private static async Task<Results<Ok<SuggestLoginResponse>, ProblemHttpResult>> SuggestLogin(
@@ -72,6 +86,9 @@ public static class UsersEndpoints
         httpContext.Response.WriteETag(result.Value.Version);
         return TypedResults.Created($"{ApiV1Group.Prefix}{UsersRoute}/{result.Value.Id}", result.Value);
     }
+
+    // Every field is optional: a missing or null one means its default (API-17, USR-20).
+    private sealed record ListUsersRequest(int? Page = null, int? PageSize = null, string? Search = null, string? Status = null);
 
     // A missing or null field is treated as empty, so it fails validation instead of crashing (API-12).
     // `id`, `status`, `isSystem` and the audit fields are not read: the server decides them.

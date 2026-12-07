@@ -6,7 +6,7 @@ Registering people, keeping their data, deactivating and reactivating them. Sign
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 3 (value objects), 12 (ids), 15 (deactivation), 16 (Admin), 17 (paging), 21 (temporary password).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md), [glossary](../glossary.md).
 
-**Not built yet.** The record, the registration (`createUser`), the single-record read (`getUser`) and `suggestLogin` are built (issue #11). Still to come: the list (#59), changing the record (#60), deactivating and reactivating (#61, which also ends the person's sessions, AUTH-21) and resetting the password (#62). The `signature` field is not part of the record yet (USR-36): the API neither accepts nor returns it until a screen needs it on a document.
+**Not built yet.** The record, the registration (`createUser`), the single-record read (`getUser`) and `suggestLogin` are built (issue #11), and so is the list (`listUsers`, issue #59). Still to come: changing the record (#60, which must also keep `full_name_normalized` up to date when the full name changes), deactivating and reactivating (#61, which also ends the person's sessions, AUTH-21) and resetting the password (#62). The `signature` field is not part of the record yet (USR-36): the API neither accepts nor returns it until a screen needs it on a document.
 
 ## Data model
 
@@ -144,6 +144,15 @@ In a new record, the login is suggested while the full name is typed, until some
 
 The deactivation confirmation is: *{Nome} não vai mais conseguir entrar no sistema. Você pode reativar depois.* If the record has unsaved changes, it adds: *As alterações não salvas neste cadastro serão descartadas.* After deactivating or reactivating, the tab goes back to the list.
 
+## Listing
+
+| ID | Rule |
+|---|---|
+| USR-38 | The search compares the CPF only when the searched text, without dots, dashes and spaces, is made only of digits; a part of the CPF is enough. A search with any other character looks only in the names and the login. |
+| USR-39 | A `status` that is not `active`, `inactive` or `all` is refused with 400 `validation_failed`, with the message under the field `status`: *"Este filtro de situação não existe. Atualize a página e tente de novo."* The values are compared exactly (`Active` is unknown); a missing, `null` or empty `status` means `active` (USR-20). |
+
+The paging rules (page and page size, limits, a page after the last) are API-17.
+
 ## Users without a profile
 
 | ID | Rule |
@@ -191,6 +200,7 @@ Verbatim, in Portuguese. The creation and password reset messages are in [authen
 | User changed | Cadastro de *{nome}* salvo. |
 | User deactivated | Acesso de *{nome}* desativado. |
 | User reactivated | Acesso de *{nome}* reativado. A pessoa já pode entrar no sistema. |
+| Unknown status filter in the list (USR-39) | Este filtro de situação não existe. Atualize a página e tente de novo. |
 
 ## Operations
 
@@ -198,7 +208,7 @@ Minimum levels follow [permission profiles](permission-profiles.md#what-each-lev
 
 | Front-end method | Route | Minimum level | Notes |
 |---|---|---|---|
-| `listUsers({ page, pageSize, search, status })` | `GET /api/v1/users` | Reader | Paged, see below |
+| `listUsers({ page, pageSize, search, status })` | `POST /api/v1/users/search` | Reader | Paged, see below. A `POST` because the search may hold part of a CPF, and personal data never goes in the URL (API-04, API-17); the four fields travel in the body |
 | `getUser(id)` | `GET /api/v1/users/{id}` | Reader | |
 | `suggestLogin(fullName)` | `POST /api/v1/users/login-suggestion` | Editor | Full name in the body, never in the URL (personal data). Answers 200 `{ "login": "ana.souza" }`, or `{ "login": "" }` when there is no suggestion (USR-15) |
 | `createUser(data)` | `POST /api/v1/users` | Editor | `data` includes `temporaryPassword` (USR-35). Answers 201 with the created user, `Location` and `ETag`; the password never comes back (AUTH-19) |
@@ -209,7 +219,7 @@ Minimum levels follow [permission profiles](permission-profiles.md#what-each-lev
 
 **Sending a record.** A field that is missing or `null` counts as empty; `address` or `emergencyContact` missing count as having every field empty. `id`, `status`, `isSystem`, the deactivation fields and the audit fields are ignored if sent: the server decides them. CPF, phones and CEP are accepted with or without a mask and stored as digits (CNV-07). The credential is saved in the same transaction as the user, so nobody is registered without a password.
 
-**Listing.** `status` accepts `active` (the default), `inactive` or `all`. `search` looks in the display name, full name, login and CPF digits, ignoring accents and case. The response is `{ items, page, pageSize, totalCount }`, and each item has `profileNames` for the Perfis column. The prototype shows 10 users per page.
+**Listing.** The body is `{ page, pageSize, search, status }`, and a missing or `null` field means its default (API-17). `status` accepts `active` (the default), `inactive` or `all` (USR-20, USR-39). `search` looks for a part of the full name, the display name or the login, ignoring accents, case and spaces at the ends, and for a part of the CPF (USR-38); `%` and `_` are ordinary characters, and an empty search filters nothing. The items come in order of the normalized display name (CNV-09). The response is `{ items, page, pageSize, totalCount }` (API-07), and each item is `{ id, login, displayName, fullName, status, isSystem, profileNames }`: `profileNames` has the names of the person's profiles in alphabetical order of the normalized name for the Perfis column (`[]` for someone with no profile, USR-22). The item carries no CPF, phone, address, emergency contact, blood type or e-mail (LGPD data minimization). The prototype shows 10 users per page.
 
 ## Errors
 
