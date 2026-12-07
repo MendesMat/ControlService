@@ -48,7 +48,7 @@ try {
     }
 
     $issueLimit = 1000
-    $issues = @(Invoke-Gh 'issue', 'list', '--state', 'all', '--limit', "$issueLimit", '--json', 'number,state,milestone,labels')
+    $issues = @(Invoke-Gh 'issue', 'list', '--state', 'all', '--limit', "$issueLimit", '--json', 'number,state,milestone,labels,body,blockedBy')
     if ($issues.Count -ge $issueLimit) { throw "the repository has $issueLimit issues or more; raise the limit" }
     $issuesByNumber = @{}
     foreach ($issue in $issues) { $issuesByNumber[[int]$issue.number] = $issue }
@@ -68,8 +68,27 @@ try {
         }
     }
 
+    # "Dependencias" with its accent, which this ASCII file cannot hold.
+    $heading = "Depend$([char]0x00EA)ncias"
+    $warnings = @()
+    foreach ($issue in $openIssues) {
+        $section = [regex]::Match("$($issue.body)", "(?ms)^##[ \t]+$heading[ \t]*\r?`$(.*?)(?=^##[ \t]|\z)").Groups[1].Value
+        # Closed dependencies are not compared: they no longer change the order of the work.
+        $listed = @([regex]::Matches($section, '(?<![\w/])#(\d+)') |
+            ForEach-Object { [int]$_.Groups[1].Value } |
+            Where-Object { $_ -ne $issue.number -and $issuesByNumber[$_].state -eq 'OPEN' } |
+            Select-Object -Unique)
+        $blockers = @($issue.blockedBy.nodes | ForEach-Object { [int]$_.number })
+
+        foreach ($number in ($listed | Where-Object { $blockers -notcontains $_ })) {
+            $warnings += "#$($issue.number) lists #$number under `"$heading`", but it is not in `"Blocked by`""
+        }
+    }
+
+    $warnings | ForEach-Object { Write-Output "warning: $_" }
     $problems | ForEach-Object { Write-Output "problem: $_" }
     if ($problems) { $exitCode = 1 }
+    else { Write-Output "queue ok: $milestoneName, $($queue.Count) issues" }
 }
 catch {
     Write-Output "error: $($_.Exception.Message)"
