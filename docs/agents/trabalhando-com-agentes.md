@@ -41,9 +41,25 @@ O caminho normal é `survey` → `ready` → `in-progress` → `in-review` → `
 
 - **Comando na fase errada.** Se a issue não está na label de entrada do comando, ele diz o estado atual e qual comando cabe, e para. Ele só segue se você mandar explicitamente na conversa, e registra a ordem num comentário na issue.
 - **Uma issue por vez.** Se outra issue tem trabalho fora da `main` (`in-progress`, `in-review`, `changes-requested` ou `approved`), `/levantar-issue` e `/executar-issue` lembram a regra e perguntam se você quer seguir.
-- **Dependências.** Uma issue citada em "Dependências" precisa estar fechada: `/levantar-issue` avisa, e `/executar-issue` se recusa a começar.
+- **Dependências.** O registro oficial é a relação "Blocked by" do GitHub, que o `/levantar-issue` preenche; a seção "Dependências" da issue só explica o motivo. Com uma dependência aberta, `/levantar-issue` avisa, e `/executar-issue` se recusa a começar.
 - **Parada.** Quando o agente para à espera de uma resposta sua, ele explica o motivo num comentário na issue (`/executar-issue` também deixa o trabalho parcial na branch, sem abrir pull request) e põe `status:blocked`. Responda e troque a label para a do passo seguinte: `status:survey` se a parada foi no levantamento; `status:ready` se foi na primeira execução, e o agente retoma na branch citada no comentário; `status:changes-requested` se foi numa reexecução, e o pull request continua aberto. Se o bloqueio foi por CI vermelho com o pull request aberto, corrija a causa (ou espere a correção na `main`), atualize a branch e, com o CI verde, ponha `status:in-review`.
 - **Label errada.** Se um comando recusa começar por causa de uma label esquecida, corrija a label no GitHub e rode o comando de novo.
+
+## A fila de issues
+
+A ordem do trabalho fica na descrição do milestone aberto: depois da linha `Queue:`, uma issue por linha, na ordem de execução. O formato e todas as regras estão em [issue-queue.md](workflows/issue-queue.md).
+
+- **Sem número.** `/levantar-issue` e `/executar-issue` podem ser chamados sem número: cada um pega a primeira issue da fila que está no estado de entrada dele.
+- **Fora da fila.** Uma issue sem milestone precisa da label `triage` (esperando você priorizar) ou `postponed` (adiada de propósito). Uma issue que você abrir direto no GitHub deve nascer com `triage`.
+- **Conferência.** Antes de começar, os dois comandos rodam um script que compara a fila com o GitHub. Se houver diferença, o agente propõe a correção e só a faz depois da sua aprovação.
+- **Depois de cada merge,** a conferência acusa a issue fechada que continua na fila. É esperado: aprove a retirada da linha.
+- **Milestones.** Só um fica aberto. Fechar é mecânico, quando todas as issues dele estão fechadas. Abrir o próximo é uma decisão sua sobre o produto, numa conversa à parte.
+
+Para conferir você mesmo, na raiz do repositório:
+
+```powershell
+powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
+```
 
 ## A lista de testes
 
