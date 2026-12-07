@@ -37,6 +37,39 @@ try {
     $lines = @("$($milestone.description)" -split "`n" | ForEach-Object { $_.Trim() })
     $marker = [array]::IndexOf($lines, 'Queue:')
     if ($marker -lt 0) { throw "$milestoneName has no `"Queue:`" line" }
+
+    $queue = @()
+    foreach ($line in ($lines | Select-Object -Skip ($marker + 1) | Where-Object { $_ })) {
+        $position = $queue.Count + 1
+        if ($line -notmatch "^$position\. #(\d+)\b") {
+            throw "queue line $position does not start with `"$position. #<issue>`": `"$line`""
+        }
+        $queue += [int]$Matches[1]
+    }
+
+    $issueLimit = 1000
+    $issues = @(Invoke-Gh 'issue', 'list', '--state', 'all', '--limit', "$issueLimit", '--json', 'number,state,milestone,labels')
+    if ($issues.Count -ge $issueLimit) { throw "the repository has $issueLimit issues or more; raise the limit" }
+    $issuesByNumber = @{}
+    foreach ($issue in $issues) { $issuesByNumber[[int]$issue.number] = $issue }
+
+    $problems = @()
+    foreach ($number in $queue) {
+        if ($issuesByNumber[$number].milestone.number -ne $milestone.number) {
+            $problems += "#$number is in the queue but not in $milestoneName"
+        }
+    }
+
+    $openIssues = @($issues | Where-Object { $_.state -eq 'OPEN' } | Sort-Object number)
+    foreach ($issue in $openIssues) {
+        $labels = @($issue.labels | ForEach-Object { $_.name })
+        if (-not $issue.milestone -and $labels -notcontains 'triage' -and $labels -notcontains 'postponed') {
+            $problems += "#$($issue.number) has no milestone, no triage label and no postponed label"
+        }
+    }
+
+    $problems | ForEach-Object { Write-Output "problem: $_" }
+    if ($problems) { $exitCode = 1 }
 }
 catch {
     Write-Output "error: $($_.Exception.Message)"
