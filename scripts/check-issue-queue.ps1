@@ -61,9 +61,29 @@ try {
     foreach ($issue in $issues) { $issuesByNumber[[int]$issue.number] = $issue }
 
     $problems = @()
-    foreach ($number in $queue) {
-        if ($issuesByNumber[$number].milestone.number -ne $milestone.number) {
-            $problems += "#$number is in the queue but not in $milestoneName"
+    foreach ($repeated in ($queue | Group-Object | Where-Object { $_.Count -gt 1 })) {
+        $problems += "#$($repeated.Name) appears $($repeated.Count) times in the queue"
+    }
+    foreach ($number in ($queue | Select-Object -Unique)) {
+        $issue = $issuesByNumber[$number]
+        if (-not $issue) {
+            $problems += "#$number is in the queue but does not exist"
+        }
+        elseif ($issue.state -ne 'OPEN') {
+            $problems += "#$number is in the queue but closed"
+        }
+        else {
+            if ($issue.milestone.number -ne $milestone.number) {
+                $problems += "#$number is in the queue but not in $milestoneName"
+            }
+            foreach ($blocker in (Get-OpenBlockers $issue)) {
+                if ($queue -notcontains $blocker) {
+                    $problems += "#$number is blocked by #$blocker, which is open and not in the queue"
+                }
+                elseif ([array]::IndexOf($queue, $blocker) -gt [array]::IndexOf($queue, $number)) {
+                    $problems += "#$number is blocked by #$blocker, which comes later in the queue"
+                }
+            }
         }
     }
 
@@ -72,6 +92,9 @@ try {
         $labels = @($issue.labels | ForEach-Object { $_.name })
         if (-not $issue.milestone -and $labels -notcontains 'triage' -and $labels -notcontains 'postponed') {
             $problems += "#$($issue.number) has no milestone, no triage label and no postponed label"
+        }
+        if ($issue.milestone.number -eq $milestone.number -and $queue -notcontains $issue.number) {
+            $problems += "#$($issue.number) is open in $milestoneName but not in the queue"
         }
     }
 
@@ -94,6 +117,9 @@ try {
             $warnings += "#$($issue.number) is blocked by #$number, but `"$heading`" does not list it"
         }
     }
+
+    $inTriage = @($openIssues | Where-Object { @($_.labels | ForEach-Object { $_.name }) -contains 'triage' }).Count
+    if ($inTriage) { $warnings += "$inTriage issue(s) waiting for triage" }
 
     $warnings | ForEach-Object { Write-Output "warning: $_" }
     $problems | ForEach-Object { Write-Output "problem: $_" }
