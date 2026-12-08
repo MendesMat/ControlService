@@ -1,7 +1,7 @@
 ---
 name: executar-issue
 description: Execute a Control Service issue that was already surveyed - implement only the scope of the issue, test-first, without pausing for approval, run every numbered test and the whole suite, open the pull request and deliver the final report with the result of each test. In re-execution, apply the review findings the owner chose. Use when the owner asks for /executar-issue or says "execute a issue" or "executar a issue".
-argument-hint: "<issue number>"
+argument-hint: "[issue number]"
 ---
 
 # /executar-issue
@@ -10,7 +10,9 @@ Second of the three commands (`AGENTS.md`, "Workflow: three commands"). Executio
 
 Issue: `$ARGUMENTS`
 
-Talk to the owner in Portuguese. The final report is written in Portuguese, from the template below.
+- No argument: the first issue of the queue in `status:ready` or `status:changes-requested` (`docs/agents/workflows/issue-queue.md`). Run step 2 of "Before starting" first, then choose the issue and check its state.
+
+Talk to the owner in Brazilian Portuguese. The final report is written in Brazilian Portuguese, from the template below.
 
 ## Before starting
 
@@ -20,9 +22,10 @@ The states and their rules are in `AGENTS.md`, "Issue states".
    - `status:ready`: a first execution; follow "Steps".
    - `status:changes-requested`: a re-execution; follow "Re-execution".
    - Any other state: say which state the issue is in and which command fits, and stop. Go on only on the owner's explicit order in the conversation, and record it first: `gh issue comment <n> --body-file <file>`, quoting the order.
-2. **Check that no other issue is in flight:** `gh issue list --state open --search 'label:"status:in-progress","status:in-review","status:changes-requested","status:approved"'`. If an issue other than `<n>` appears, remind the owner that one issue goes to `main` at a time, and ask whether to go on. This is the only question before the execution starts.
-3. **Check the dependencies:** every issue listed under "Dependências" must be closed (`gh issue view <m> --json state`). If one is open, stop and say which; the label stays as it is.
-4. **Check the test list:** if the issue body has no **Testes** section, stop and say so: `/levantar-issue` comes first.
+2. **Check the queue**, from the repository root: `powershell.exe -NoProfile -File scripts/check-issue-queue.ps1`. On `problem` or `error`, stop: report it, propose the fix with the reason and wait for the owner (`docs/agents/workflows/issue-queue.md`, "Fixing a difference"). On `warning`, tell the owner and go on.
+3. **Check that no other issue is in flight:** `gh issue list --state open --search 'label:"status:in-progress","status:in-review","status:changes-requested","status:approved"'`. If an issue other than `<n>` appears, remind the owner that one issue goes to `main` at a time, and ask whether to go on. With the queue in order, this is the only question before the execution starts.
+4. **Check the dependencies:** `gh issue view <n> --json blockedBy`. Every issue in it must be closed (`state`). If one is open, stop and say which; the label stays as it is.
+5. **Check the test list:** if the issue body has no **Testes** section, stop and say so: `/levantar-issue` comes first.
 
 ## Steps
 

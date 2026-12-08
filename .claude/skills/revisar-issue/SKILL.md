@@ -12,7 +12,7 @@ Third of the three commands (`AGENTS.md`, "Workflow: three commands"). It works 
 
 Issue: `$ARGUMENTS`
 
-Talk to the owner in Portuguese. The review report is written in Portuguese, from the template below.
+Talk to the owner in Brazilian Portuguese. The review report is written in Brazilian Portuguese, from the template below.
 
 ## Steps
 

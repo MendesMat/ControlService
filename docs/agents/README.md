@@ -12,6 +12,8 @@ Work on an issue goes through three commands, each one a skill in `.claude/skill
 | `/executar-issue <n>` | [executar-issue](../../.claude/skills/executar-issue/SKILL.md) | The pull request open with CI green, and the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | [revisar-issue](../../.claude/skills/revisar-issue/SKILL.md) | Findings by severity, as a pull request comment, for the owner to decide; label `status:approved` or `status:changes-requested`. It changes no code |
 
+Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md).
+
 Each command checks the issue's `status:*` label before starting and changes it at the end. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
 
 ## Guides
@@ -30,6 +32,7 @@ Each command checks the issue's `status:*` label before starting and changes it 
 | Procedure | Use it to |
 |---|---|
 | [git-and-pull-requests.md](workflows/git-and-pull-requests.md) | Deliver any change through a branch and a pull request |
+| [issue-queue.md](workflows/issue-queue.md) | Order the issues, check the queue and fix a difference |
 | [record-a-decision.md](workflows/record-a-decision.md) | Add or change an architecture decision |
 | [review-dependency-updates.md](workflows/review-dependency-updates.md) | Evaluate and merge Dependabot pull requests |
 

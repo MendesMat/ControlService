@@ -1,7 +1,7 @@
 ---
 name: levantar-issue
 description: Survey a Control Service issue before any code is written - read the documentation and the code, define scope, dependencies, risks, the numbered test list and the acceptance criteria, and write them to the issue body on GitHub after the owner approves the draft. Use when the owner asks for /levantar-issue, says "levante a issue" or "levantar a issue", or wants to plan an issue.
-argument-hint: "<issue number, or the description of a new issue>"
+argument-hint: "[issue number, or the description of a new issue]"
 ---
 
 # /levantar-issue
@@ -10,17 +10,18 @@ First of the three commands (`AGENTS.md`, "Workflow: three commands"). The resul
 
 Issue: `$ARGUMENTS`
 
-- No argument: the lowest open issue of the current milestone.
+- No argument: the first issue of the queue in `status:survey` or with no `status:*` label (`docs/agents/workflows/issue-queue.md`). Run step 2 below first, then choose the issue and check its state.
 - Text instead of a number: the description of a new issue, created in step 8.
 
-Talk to the owner in Portuguese. The issue body is written in Portuguese, from the template below.
+Talk to the owner in Brazilian Portuguese. The issue body is written in Brazilian Portuguese, from the template below.
 
 ## Before starting
 
 The states and their rules are in `AGENTS.md`, "Issue states".
 
 1. **Check the entry state** of an existing issue: `gh issue view <n> --json state,labels`. It must be open, in `status:survey` or with no `status:*` label. Note the current `status:*` label, if any: the label change removes it (`<current>` below; with no label, leave `--remove-label` out). In any other state, say which state the issue is in and which command fits, and stop. Go on only on the owner's explicit order in the conversation, and record it first: `gh issue comment <n> --body-file <file>`, quoting the order. A new issue (text instead of a number) has no state to check.
-2. **Check that no other issue is in flight:** `gh issue list --state open --search 'label:"status:in-progress","status:in-review","status:changes-requested","status:approved"'`. If one appears, remind the owner that one issue goes to `main` at a time, and ask whether to go on.
+2. **Check the queue**, from the repository root: `powershell.exe -NoProfile -File scripts/check-issue-queue.ps1`. On `problem` or `error`, stop: report it, propose the fix with the reason and wait for the owner (`docs/agents/workflows/issue-queue.md`, "Fixing a difference"). On `warning`, tell the owner and go on.
+3. **Check that no other issue is in flight:** `gh issue list --state open --search 'label:"status:in-progress","status:in-review","status:changes-requested","status:approved"'`. If one appears, remind the owner that one issue goes to `main` at a time, and ask whether to go on.
 
 ## Steps
 
@@ -39,15 +40,22 @@ The states and their rules are in `AGENTS.md`, "Issue states".
    - what you read;
    - each dependency issue that is still open: `/executar-issue` will refuse to start until it is closed;
    - each gap and each decision, in the six points, with your recommendation;
+   - the position of the issue in the queue, and the "Blocked by" relations to record. For a new issue, say first whether it serves the goal of the milestone; if it does not, recommend leaving it in `triage`, unless it is maintenance that cannot wait (`docs/agents/workflows/issue-queue.md`, "Adding an issue");
    - the complete draft of the issue, in the template below.
-8. **After the approval, write it and mark it:** `gh issue edit <n> --body-file <file> --remove-label <current> --add-label status:ready` (or `gh issue create --title ... --body-file <file> --milestone ... --label status:ready` for a new issue). Confirm with the link and the new label, and stop.
+8. **After the approval, write it and mark it:**
+   - the body and the label: `gh issue edit <n> --body-file <file> --remove-label <current> --add-label status:ready` (or `gh issue create --title ... --body-file <file> --label status:ready` for a new issue), removing `triage` or `postponed` if the issue has one;
+   - the milestone (`--milestone`) and the line in its queue, at the approved position;
+   - each dependency issue: `gh issue edit <n> --add-blocked-by <m>`;
+   - run the queue check again: it must end with `queue ok`.
+
+   A new issue that the owner leaves in `triage` gets only that label: no milestone, no queue line, no `status:*`. Confirm with the link, the new label and the position in the queue, and stop.
 
 **If the survey stops with questions unanswered** (the owner leaves them for later, or ends the conversation before approving the draft): publish the open questions, each with what you already know about it, in a comment on the issue (`gh issue comment <n> --body-file <file>`), and set `gh issue edit <n> --remove-label <current> --add-label status:blocked`. Tell the owner the new label. When they answer, they set the label of the next step.
 
 ## Test list
 
 - **Stable IDs:** `T01`, `T02`, ... inside the issue; `#<n>-T01` outside it. Once approved, the list is never renumbered.
-- **One behavior per test**, described in Portuguese and starting with "Deve": *Deve rejeitar login com senha incorreta*.
+- **One behavior per test**, described in Brazilian Portuguese and starting with "Deve": *Deve rejeitar login com senha incorreta*.
 - **Order:** simplest first, inside out (the domain, then the operation through its endpoint).
 - **Exact expected result:** the value, the status, the `code` and the verbatim message. A vague expectation becomes guesswork during the execution.
 - **One layer per behavior**, the cheapest one that proves the rule:
@@ -63,7 +71,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 
 ## Issue body template
 
-The title is in English, short and imperative, because the pull request title comes from it. The body is in Portuguese.
+The title is in English, short and imperative, because the pull request title comes from it. The body is in Brazilian Portuguese. In "Dependências", write `#<m>` only for an issue the work depends on: the queue check reads every one.
 
 ```markdown
 ## Contexto
@@ -81,7 +89,8 @@ The title is in English, short and imperative, because the pull request title co
 
 ## Dependências
 
-- <issue, decisão ou documento de que esta issue depende>
+- #<m> — <porquê, uma linha por issue, também registrada em "Blocked by">
+- <decisão ou documento de que esta issue depende>
 
 ## Riscos
 
@@ -115,7 +124,7 @@ Sem teste próprio: <peça> — coberta por <ID>.
 ## Rules
 
 - Write no code and no tests in this command.
-- Never write the issue body to GitHub before the owner approves the draft. The `status:*` labels and the comments above are part of the normal flow.
+- Never write the issue body, the milestone, the queue or "Blocked by" to GitHub before the owner approves the draft. The `status:*` labels and the comments above are part of the normal flow.
 - Never invent a business rule or a message: ask. A new message is approved by the owner with its exact text and enters the feature document, with a new rule ID, in the pull request of the execution.
 - Never widen the scope without a justification.
 - Whatever `AGENTS.md` lists under "Ask the owner first" must appear in **Escopo**: it is the authorization `/executar-issue` relies on to work without stopping.

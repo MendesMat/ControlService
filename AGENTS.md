@@ -10,7 +10,8 @@ Control Service is an ERP for service companies and the owner's **public portfol
 - **Stack:** .NET 10 / C# 14, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18, .NET Aspire 13.6, xUnit v3 on Microsoft.Testing.Platform. Four projects by layer (Domain, Application, Infrastructure, API) with feature folders.
 - **Business rules:** `docs/product/` is the source of truth: one document per feature in `docs/product/features/`, plus the rules shared by all in `docs/product/conventions.md`. Rules have stable IDs (`USR-06`, `PERM-05`); cite them in tests and pull requests. User-facing messages are in Portuguese, verbatim. Terms: [domain glossary](docs/product/glossary.md). Start at the [docs index](docs/README.md).
 - **Technical decisions:** [docs/decisoes-de-arquitetura.md](docs/decisoes-de-arquitetura.md), one document in Portuguese that explains each decision in six points. Where an older issue disagrees with this file, this file wins.
-- **Work items:** GitHub issues, grouped in milestones and numbered in dependency order. Unless the owner names one, take the lowest open issue of the current milestone (`gh issue list --milestone "M1: Sign-in, users and permissions"`).
+- **Work items:** GitHub issues, ordered in one queue written in the description of the only open milestone. Unless the owner names an issue, take it from that queue, never by its number. Format, labels and check: [issue queue](docs/agents/workflows/issue-queue.md).
+- **Language:** Portuguese, in this repository, always means Brazilian Portuguese (pt-BR).
 
 | Path | Content |
 |---|---|
@@ -21,6 +22,7 @@ Control Service is an ERP for service companies and the owner's **public portfol
 | `docs/decisoes-de-arquitetura.md` | Architecture decisions, in Portuguese: what, why, cost and alternatives |
 | `docs/agents/` | Guides for agents, and the owner's guide |
 | `.claude/skills/` | The three workflow commands |
+| `scripts/` | The issue queue check |
 | `docs/frontend/` | The front-end prototype (not in this repository yet) and its simulated server |
 
 ### Scope decisions of 2026-10-05
@@ -61,6 +63,8 @@ All work on an issue goes through these commands and no others. Each one is a sk
 | `/executar-issue <n>` | Implements the issue test-first, **without pausing for approval**, runs every test of the issue and the whole suite; in re-execution, applies the review findings the owner chose | The pull request open with CI green, the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | Reviews the pull request against the issue, the rules and this file. **It only reports: it changes no code** | Findings by severity, as a pull request comment; label `status:approved` or `status:changes-requested` |
 
+Without a number, `/levantar-issue` and `/executar-issue` take the first issue of the [queue](docs/agents/workflows/issue-queue.md#taking-an-issue-without-a-number) in their entry state. Both run the queue check before starting, and stop on `problem` or `error`.
+
 **Agents open pull requests; the owner merges them.** Delivery follows [git and pull requests](docs/agents/workflows/git-and-pull-requests.md).
 
 The owner merges after `/revisar-issue`, not before: a review only protects `main` if it comes first. A fix the review asks for goes back through `/executar-issue` and then through a new review.
@@ -82,7 +86,8 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 - **At most one `status:*` label per issue.** After the merge, `Closes #<n>` closes the issue and the label stays as it is. Each command's first label change removes the current `status:*` label, the one its entry check read, not a fixed one, so a command started from another state on the owner's order does not leave two labels.
 - **Entry state.** Each command starts only from its entry label: `/levantar-issue` from `status:survey`, an open issue with no `status:*` label, or the text of a new issue; `/executar-issue` from `status:ready` or `status:changes-requested`; `/revisar-issue` from `status:in-review`. In any other state the command says which state the issue is in and which command fits, and stops. It goes on only on the owner's explicit order in the conversation, recorded in a comment on the issue.
 - **One issue at a time.** `/levantar-issue` and `/executar-issue` check whether another open issue is in `status:in-progress`, `status:in-review`, `status:changes-requested` or `status:approved` (work still outside `main`). If one is, they remind the owner of this rule and ask whether to go on, before starting.
-- **Dependencies.** Every issue listed under "Dependências" must be closed: `/levantar-issue` warns about an open one when presenting the draft; `/executar-issue` stops and names it.
+- **Dependencies.** The GitHub relation "Blocked by" is the official record, and `/levantar-issue` writes it; the "Dependências" section of the body only says why. `/levantar-issue` warns about an open dependency when presenting the draft; `/executar-issue` stops and names it.
+- **The queue.** An issue created outside `/levantar-issue` is born with the label `triage` and without a milestone; `postponed` marks an issue left aside on purpose. When the queue check reports a difference, propose the fix with the reason, and edit the queue, the milestone or the labels only after the owner approves.
 - **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label.
 
 ## Tests
@@ -96,7 +101,7 @@ Details: [testing guide](docs/agents/guides/testing.md).
 
 ## Commands
 
-Run from `backend/ControlService`. Each one was verified on this machine.
+Run from `backend/ControlService`, except the queue check, which runs from the repository root. Each one was verified on this machine.
 
 | Purpose | Command |
 |---|---|
@@ -106,6 +111,7 @@ Run from `backend/ControlService`. Each one was verified on this machine.
 | Tests of one project, filtered | `dotnet test --project tests/ControlService.Domain.Tests --filter-method '*Cpf*'` |
 | Style and formatting check | `dotnet format ControlService.slnx --verify-no-changes` |
 | Run the system (needs Docker Desktop) | `dotnet run --project src/ControlService.AppHost` |
+| Check the issue queue against GitHub (from the repository root) | `powershell.exe -NoProfile -File scripts/check-issue-queue.ps1` |
 | Add an EF Core migration after a model change (needs `dotnet tool restore` once per clone) | `dotnet ef migrations add <Name> --project src/ControlService.Infrastructure --startup-project src/ControlService.Infrastructure --output-dir Persistence/Migrations` |
 
 Prefer the filtered test run while iterating; run everything before opening a pull request. Keep tool output short: every line you print stays in the conversation and is paid again on each reply.
@@ -196,4 +202,5 @@ If a request conflicts with `docs/`, point out the conflict and ask before actin
 | [Communication](docs/agents/guides/communication.md) | Asking the owner a question or reporting a result |
 | [Record a decision](docs/agents/workflows/record-a-decision.md) | Adding or changing an architecture decision |
 | [Git and pull requests](docs/agents/workflows/git-and-pull-requests.md) | Delivering any change |
+| [Issue queue](docs/agents/workflows/issue-queue.md) | Choosing, adding or reordering issues, or the queue check reports something |
 | [Review dependency updates](docs/agents/workflows/review-dependency-updates.md) | Handling Dependabot pull requests |

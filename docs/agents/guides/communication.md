@@ -38,7 +38,7 @@ Apply each rule **literally**. When the code would do more or less than the docu
 
 ## Actions that need the owner's explicit confirmation
 
-- Publishing or changing anything on GitHub beyond the normal flow (repository settings, rulesets, archiving, releases). The normal flow, which needs no confirmation, is the pull request, the issue body written by `/levantar-issue`, the `status:*` labels and the comments the three commands publish on issues and pull requests ([AGENTS.md, "Issue states"](../../../AGENTS.md#issue-states)).
+- Publishing or changing anything on GitHub beyond the normal flow (repository settings, rulesets, archiving, releases). The normal flow, which needs no further confirmation, is the pull request, what `/levantar-issue` writes once the owner approves the draft (the issue body, the milestone, the position in the queue and the "Blocked by" relations), the `status:*` labels and the comments the three commands publish on issues and pull requests ([AGENTS.md, "Issue states"](../../../AGENTS.md#issue-states)). Fixing a difference the queue check reports needs the owner's approval ([issue queue](../workflows/issue-queue.md#fixing-a-difference)).
 - Deleting data (Docker volumes, branches, records).
 - Adding a dependency with architectural impact.
 - Any change to an architecture decision.
