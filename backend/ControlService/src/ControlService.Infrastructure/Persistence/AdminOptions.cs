@@ -1,14 +1,11 @@
 namespace ControlService.Infrastructure.Persistence;
 
-/// <summary>The Admin's e-mail and initial password come from configuration, each read only when
-/// the record it creates is missing (USR-24, USR-33). The password from configuration is the previous
-/// plan: it becomes the fixed one of the demo account (AUTH-13, decision 21).</summary>
+/// <summary>The Admin's e-mail comes from configuration, read only when the Admin record is missing
+/// (USR-24, USR-33). Its password is the fixed one of the demo account, not configuration
+/// (AUTH-13, decision 21): see SystemRecordsSeeder.AdminPassword.</summary>
 public sealed class AdminOptions
 {
     public const string SectionName = "Admin";
 
     public required string Email { get; init; }
-
-    /// <summary>Never logged, echoed or committed: it lives in user secrets.</summary>
-    public required string InitialPassword { get; init; }
 }

@@ -17,6 +17,9 @@ internal static class AuthTestSupport
 {
     public const string UserPassword = "senha-de-teste-1";
 
+    /// <summary>The demo account's password, public by decision 21 (AUTH-13).</summary>
+    public const string AdminPassword = "admin123";
+
     public static async Task DeleteAdminCredentialAsync(IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
