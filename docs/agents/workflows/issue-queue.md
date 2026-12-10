@@ -43,6 +43,8 @@ A problem a command sees outside the scope of its issue is recorded on GitHub, n
    gh issue list --state closed --search '<terms> reason:"not planned"'
    ```
 
+   In Windows PowerShell 5.1, escape the inner quotes, which it mangles otherwise ([local environment](../guides/local-environment.md#windows-powershell-51-pitfalls)): `--search '<terms> reason:\"not planned\"'`. In Git Bash, use the command above as it is.
+
 3. **No similar issue:** create one from the "Finding" template ([`.github/ISSUE_TEMPLATE/finding.md`](../../../.github/ISSUE_TEMPLATE/finding.md)), with the title in English, without a milestone and without a `status:*` label:
 
    ```bash
