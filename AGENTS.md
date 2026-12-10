@@ -57,6 +57,8 @@ Before adding any complexity, answer: is it needed for the current requirement? 
 
 All work on issues goes through these commands and no others. Each one is a skill in `.claude/skills/<command>/SKILL.md`; an agent without skill support reads that file. What they produce for the owner (issue bodies and reports) is in Portuguese.
 
+**The commands run only when the owner types them** (`/levantar-issue 59`), because they change labels and publish on GitHub. Their skills set `disable-model-invocation: true`, so the agent cannot start one on its own. When the owner asks for one in other words ("levante a issue 59"), reply with the command to type, and do not follow its `SKILL.md` by hand.
+
 | Command | What it does | Ends with |
 |---|---|---|
 | `/levantar-issue <n>` | Reads the documents and the code, defines scope, dependencies, risks, the numbered test list and the acceptance criteria | The issue body rewritten on GitHub, after the owner approves the draft; label `status:ready` |
@@ -172,7 +174,7 @@ Details and more cases: [local environment guide](docs/agents/guides/local-envir
 
 1. The owner's explicit request in the conversation.
 2. This file.
-3. The skills in `.claude/skills/` and the guides in `docs/agents/`.
+3. The skills in `.claude/skills/` and the guides in `docs/agents/`, then the skills installed in the agent's environment ([skills guide](docs/agents/guides/skills.md)).
 
 If a request conflicts with `docs/`, point out the conflict and ask before acting.
 
@@ -197,6 +199,7 @@ If a request conflicts with `docs/`, point out the conflict and ask before actin
 | [Architecture](docs/agents/guides/architecture.md) | Deciding where code goes or which pattern to follow |
 | [Domain glossary](docs/product/glossary.md) | Naming anything that comes from the business |
 | [Coding conventions](docs/agents/guides/coding-conventions.md) | Writing or reviewing C# code |
+| [Skills](docs/agents/guides/skills.md) | Using an installed skill such as `clean-code`, or a skill disagrees with the project |
 | [Testing](docs/agents/guides/testing.md) | Writing or running tests |
 | [Documentation](docs/agents/guides/documentation.md) | Behavior, contract or decisions change |
 | [Local environment](docs/agents/guides/local-environment.md) | Running the system, Docker, HTTPS, PowerShell |
