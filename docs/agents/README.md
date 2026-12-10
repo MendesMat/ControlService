@@ -4,7 +4,7 @@ Detailed instructions for AI coding agents. The entry point, with the non-negoti
 
 ## The four commands
 
-Work on issues goes through four commands, each one a skill in `.claude/skills/`. Claude Code loads them by name; any other agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
+Work on issues goes through four commands, each one a skill in `.claude/skills/`. They run only when the owner types them (`disable-model-invocation: true`): Claude Code loads one when its name is typed, and any other agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
 
 | Command | Skill | Ends with |
 |---|---|---|
@@ -23,6 +23,7 @@ Each command checks the issue's `status:*` label before starting and changes it 
 |---|---|
 | [architecture.md](guides/architecture.md) | Layers, dependency rule, feature folders, DDD building blocks, Result pattern, endpoints |
 | [coding-conventions.md](guides/coding-conventions.md) | Naming, style, language of each artifact, packages, warnings |
+| [skills.md](guides/skills.md) | When to use each installed skill, and what wins when a skill and the project disagree |
 | [testing.md](guides/testing.md) | Test projects, naming, commands, what to test where |
 | [documentation.md](guides/documentation.md) | What to update in `docs/`, and when |
 | [local-environment.md](guides/local-environment.md) | Aspire, Docker naming, ports, HTTPS, Windows and PowerShell pitfalls |

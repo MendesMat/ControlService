@@ -2,6 +2,7 @@
 name: triar-issues
 description: Triage the Control Service issues labeled triage - for each one, check on main whether the problem still exists, look for a duplicate and check whether it serves the goal of the open milestone, recommend a destination to the owner and, after the approval, apply it (prioritize into the queue, leave in triage, postpone, or close as solved, duplicate or not planned). Use when the owner asks for /triar-issues, says "triar as issues" or "triagem", or the queue check warns about issues waiting for triage.
 argument-hint: "[issue numbers, optional]"
+disable-model-invocation: true
 ---
 
 # /triar-issues
