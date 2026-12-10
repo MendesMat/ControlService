@@ -6,9 +6,9 @@ argument-hint: "<issue number>"
 
 # /revisar-issue
 
-Third of the three commands (`AGENTS.md`, "Workflow: three commands"). It works best in a **new conversation**: whoever wrote the code tends to defend it.
+Third of the four commands (`AGENTS.md`, "Workflow: four commands"). It works best in a **new conversation**: whoever wrote the code tends to defend it.
 
-**The review only reports.** It changes no code, makes no commit and pushes nothing. The fixes the owner chooses are made by `/executar-issue`, in re-execution, in a new conversation, and then reviewed again.
+**The review only reports.** It changes no code, makes no commit and pushes nothing. The fixes the owner chooses are made by `/executar-issue`, in re-execution, in a new conversation, and then reviewed again. Recording an out-of-scope finding as a GitHub issue (below) does not change this rule.
 
 Issue: `$ARGUMENTS`
 
@@ -21,7 +21,7 @@ Talk to the owner in Brazilian Portuguese. The review report is written in Brazi
 3. **Read the pull request:** `gh pr view <pr> --comments`, `gh pr diff <pr>` and the CI status. The comments hold the execution report and any earlier review.
 4. **Read the documents** the issue cites. The review is against the written rule, not against a memory of it.
 5. **Bring the code:** `gh pr checkout <pr>`, then run `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`.
-6. **Check** the list below.
+6. **Check** the list below. A problem outside the scope of the issue is not a finding: record it as a `triage` issue, without asking (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"), and list it in "Fora do escopo" of the report.
 7. **Publish the report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
 8. **Mark the issue** from the verdict: "Pode ir para a main" → `gh issue edit <n> --remove-label <current> --add-label status:approved`; "Corrigir antes do merge" → `--add-label status:changes-requested` instead. For a pull request already merged, change no label.
 9. **Deliver the report** in the conversation, with the link to the comment and the new label, and stop. The next step goes in the last line of the report:
@@ -51,7 +51,7 @@ A more sophisticated solution is not better for being more sophisticated.
 |---|---|
 | **Bloqueante** | A bug, a security flaw, a business rule violated, an acceptance criterion not met, a test that does not test what it says. It must not reach `main` |
 | **Importante** | Nothing breaks today, but it costs later: needless complexity, duplication, a mismatch between code and documentation, an error path without a test |
-| **Sugestão** | An optional improvement. It may become a future issue |
+| **Sugestão** | An optional improvement of the code of this issue; the owner decides. A problem outside the scope goes to "Fora do escopo", not here |
 
 ## Report
 
@@ -101,7 +101,11 @@ Pull request: <link> · CI: <estado> · `check.ps1` local: <resultado>
 
 <Lista numerada: os achados que dependem de uma escolha sua.>
 
+## Fora do escopo
+
+<Cada problema fora do escopo da issue, em uma frase, com a issue: "#<m> (criada)", "#<m> (comentada)" ou "#<m> (já descartada)". O destino de cada uma é decidido no `/triar-issues`.>
+
 Estado da issue: `<status:approved ou status:changes-requested>`. Próximo passo: <o merge, feito por você; ou "diga quais achados aplicar e rode `/executar-issue <n>` numa conversa nova"; ou, com o pull request já mesclado, "os achados escolhidos viram uma issue nova, por `/levantar-issue`">.
 ```
 
-With no finding in a severity, say "nenhum". Never invent a problem to fill the report.
+With no finding in a severity, or nothing outside the scope, say "nenhum". Never invent a problem to fill the report.
