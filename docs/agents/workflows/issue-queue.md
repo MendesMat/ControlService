@@ -129,3 +129,4 @@ Issues of **M1: Sign-in, users and permissions** that do not serve its goal, and
 |---|---|
 | #82 | It changes the way the work is done |
 | #85 | The pending end of a security fix: remove the version pinned by hand, now that Aspire brings a patched one |
+| #90 | A security fix that cannot wait: two vulnerability alerts break the restore of the required check "Build API image", so no pull request can be merged |
