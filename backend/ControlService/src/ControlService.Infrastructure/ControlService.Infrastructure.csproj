@@ -12,7 +12,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <!-- ASP.NET Core Identity: password hashing and lockout, without SignInManager. -->
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
-    <!-- Pins the transitive Microsoft.EntityFrameworkCore.Relational to match Design's 10.0.12,
+    <!-- Pins the transitive Microsoft.EntityFrameworkCore.Relational to the same version as Design,
          avoiding an MSB3277 conflict (Npgsql's provider allows >= 10.0.4). -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="EFCore.NamingConventions" />
