@@ -6,7 +6,7 @@ argument-hint: "[issue number, or the description of a new issue]"
 
 # /levantar-issue
 
-First of the three commands (`AGENTS.md`, "Workflow: three commands"). The result is an issue that someone else could execute without asking anything: **what will be done, why, and how we will know it is finished**.
+First of the four commands (`AGENTS.md`, "Workflow: four commands"). The result is an issue that someone else could execute without asking anything: **what will be done, why, and how we will know it is finished**.
 
 Issue: `$ARGUMENTS`
 
@@ -41,16 +41,18 @@ The states and their rules are in `AGENTS.md`, "Issue states".
    - each dependency issue that is still open: `/executar-issue` will refuse to start until it is closed;
    - each gap and each decision, in the six points, with your recommendation;
    - the position of the issue in the queue, and the "Blocked by" relations to record. For a new issue, say first whether it serves the goal of the milestone; if it does not, recommend leaving it in `triage`, unless it is maintenance that cannot wait (`docs/agents/workflows/issue-queue.md`, "Adding an issue");
+   - each problem you saw that does not belong to this issue, in one sentence: it is recorded in step 8. An improvement of this issue left for later is not one of them: it goes to "Recomendações futuras";
    - the complete draft of the issue, in the template below.
 8. **After the approval, write it and mark it:**
    - the body and the label: `gh issue edit <n> --body-file <file> --remove-label <current> --add-label status:ready` (or `gh issue create --title ... --body-file <file> --label status:ready` for a new issue), removing `triage` or `postponed` if the issue has one;
    - the milestone (`--milestone`) and the line in its queue, at the approved position;
    - each dependency issue: `gh issue edit <n> --add-blocked-by <m>`;
+   - each problem listed in step 7 as not belonging to this issue: record it (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding");
    - run the queue check again: it must end with `queue ok`.
 
-   A new issue that the owner leaves in `triage` gets only that label: no milestone, no queue line, no `status:*`. Confirm with the link, the new label and the position in the queue, and stop.
+   A new issue that the owner leaves in `triage` gets only that label: no milestone, no queue line, no `status:*`. Confirm with the link, the new label, the position in the queue and the number of each out-of-scope issue created, commented on or already discarded, and stop.
 
-**If the survey stops with questions unanswered** (the owner leaves them for later, or ends the conversation before approving the draft): publish the open questions, each with what you already know about it, in a comment on the issue (`gh issue comment <n> --body-file <file>`), and set `gh issue edit <n> --remove-label <current> --add-label status:blocked`. Tell the owner the new label. When they answer, they set the label of the next step.
+**If the survey stops with questions unanswered** (the owner leaves them for later, or ends the conversation before approving the draft): publish the open questions, each with what you already know about it, in a comment on the issue (`gh issue comment <n> --body-file <file>`), record the out-of-scope problems you saw, as in step 8, and set `gh issue edit <n> --remove-label <current> --add-label status:blocked`. Tell the owner the new label and the number of each out-of-scope issue. When they answer, they set the label of the next step.
 
 ## Test list
 
@@ -124,7 +126,7 @@ Sem teste próprio: <peça> — coberta por <ID>.
 ## Rules
 
 - Write no code and no tests in this command.
-- Never write the issue body, the milestone, the queue or "Blocked by" to GitHub before the owner approves the draft. The `status:*` labels and the comments above are part of the normal flow.
+- Never write the issue body, the milestone, the queue or "Blocked by" to GitHub before the owner approves the draft. The `status:*` labels, the comments above and the out-of-scope findings recorded in step 8 are part of the normal flow.
 - Never invent a business rule or a message: ask. A new message is approved by the owner with its exact text and enters the feature document, with a new rule ID, in the pull request of the execution.
 - Never widen the scope without a justification.
 - Whatever `AGENTS.md` lists under "Ask the owner first" must appear in **Escopo**: it is the authorization `/executar-issue` relies on to work without stopping.

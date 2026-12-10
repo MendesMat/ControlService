@@ -2,17 +2,18 @@
 
 Detailed instructions for AI coding agents. The entry point, with the non-negotiable rules, is [AGENTS.md](../../AGENTS.md) at the repository root. The business rules themselves are in [docs/product](../product/); the map of all documentation is the [docs index](../README.md).
 
-## The three commands
+## The four commands
 
-Work on an issue goes through three commands, each one a skill in `.claude/skills/`. Claude Code loads them by name; any other agent reads the file. What they produce for the owner (issue bodies, final reports and review reports) is in Portuguese.
+Work on issues goes through four commands, each one a skill in `.claude/skills/`. Claude Code loads them by name; any other agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
 
 | Command | Skill | Ends with |
 |---|---|---|
 | `/levantar-issue <n>` | [levantar-issue](../../.claude/skills/levantar-issue/SKILL.md) | The issue rewritten on GitHub: scope, numbered tests, acceptance criteria; label `status:ready` |
 | `/executar-issue <n>` | [executar-issue](../../.claude/skills/executar-issue/SKILL.md) | The pull request open with CI green, and the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | [revisar-issue](../../.claude/skills/revisar-issue/SKILL.md) | Findings by severity, as a pull request comment, for the owner to decide; label `status:approved` or `status:changes-requested`. It changes no code |
+| `/triar-issues [n...]` | [triar-issues](../../.claude/skills/triar-issues/SKILL.md) | The destination of each `triage` issue, decided by the owner from the agent's recommendation and applied; the queue check ends with `queue ok` |
 
-Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md).
+Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md). A problem any command sees outside the scope of its issue becomes a `triage` issue ([recording an out-of-scope finding](workflows/issue-queue.md#recording-an-out-of-scope-finding)), and `/triar-issues` decides where it goes.
 
 Each command checks the issue's `status:*` label before starting and changes it at the end. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
 
@@ -32,13 +33,13 @@ Each command checks the issue's `status:*` label before starting and changes it 
 | Procedure | Use it to |
 |---|---|
 | [git-and-pull-requests.md](workflows/git-and-pull-requests.md) | Deliver any change through a branch and a pull request |
-| [issue-queue.md](workflows/issue-queue.md) | Order the issues, check the queue and fix a difference |
+| [issue-queue.md](workflows/issue-queue.md) | Order the issues, check the queue, fix a difference and record an out-of-scope finding |
 | [record-a-decision.md](workflows/record-a-decision.md) | Add or change an architecture decision |
 | [review-dependency-updates.md](workflows/review-dependency-updates.md) | Evaluate and merge Dependabot pull requests |
 
 ## For the owner
 
-[trabalhando-com-agentes.md](trabalhando-com-agentes.md) (Portuguese): how to use the three commands, read the final report and decide on review findings.
+[trabalhando-com-agentes.md](trabalhando-com-agentes.md) (Portuguese): how to use the four commands, read the final report and decide on review findings.
 
 ## Enforced rules
 

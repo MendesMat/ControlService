@@ -29,6 +29,34 @@ An open issue without a milestone has one of two labels:
 
 An open issue without a milestone, without `triage` and without `postponed` is an **orphan**: nobody would ever reach it.
 
+**`/triar-issues`** decides where each `triage` issue goes, with the owner: prioritize it (milestone, queue line and `status:survey`), leave it in `triage`, postpone it, or close it as solved, duplicate or not planned ([the skill](../../../.claude/skills/triar-issues/SKILL.md)). `/levantar-issue <n>` still accepts a `triage` issue directly, for the owner who wants to skip the triage.
+
+## Recording an out-of-scope finding
+
+A problem a command sees outside the scope of its issue is recorded on GitHub, not only mentioned in a report. The agent records it without asking: the owner decides its destination in `/triar-issues`.
+
+1. **Only a problem with a real consequence becomes an issue,** one whose "Por que importa" can be filled in. A style preference without a basis in `docs/` does not.
+2. **Look for a similar issue first,** among the open ones and among the ones closed as not planned:
+
+   ```bash
+   gh issue list --state open --search "<terms>"
+   gh issue list --state closed --search '<terms> reason:"not planned"'
+   ```
+
+   In Windows PowerShell 5.1, escape the inner quotes, which it mangles otherwise ([local environment](../guides/local-environment.md#windows-powershell-51-pitfalls)): `--search '<terms> reason:\"not planned\"'`. In Git Bash, use the command above as it is.
+
+3. **No similar issue:** create one from the "Finding" template ([`.github/ISSUE_TEMPLATE/finding.md`](../../../.github/ISSUE_TEMPLATE/finding.md)), with the title in English, without a milestone and without a `status:*` label:
+
+   ```bash
+   gh issue create --title "<title in English>" --body-file <file> --label triage
+   ```
+
+4. **A similar open issue:** comment on it where the problem appeared again: `gh issue comment <m> --body-file <file>`.
+5. **A similar issue closed as not planned:** neither create nor comment; the owner already discarded the problem. Only cite its number in the report.
+6. **The body follows "Security and privacy"** of [AGENTS.md](../../../AGENTS.md#security-and-privacy): no personal data, passwords, tokens or connection strings.
+
+Each command's report lists every out-of-scope problem with the number of the issue created, commented on or already discarded.
+
 ## Dependencies
 
 The GitHub relation **"Blocked by"** is the official record:
@@ -65,7 +93,7 @@ From the repository root:
 powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
 ```
 
-`/levantar-issue` and `/executar-issue` run it before starting, and stop on `problem` or `error`. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
+`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
 
 | Output | Exit code | When |
 |---|---|---|

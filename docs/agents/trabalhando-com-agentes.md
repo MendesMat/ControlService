@@ -9,15 +9,16 @@ O agente é rápido, mas não lê pensamentos, e para quando o trabalho *parece*
 1. **Uma issue precisa:** o que fazer, o que fica de fora e o que conta como pronto.
 2. **Uma forma de verificar:** a lista numerada de testes. Com ela, o agente confere o próprio trabalho, e você confere o do agente.
 
-## Os três comandos
+## Os quatro comandos
 
-Todo trabalho em uma issue passa por eles, nesta ordem. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
+Todo trabalho em uma issue passa pelos três primeiros, nesta ordem; o quarto, `/triar-issues`, decide o destino das issues `triage`. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
 
 | Comando | O que o agente faz | O que você faz | Termina com |
 |---|---|---|---|
 | `/levantar-issue <n>` | Lê a documentação e o código, aponta as lacunas, propõe o escopo e a lista de testes | Responde às perguntas e aprova o rascunho | A issue reescrita no GitHub, em `status:ready` |
 | `/executar-issue <n>` | Implementa tudo sem parar: teste antes do código, um teste por vez | Nada, até o relatório chegar | O pull request aberto, com o CI verde, o relatório final publicado no pull request, e a issue em `status:in-review` |
 | `/revisar-issue <n>` | Compara o pull request com a issue e com as regras, **sem alterar código** | Lê os achados e decide quais aplicar | O relatório de revisão publicado no pull request, e a issue em `status:approved` ou `status:changes-requested` |
+| `/triar-issues [n...]` | Para cada issue `triage`, confere na `main` se o problema ainda existe, procura duplicata e recomenda um destino | Decide o destino de cada uma; o que você não decidir continua em `triage` | Cada destino aprovado aplicado, com um comentário na issue, e a fila conferida em `queue ok` |
 
 **O merge vem depois da revisão.** Com o CI verde, o pull request já parece pronto, mas é a revisão que confere se ele faz o que a issue pede.
 
@@ -50,8 +51,10 @@ O caminho normal é `survey` → `ready` → `in-progress` → `in-review` → `
 A ordem do trabalho fica na descrição do milestone aberto: depois da linha `Queue:`, uma issue por linha, na ordem de execução. O formato e todas as regras estão em [issue-queue.md](workflows/issue-queue.md).
 
 - **Sem número.** `/levantar-issue` e `/executar-issue` podem ser chamados sem número: cada um pega a primeira issue da fila que está no estado de entrada dele.
-- **Fora da fila.** Uma issue sem milestone precisa da label `triage` (esperando você priorizar) ou `postponed` (adiada de propósito). Uma issue que você abrir direto no GitHub deve nascer com `triage`.
-- **Conferência.** Antes de começar, os dois comandos rodam um script que compara a fila com o GitHub. Se houver diferença, o agente propõe a correção e só a faz depois da sua aprovação.
+- **Fora da fila.** Uma issue sem milestone precisa da label `triage` (esperando você priorizar) ou `postponed` (adiada de propósito). Uma issue que você abrir direto no GitHub deve nascer com `triage`: o modelo "Finding", em "New issue", já põe essa label.
+- **Problemas fora do escopo.** Quando um comando vê um problema que não pertence à issue dele, não o corrige: registra uma issue `triage` no modelo "Finding", depois de procurar uma parecida, sem pedir sua confirmação. Se já existe uma aberta, ele comenta nela; se você já descartou uma parecida ("not planned"), ele só cita o número. O procedimento está em [issue-queue.md](workflows/issue-queue.md#recording-an-out-of-scope-finding).
+- **Triagem.** Rode `/triar-issues` quando a conferência avisar `warning: N issue(s) waiting for triage`. Ele mostra uma tabela com a recomendação para cada issue e espera a sua decisão: priorizar (entra na fila em `status:survey`), deixar em `triage`, adiar, ou fechar como resolvida, duplicata ou descartada. Para pular a triagem, rode `/levantar-issue <n>` direto na issue `triage`.
+- **Conferência.** Antes de começar, `/levantar-issue`, `/executar-issue` e `/triar-issues` rodam um script que compara a fila com o GitHub. Se houver diferença, o agente propõe a correção e só a faz depois da sua aprovação.
 - **Depois de cada merge,** a conferência acusa a issue fechada que continua na fila. É esperado: aprove a retirada da linha.
 - **Milestones.** Só um fica aberto. Fechar é mecânico, quando todas as issues dele estão fechadas. Abrir o próximo é uma decisão sua sobre o produto, numa conversa à parte.
 
@@ -81,7 +84,7 @@ O relatório chega na conversa e fica publicado como comentário no pull request
 | **Testes** | Cada ID aparece com PASSOU, FALHOU ou PULADO. Leia os motivos das falhas e de qualquer teste alterado, adicionado ou pulado |
 | **Regressões** | Algum teste antigo precisou mudar? Por quê? |
 | **Arquitetura** | Surgiu alguma classe, interface, camada ou padrão novo? A justificativa convence? |
-| **Observações** | Problemas fora do escopo. Decida se algum vira issue |
+| **Observações** | Problemas fora do escopo, cada um com o número da issue `triage` criada, comentada ou já descartada. O destino delas você decide no `/triar-issues` |
 
 Para conferir um teste, abra o método indicado na tabela e compare o que ele afirma com o "Resultado esperado" da issue.
 
@@ -112,6 +115,8 @@ A revisão só relata: ela não altera código. Se ela deixou a issue em `status
 
 Uma revisão aprovada também pode trazer achados que você queira aplicar antes do merge. Nesse caso, diga quais, troque a label de `status:approved` para `status:changes-requested` e siga os passos 2 e 3 acima.
 
+O relatório de revisão tem também a seção **Fora do escopo**: problemas que não pertencem à issue, já registrados como issues `triage`, com os números. Eles não são achados e não impedem o merge; o destino deles você decide no `/triar-issues`. Um achado "Sugestão", ao contrário, é sobre o código da própria issue: você decide se ele entra antes do merge.
+
 Se o pull request já foi mesclado quando a revisão rodou, o relatório fica no pull request e os achados que você escolher viram uma issue nova, pelo `/levantar-issue`.
 
 ## Modelos e cota
@@ -121,6 +126,7 @@ Se o pull request já foi mesclado quando a revisão rodou, o relatório fica no
 | `/levantar-issue` | O mais forte | Exige julgamento: achar lacunas e medir o escopo |
 | `/executar-issue` | O intermediário | É trabalho guiado por uma lista de testes detalhada |
 | `/revisar-issue` | O mais forte, em conversa nova | Exige julgamento, com olhos frescos |
+| `/triar-issues` | O intermediário | Cada issue já descreve o problema; o trabalho é conferir e recomendar, e a decisão é sua |
 
 Se a execução travar numa decisão de desenho, troque para o modelo mais forte na mesma conversa, só para aquele passo.
 
