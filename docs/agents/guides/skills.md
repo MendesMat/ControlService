@@ -7,7 +7,7 @@ The agent's environment may have general skills installed that apply to this cod
 When a skill and the project disagree, this order decides, for any conflict, listed below or not:
 
 1. The owner's explicit request in the conversation.
-2. [AGENTS.md](../../../AGENTS.md) and [docs/decisoes-de-arquitetura.md](../../decisoes-de-arquitetura.md).
+2. [AGENTS.md](../../../AGENTS.md), [docs/decisoes-de-arquitetura.md](../../decisoes-de-arquitetura.md) and the guides in [docs/agents/](../README.md).
 3. The pattern of the nearest similar feature.
 4. The skill.
 
