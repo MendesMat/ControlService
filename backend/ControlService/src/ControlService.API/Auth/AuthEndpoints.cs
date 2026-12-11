@@ -34,7 +34,7 @@ public static class AuthEndpoints
 
         api.MapPost("/auth/change-password", ChangePassword)
             .AllowPendingPasswordChange()
-            .WithSummary("Replaces the initial password; ends every session and starts a new one.");
+            .WithSummary("Replaces the temporary password; ends every session and starts a new one.");
 
         api.MapGet("/me", Me)
             .AllowPendingPasswordChange()

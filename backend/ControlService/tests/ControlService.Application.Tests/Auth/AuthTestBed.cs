@@ -70,13 +70,20 @@ internal sealed class AuthTestBed(AuthSettings? settings = null)
         return user;
     }
 
-    /// <summary>The Admin as the seeder creates it, with the initial password that must be replaced.</summary>
-    public User AddAdminWithInitialPassword(string initialPassword)
+    /// <summary>A registered user whose temporary password must be replaced (AUTH-02, AUTH-14).</summary>
+    public User AddUserWithTemporaryPassword(string login, string temporaryPassword)
+    {
+        var user = AddActiveUser(login, temporaryPassword);
+        Credentials.RequirePasswordChange(user.Id);
+        return user;
+    }
+
+    /// <summary>The Admin as the seeder creates it: the demo account, with no mandatory change (AUTH-13, AUTH-15).</summary>
+    public User AddAdmin(string password)
     {
         var admin = User.CreateAdmin(EmailAddress.Create("admin@example.com").Value);
         Users.Add(admin);
-        Credentials.SetPassword(admin.Id, initialPassword);
-        Credentials.RequirePasswordChange(admin.Id);
+        Credentials.SetPassword(admin.Id, password);
         return admin;
     }
 
