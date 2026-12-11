@@ -6,20 +6,15 @@ using Microsoft.Extensions.Logging;
 
 namespace ControlService.Api.IntegrationTests.Auth;
 
-public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>, IAsyncLifetime
+public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
-    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
-
-    // The Admin is one row in a database shared by the whole assembly: whatever a test did to it is undone,
-    // so the tests that expect it as seeded (StartupSeedTests) pass in any order.
-    public async ValueTask DisposeAsync() => await AuthTestSupport.ResetAdminAsync(factory.Services);
-
-    private const string NewPassword = "nova-senha-admin-1";
+    private const string NewPassword = "nova-senha-pessoa-1";
 
     [Fact]
     public async Task Authentication_writes_no_password_or_token_to_the_logs() // AUTH-20, issue Definition of Done
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
         var logs = new CapturingLoggerProvider();
         using var logged = factory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
         {
@@ -34,7 +29,7 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
             HandleCookies = false,
         });
 
-        using var signIn = await client.SignInAsync("admin", ApiFactory.AdminInitialPassword);
+        using var signIn = await client.SignInAsync(user.Login, user.Password);
         signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
         var signInToken = (await signIn.ReadJsonAsync()).GetProperty("accessToken").GetString()!;
         var signInCookie = signIn.RefreshCookie()!.Value.Value!;
@@ -54,7 +49,7 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
         logs.Lines.ShouldContain(line => line.StartsWith($"{LogLevel.Debug} ", StringComparison.Ordinal));
         string[] secrets =
         [
-            ApiFactory.AdminInitialPassword, NewPassword, ApiFactory.SigningKey,
+            user.Password, NewPassword, ApiFactory.SigningKey,
             signInToken, signInCookie, refreshToken, refreshCookie, changeToken, changeCookie,
         ];
         foreach (var secret in secrets)
