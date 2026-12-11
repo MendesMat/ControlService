@@ -64,7 +64,6 @@ Register the API side with the Aspire client integration for this name, and chec
 | `Auth:LockoutMaxFailedAttempts`, `Auth:LockoutMinutes` | Consecutive failures that lock a login, and for how long (AUTH-08) | 5 and 15 | `appsettings.json` |
 | `RateLimiting:SignIn:PermitLimit`, `RateLimiting:Refresh:PermitLimit` | Requests per address in 60 seconds (AUTH-26) | 20 and 60 | `appsettings.json` |
 | `Admin:Email` | E-mail of the seeded Admin | none | **User secrets** |
-| `Admin:InitialPassword` | Initial Admin password, changed on first access (AUTH-13); at least `Auth:PasswordMinLength` characters | none | **User secrets** |
 
 - **Secrets live only in the user secrets of the API project** (`UserSecretsId` is in `ControlService.API.csproj`) and, in deployment, in environment variables. Never in `appsettings*.json`, code, tests or documentation.
 - The API must fail at startup with a clear message when a required secret is missing, instead of running with an empty value.
@@ -76,15 +75,14 @@ Register the API side with the Aspire client integration for this name, and chec
 dotnet user-secrets set "Admin:Email" "<e-mail>" --project src/ControlService.API
 ```
 
-- `Admin:InitialPassword` is read only when the Admin's credential is created (the first run against a database that has none), so set it before that run. Changing it afterwards has no effect.
-- The API refuses to start when `Auth:SigningKey` or `Admin:InitialPassword` is missing or invalid; the message names the key and never prints its value.
+- The Admin's password is not configuration: it is the demo account's `admin123`, a constant in `SystemRecordsSeeder` (AUTH-13, decision 21). The seeder creates the Admin's credential only when it is missing, so a database created before issue #63 keeps the old credential until it is deleted (decision 16).
+- The API refuses to start when `Auth:SigningKey` or `Admin:Email` is missing or invalid; the message names the key and never prints its value.
 
-Set the two secrets (the owner does this; agents never choose or print real values). In Windows PowerShell 5.1, this generates 32 random bytes and stores their base64 without printing it:
+Set the signing key (the owner does this; agents never choose or print real values). In Windows PowerShell 5.1, this generates 32 random bytes and stores their base64 without printing it:
 
 ```powershell
 $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 dotnet user-secrets set 'Auth:SigningKey' ([Convert]::ToBase64String($bytes)) --project src/ControlService.API
-dotnet user-secrets set 'Admin:InitialPassword' '<at least 8 characters>' --project src/ControlService.API
 ```
 
 ## EF Core migrations
