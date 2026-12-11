@@ -9,7 +9,7 @@ public static class AuthErrors
     public static Error InvalidCredentials { get; } = new("invalid_credentials", "Login ou senha incorretos.");
 
     public static Error PasswordChangeRequired { get; } = new(
-        "password_change_required", "Por segurança, a senha inicial precisa ser trocada no primeiro acesso.");
+        "password_change_required", "Por segurança, a senha temporária precisa ser trocada antes de continuar.");
 
     public static Error TooManyRequests(int retryAfterSeconds) => new(
         "locked_out",
@@ -27,12 +27,12 @@ public static class AuthErrors
         "forbidden", "Você não tem permissão para fazer isso. Se precisar, fale com o responsável pelo sistema.");
 
     public static Error PasswordAlreadyCreated { get; } = new(
-        "forbidden", "Sua senha já foi criada. Para trocá-la, use “Esqueci minha senha”.");
+        "forbidden", "Sua senha já foi criada. Para trocá-la, fale com o responsável pelo sistema.");
 
-    public static Error NewPasswordEqualsInitial { get; } = new(
+    public static Error NewPasswordEqualsTemporary { get; } = new(
         "validation_failed",
         "Alguns campos precisam ser corrigidos.",
-        Fields: new Dictionary<string, string[]> { ["password"] = ["A nova senha precisa ser diferente da senha inicial."] });
+        Fields: new Dictionary<string, string[]> { ["password"] = ["A nova senha precisa ser diferente da senha temporária."] });
 
     public static Error LockedOut(int lockoutMinutes, int retryAfterSeconds) => new(
         "locked_out",

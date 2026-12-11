@@ -361,9 +361,9 @@ As sete primeiras também são o que permite testar um handler com um repositór
 
 2. **Que problema resolve.** Um banco vazio precisa de alguém que consiga entrar. E ninguém pode se trancar para fora do sistema desativando o Admin.
 3. **O que acontece sem isso.** Um script manual depois de cada instalação, e a proteção dependeria de cada tela lembrar de conferir.
-4. **Quanto custa.** O e-mail e a senha inicial do Admin vêm da configuração, e a aplicação não inicia sem eles.
-5. **Alternativas mais simples.** Inserir os registros dentro da própria migration, o que deixaria a senha inicial no repositório.
-6. **Por que escolhemos assim.** Reiniciar a aplicação nunca duplica nem altera esses registros, a senha fica fora do código, e a proteção está no domínio, onde vale para qualquer endpoint.
+4. **Quanto custa.** O e-mail do Admin vem da configuração, e a aplicação não inicia sem ele. A senha do Admin é a da conta de demonstração, `admin123`, fixa numa constante ao lado do seeder (decisão 21): ela é pública, então não é um segredo. O seeder só cria o que falta, então um banco que já tem a credencial do Admin fica com a senha que tinha; para recriá-la, apaga-se a credencial e o seeder a cria de novo na inicialização seguinte.
+5. **Alternativas mais simples.** Inserir os registros dentro da própria migration, o que espalharia por migrations o que hoje está num lugar só, e não recriaria um registro apagado.
+6. **Por que escolhemos assim.** Reiniciar a aplicação nunca duplica nem altera esses registros, e a proteção está no domínio, onde vale para qualquer endpoint.
 
 - **Onde ver no código:** [SystemRecordsSeeder.cs](../backend/ControlService/src/ControlService.Infrastructure/Persistence/SystemRecordsSeeder.cs), [SystemIds.cs](../backend/ControlService/src/ControlService.Domain/Common/SystemIds.cs), [User.cs](../backend/ControlService/src/ControlService.Domain/Users/User.cs).
 - **Em uma frase:** o Admin e o perfil Gerenciador nascem com o banco e o próprio domínio impede que sejam alterados.
@@ -391,7 +391,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 | Login, sessão, renovação, sair, `GET /me` | Construído e testado |
 | Bloqueio por tentativas e limite de requisições no login | Construído e testado |
 | Cálculo do nível por tela e chaves de tela | Construído e testado |
-| Troca obrigatória da senha | Construída: todo usuário cadastrado passa por ela. O Admin ainda passa também, e o desenho decidido é que não passe (issue #63, decisão 21) |
+| Troca obrigatória da senha | Construída e testada: todo usuário cadastrado passa por ela; o Admin, conta de demonstração, não passa (decisão 21) |
 | Usuários: cadastrar, abrir e sugerir o login | Construídos e testados. Faltam a lista, a alteração, desativar e reativar, e redefinir a senha (issues #59 a #62) |
 | Autorização por tela e conferência da conta a cada requisição | Construída e testada (decisão 24) |
 | Rota com o catálogo de telas (`GET /screens`) | Construída e testada (decisão 25) |
@@ -484,7 +484,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 5. **Alternativas mais simples.** Esta já é a mais simples. A mais completa é o link de ativação por e-mail, adiado até o ciclo do produto estar fechado.
 6. **Por que escolhemos assim.** O objetivo agora é um produto que possa ser testado do início ao fim. O que precisa mudar antes de um uso real está em [Antes de ir para o mundo real](#antes-de-ir-para-o-mundo-real).
 
-**O que já segue o desenho e o que falta.** Já segue: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid` e o e-mail obrigatório. Ainda falta: o Admin como conta de demonstração, que hoje ainda passa pela troca obrigatória e tem a senha inicial vinda da configuração (`Admin:InitialPassword`), e as mensagens que falam em "senha inicial" e em "Esqueci minha senha" (issue #63); e redefinir a senha de alguém (AUTH-29, issue #62). As regras em [product/](product/) já descrevem o desenho decidido (AUTH-13 a AUTH-15, AUTH-29, USR-07 e USR-35).
+**O que já segue o desenho e o que falta.** Já segue: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). O Admin é a conta de demonstração: o seeder cria a credencial com `admin123` e sem a troca obrigatória, e a troca de senha o recusa como a qualquer conta sem troca obrigatória (issue #63). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid`, o e-mail obrigatório e a configuração `Admin:InitialPassword`. Ainda falta: redefinir a senha de alguém (AUTH-29, issue #62). As regras em [product/](product/) já descrevem o desenho decidido (AUTH-13 a AUTH-15, AUTH-29, USR-07 e USR-35).
 
 - **Onde ver no código:** [PasswordChangeRequiredFilter.cs](../backend/ControlService/src/ControlService.API/Auth/PasswordChangeRequiredFilter.cs), [ApiV1Group.cs](../backend/ControlService/src/ControlService.API/Common/ApiV1Group.cs), [ChangePasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Auth/ChangePassword/ChangePasswordHandler.cs).
 - **Em uma frase:** a primeira senha é de quem cadastrou, então o sistema obriga a trocá-la antes de liberar qualquer tela.

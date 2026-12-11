@@ -41,10 +41,6 @@ public static class DependencyInjection
             .Validate(
                 options => !string.IsNullOrWhiteSpace(options.Email) && EmailAddress.Create(options.Email).IsSuccess,
                 "Admin:Email must be a valid e-mail address.")
-            .Validate<IOptions<AuthOptions>>(
-                // Binding leaves the value null when the user secret was never set.
-                (options, auth) => options.InitialPassword?.Length >= auth.Value.PasswordMinLength,
-                "Admin:InitialPassword must be set, with at least Auth:PasswordMinLength characters.")
             .ValidateOnStart();
 
         // No SignInManager: it pulls in cookie authentication. The credential store uses UserManager
@@ -73,9 +69,9 @@ public static class DependencyInjection
                 .UseNpgsql(builder.Configuration.GetConnectionString("controlservice"))
                 .UseSnakeCaseNamingConvention()
                 .AddInterceptors(serviceProvider.GetRequiredService<AuditFieldsInterceptor>())
-                .UseSeeding((context, _) => SystemRecordsSeeder.Seed(context, admin.Email, admin.InitialPassword))
+                .UseSeeding((context, _) => SystemRecordsSeeder.Seed(context, admin.Email))
                 .UseAsyncSeeding((context, _, cancellationToken) =>
-                    SystemRecordsSeeder.SeedAsync(context, admin.Email, admin.InitialPassword, cancellationToken));
+                    SystemRecordsSeeder.SeedAsync(context, admin.Email, cancellationToken));
         });
 
         // AddNpgsqlDbContext pools contexts, which does not fit a scoped interceptor: the

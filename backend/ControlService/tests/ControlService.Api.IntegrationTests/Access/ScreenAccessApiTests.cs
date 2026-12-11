@@ -119,7 +119,7 @@ public sealed class ScreenAccessApiTests(AuthApiFactory factory) : IClassFixture
         await response.ShouldBeProblemAsync(
             HttpStatusCode.Unauthorized,
             "password_change_required",
-            "Por segurança, a senha inicial precisa ser trocada no primeiro acesso.");
+            "Por segurança, a senha temporária precisa ser trocada antes de continuar.");
     }
 
     // #9-T14

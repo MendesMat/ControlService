@@ -25,7 +25,7 @@ public sealed class ChangePasswordHandler(
 
         if (await credentials.IsCurrentPasswordAsync(command.UserId, command.Password, cancellationToken))
         {
-            return Result<SessionGrant>.Failure(AuthErrors.NewPasswordEqualsInitial);
+            return Result<SessionGrant>.Failure(AuthErrors.NewPasswordEqualsTemporary);
         }
 
         await credentials.ReplacePasswordAsync(command.UserId, command.Password, cancellationToken);

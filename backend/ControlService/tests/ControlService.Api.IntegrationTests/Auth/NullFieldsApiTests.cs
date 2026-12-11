@@ -4,14 +4,8 @@ using ControlService.Api.IntegrationTests.Common;
 
 namespace ControlService.Api.IntegrationTests.Auth;
 
-public sealed class NullFieldsApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>, IAsyncLifetime
+public sealed class NullFieldsApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
-    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
-
-    // The Admin is one row in a database shared by the whole assembly: whatever a test did to it is undone,
-    // so the tests that expect it as seeded (StartupSeedTests) pass in any order.
-    public async ValueTask DisposeAsync() => await AuthTestSupport.ResetAdminAsync(factory.Services);
-
     [Fact]
     public async Task Sign_in_with_null_fields_returns_401_invalid_credentials() // AUTH-08, API-12
     {
@@ -26,10 +20,10 @@ public sealed class NullFieldsApiTests(AuthApiFactory factory) : IClassFixture<A
     [Fact]
     public async Task Change_password_with_null_fields_returns_400_validation_failed() // AUTH-16, API-15
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
         using var client = factory.CreateHttpsClient();
-        using var signIn = await client.SignInAsync("admin", ApiFactory.AdminInitialPassword);
-        var token = (await signIn.ReadJsonAsync()).GetProperty("accessToken").GetString()!;
+        var token = await client.SignInForTokenAsync(user);
 
         using var response = await client.PostWithTokenAsync(
             "/api/v1/auth/change-password", token, new { password = (string?)null, passwordConfirmation = (string?)null });
