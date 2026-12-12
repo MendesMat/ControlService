@@ -350,6 +350,7 @@ public sealed class CreateUserApiTests(AuthApiFactory factory) : IClassFixture<A
     }
 
     // #11-T19
+    // #65-T01
     [Fact]
     public async Task Registering_a_user_writes_no_password_or_personal_data_to_the_logs() // AUTH-20, LGPD
     {
@@ -375,10 +376,9 @@ public sealed class CreateUserApiTests(AuthApiFactory factory) : IClassFixture<A
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         // Below Information is where frameworks write their diagnostics: the capture must really reach it.
         logs.Lines.ShouldContain(line => line.StartsWith($"{LogLevel.Debug} ", StringComparison.Ordinal));
-        string[] secrets = ["senha-secreta-9", "52998224725", "529.982.247-25", "987654321", "12.345.678-9", "AB-"];
-        foreach (var secret in secrets)
+        foreach (var personalValue in UserTestSupport.PersonalValuesOf(body))
         {
-            logs.Lines.ShouldNotContain(line => line.Contains(secret, StringComparison.Ordinal), secret);
+            logs.Lines.ShouldNotContain(line => line.Contains(personalValue, StringComparison.Ordinal), personalValue);
         }
     }
 }
