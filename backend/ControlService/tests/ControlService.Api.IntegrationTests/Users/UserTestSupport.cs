@@ -75,4 +75,12 @@ internal static class UserTestSupport
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await db.Users.AsNoTracking().SingleAsync(user => user.Id == id);
     }
+
+    public static async Task<bool> LoginExistsAsync(IServiceProvider services, string login)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var candidate = Login.Create(login).Value;
+        return await db.Users.AnyAsync(user => user.Login == candidate);
+    }
 }
