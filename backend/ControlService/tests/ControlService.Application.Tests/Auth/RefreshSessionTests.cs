@@ -69,18 +69,17 @@ public class RefreshSessionTests
     public async Task Refresh_keeps_the_mandatory_password_change() // AUTH-14
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddActiveUser("admin", "senha-inicial");
-        bed.Credentials.RequirePasswordChange(admin.Id);
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
         var signedIn = await bed.CreateSignInHandler()
-            .Handle(new SignInCommand("admin", "senha-inicial"), TestContext.Current.CancellationToken);
+            .Handle(new SignInCommand("bruno.lima", "senha-temporaria"), TestContext.Current.CancellationToken);
 
         var result = await bed.CreateRefreshSessionHandler()
             .Handle(new RefreshSessionCommand(signedIn.Value.RefreshToken), TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBeTrue();
-        var session = bed.Sessions.SessionsOf(admin.Id).ShouldHaveSingleItem();
+        var session = bed.Sessions.SessionsOf(user.Id).ShouldHaveSingleItem();
         result.Value.MustChangePassword.ShouldBeTrue();
-        result.Value.AccessToken.ShouldBe(FakeAccessTokenIssuer.TokenFor(admin.Id, session.Id, mustChangePassword: true));
+        result.Value.AccessToken.ShouldBe(FakeAccessTokenIssuer.TokenFor(user.Id, session.Id, mustChangePassword: true));
     }
 
     [Fact]
