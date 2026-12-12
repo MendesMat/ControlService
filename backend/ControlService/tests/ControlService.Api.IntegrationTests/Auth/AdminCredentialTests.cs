@@ -1,17 +1,18 @@
 using ControlService.Api.IntegrationTests.Common;
 using ControlService.Domain.Common;
 using ControlService.Infrastructure.Auth;
-using Microsoft.AspNetCore.Hosting;
+using ControlService.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ControlService.Api.IntegrationTests.Auth;
 
 public sealed class AdminCredentialTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
+    // #63-T01
     [Fact]
-    public async Task Startup_creates_the_admin_credential_with_a_mandatory_change() // previous plan, see decision 21 (was AUTH-13)
+    public async Task Startup_creates_the_admin_credential_with_the_demo_password_and_no_mandatory_change() // AUTH-13, AUTH-15
     {
         // The first host already created it; removing it lets the next start prove it is created when missing.
         await AuthTestSupport.DeleteAdminCredentialAsync(factory.Services);
@@ -23,51 +24,33 @@ public sealed class AdminCredentialTests(ApiFactory factory) : IClassFixture<Api
         var credential = await users.FindByIdAsync(SystemIds.AdminUser.ToString());
 
         credential.ShouldNotBeNull();
-        (await users.CheckPasswordAsync(credential, ApiFactory.AdminInitialPassword)).ShouldBeTrue();
-        credential.MustChangePassword.ShouldBeTrue();
         credential.UserName.ShouldBe(SystemIds.AdminUser.ToString());
+        (await users.CheckPasswordAsync(credential, AuthTestSupport.AdminPassword)).ShouldBeTrue();
+        credential.MustChangePassword.ShouldBeFalse();
     }
 
+    // #63-T02
     [Fact]
-    public async Task Restarting_does_not_change_the_admin_credential() // previous plan, see decision 21 (was AUTH-13)
+    public async Task Restarting_neither_duplicates_nor_changes_the_admin_credential() // decision 16
     {
         await AuthTestSupport.DeleteAdminCredentialAsync(factory.Services);
         using var first = factory.WithWebHostBuilder(_ => { });
-        _ = first.Services;
+        var hashBefore = await AdminPasswordHashesAsync(first.Services);
 
-        using var restarted = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Admin:InitialPassword"] = "outra-senha-inicial",
-            })));
-        await using var scope = restarted.Services.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<UserCredential>>();
+        using var restarted = factory.WithWebHostBuilder(_ => { });
+        var hashAfter = await AdminPasswordHashesAsync(restarted.Services);
 
-        var credential = await users.FindByIdAsync(SystemIds.AdminUser.ToString());
-
-        credential.ShouldNotBeNull();
-        (await users.CheckPasswordAsync(credential, ApiFactory.AdminInitialPassword)).ShouldBeTrue();
-        (await users.CheckPasswordAsync(credential, "outra-senha-inicial")).ShouldBeFalse();
+        hashBefore.ShouldHaveSingleItem();
+        hashAfter.ShouldBe(hashBefore);
     }
 
-    [Theory]
-    [InlineData(null)] // the user secret was never set
-    [InlineData("")]
-    [InlineData("1234567")]
-    public void Api_does_not_start_without_a_valid_initial_password(string? invalidPassword) // AUTH-16; previous plan, see decision 21 (was AUTH-13)
+    private static async Task<List<string?>> AdminPasswordHashesAsync(IServiceProvider services)
     {
-        using var invalid = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Admin:InitialPassword"] = invalidPassword,
-            })));
-
-        var exception = Should.Throw<Exception>(() => invalid.Services);
-
-        exception.Message.ShouldContain("Admin:InitialPassword");
-        if (!string.IsNullOrEmpty(invalidPassword))
-        {
-            exception.Message.ShouldNotContain(invalidPassword);
-        }
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Set<UserCredential>()
+            .Where(credential => credential.Id == SystemIds.AdminUser)
+            .Select(credential => credential.PasswordHash)
+            .ToListAsync(TestContext.Current.CancellationToken);
     }
 }

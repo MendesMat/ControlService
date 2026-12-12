@@ -44,7 +44,7 @@ public class GetMeTests
     public async Task Me_of_the_admin_is_manager_everywhere() // PERM-06, PERM-23
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var admin = bed.AddAdmin("admin123");
         bed.Profiles.Add(PermissionProfile.CreateManagerProfile());
 
         var result = await bed.CreateGetMeHandler()
