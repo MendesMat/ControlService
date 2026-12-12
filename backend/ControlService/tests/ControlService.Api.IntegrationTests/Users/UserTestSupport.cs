@@ -16,6 +16,12 @@ internal static class UserTestSupport
 
     public const string TemporaryPassword = "temporaria-1";
 
+    /// <summary>Values of `NewUserBody` that a log line may contain by chance: "10" is part of many timestamps.</summary>
+    private static readonly string[] CommonValues = ["10", "Centro", "Rio de Janeiro", "irmão"];
+
+    /// <summary>Fields accepted with a mask and stored as digits (CNV-07).</summary>
+    private static readonly string[] MaskedFields = ["cpf", "phone", "cep"];
+
     /// <summary>A complete, valid request body with fictitious data. `marker` makes the login and the names
     /// unique, since the database is shared by the whole assembly. Tests change it with indexers.</summary>
     public static Dictionary<string, object?> NewUserBody(string marker) => new()
@@ -46,6 +52,21 @@ internal static class UserTestSupport
         },
         ["profileIds"] = Array.Empty<Guid>(),
         ["temporaryPassword"] = TemporaryPassword,
+    };
+
+    /// <summary>The values of a request body that no log may contain (AUTH-20, LGPD), as sent and as stored. They are
+    /// read from the body itself, so a field added to `NewUserBody` is included without being listed here.</summary>
+    public static IEnumerable<string> PersonalValuesOf(Dictionary<string, object?> body) =>
+        body.SelectMany(field => PersonalValuesOf(field.Key, field.Value));
+
+    private static IEnumerable<string> PersonalValuesOf(string field, object? value) => value switch
+    {
+        null or Guid[] => [],
+        Dictionary<string, object?> group => PersonalValuesOf(group),
+        string text when CommonValues.Contains(text) => [],
+        string text when MaskedFields.Contains(field) => [text, string.Concat(text.Where(char.IsAsciiDigit))],
+        string text => [text],
+        _ => throw new NotSupportedException($"Decide how the value of '{field}' would appear in a log."),
     };
 
     /// <summary>Writes an active user straight to the database, for the list tests, which need names and a CPF
