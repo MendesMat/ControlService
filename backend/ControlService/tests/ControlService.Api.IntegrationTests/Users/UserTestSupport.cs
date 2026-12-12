@@ -66,7 +66,7 @@ internal static class UserTestSupport
 
     private static IEnumerable<string> PersonalValuesOf(string field, object? value) => value switch
     {
-        null or Guid[] => [],
+        null or "" or Guid[] => [], // Every line "contains" an empty text.
         Dictionary<string, object?> group => PersonalValuesOf(group),
         string text when CommonValues.Contains(text) => [],
         string text when MaskedFields.Contains(field) => [text, string.Concat(text.Where(char.IsAsciiDigit))],
