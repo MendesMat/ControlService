@@ -1,3 +1,5 @@
+using System.Globalization;
+using ControlService.Domain.Common;
 using ControlService.Domain.Users;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,9 @@ internal static class UserTestSupport
 
     /// <summary>Fields accepted with a mask and stored as digits (CNV-07).</summary>
     private static readonly string[] MaskedFields = ["cpf", "phone", "cep"];
+
+    /// <summary>Fields also stored without accents and in lowercase, to be compared and searched (CNV-09, USR-38).</summary>
+    private static readonly string[] NormalizedFields = ["fullName", "displayName"];
 
     /// <summary>A complete, valid request body with fictitious data. `marker` makes the login and the names
     /// unique, since the database is shared by the whole assembly. Tests change it with indexers.</summary>
@@ -65,9 +70,14 @@ internal static class UserTestSupport
         Dictionary<string, object?> group => PersonalValuesOf(group),
         string text when CommonValues.Contains(text) => [],
         string text when MaskedFields.Contains(field) => [text, string.Concat(text.Where(char.IsAsciiDigit))],
+        string text when NormalizedFields.Contains(field) => [text, TextNormalization.Normalize(text)],
+        string text when field == "birthDate" => [text, AsLogged(DateOnly.Parse(text, CultureInfo.InvariantCulture))],
         string text => [text],
         _ => throw new NotSupportedException($"Decide how the value of '{field}' would appear in a log."),
     };
+
+    /// <summary>The birth date is stored as a date, and a logger writes a date as "04/17/1990".</summary>
+    private static string AsLogged(DateOnly date) => date.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Writes an active user straight to the database, for the list tests, which need names and a CPF
     /// that the shared helper does not set. The login is the marker plus a short suffix, so it is unique.</summary>
