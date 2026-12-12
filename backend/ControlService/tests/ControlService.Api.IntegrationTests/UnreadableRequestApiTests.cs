@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using ControlService.Api.IntegrationTests.Auth;
@@ -14,6 +15,8 @@ public sealed class UnreadableRequestApiTests(AuthApiFactory factory) : IClassFi
 {
     private const string SignInPath = "/api/v1/auth/sign-in";
     private const string UnreadableBody = "Não foi possível ler os dados enviados. Atualize a página e tente de novo.";
+    private const string SessionEnded = "Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.";
+    private const string MalformedJson = """{"name":""";
 
     // #51-T01
     [Fact]
@@ -95,6 +98,51 @@ public sealed class UnreadableRequestApiTests(AuthApiFactory factory) : IClassFi
         using var response = await client.GetWithTokenAsync(path, token);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found", "Registro não encontrado.");
+    }
+
+    // #51-T08
+    [Fact]
+    public async Task The_session_is_required_before_the_body_is_read() // API-18
+    {
+        using var client = factory.CreateHttpsClient();
+        using var content = new StringContent(MalformedJson, Encoding.UTF8, "application/json");
+
+        using var response = await client.PostAsync(
+            ProfileTestSupport.ProfilesPath, content, TestContext.Current.CancellationToken);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "session_expired", SessionEnded);
+    }
+
+    // #51-T09
+    [Fact]
+    public async Task An_unreadable_body_is_refused_before_the_level_is_checked() // API-18
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(
+            factory, client, ScreenKeys.PermissionProfiles, AccessLevel.Reader);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var content = new StringContent(MalformedJson, Encoding.UTF8, "application/json");
+
+        using var response = await client.PostAsync(
+            ProfileTestSupport.ProfilesPath, content, TestContext.Current.CancellationToken);
+
+        await ShouldBeUnreadableBodyAsync(response);
+    }
+
+    // #51-T10
+    [Theory]
+    [InlineData(null)]
+    [InlineData("null")]
+    public async Task The_level_is_checked_first_when_the_body_is_missing(string? json) // API-18
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(
+            factory, client, ScreenKeys.PermissionProfiles, AccessLevel.Reader);
+        object? body = json is null ? null : JsonElement.Parse(json);
+
+        using var response = await client.SendWithTokenAsync(HttpMethod.Post, ProfileTestSupport.ProfilesPath, token, body);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden", ProfileTestSupport.Denied);
     }
 
     private static async Task ShouldBeUnreadableBodyAsync(HttpResponseMessage response)
