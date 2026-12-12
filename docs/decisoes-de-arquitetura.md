@@ -193,13 +193,15 @@ As sete primeiras também são o que permite testar um handler com um repositór
    ```
 
    Na API, `error.ToProblem()` transforma o erro em Problem Details, o formato padrão de erro HTTP (RFC 9457), usando uma tabela única de `code` → status.
-2. **Que problema resolve.** A assinatura do método mostra que ele pode falhar, e o front-end recebe sempre o mesmo formato de erro, com um `code` para decidir o que fazer.
-3. **O que acontece sem isso.** Com exceção para tudo, o caminho de erro fica escondido em blocos `catch`, mais difícil de acompanhar e de testar.
-4. **Quanto custa.** Um `if (result.IsFailure)` depois de cada chamada, e uma linha na tabela para cada código novo. Um código sem linha na tabela é tratado como bug: vira o erro 500 genérico.
-5. **Alternativas mais simples.** Lançar exceções e tratá-las num middleware. Ou uma biblioteca pronta de `Result`.
-6. **Por que escolhemos assim.** O tipo `Result` é pequeno e feito em casa, sem dependência. Exceção fica só para o inesperado (banco fora do ar, bug), que responde 500 com uma mensagem genérica; o detalhe vai só para o log.
 
-- **Onde ver no código:** [Result.cs](../backend/ControlService/src/ControlService.Domain/Common/Result.cs), [Error.cs](../backend/ControlService/src/ControlService.Domain/Common/Error.cs), [ErrorResults.cs](../backend/ControlService/src/ControlService.API/Common/ErrorResults.cs), [ErrorStatusCodes.cs](../backend/ControlService/src/ControlService.API/Common/ErrorStatusCodes.cs). Os códigos estão em [api/conventions.md](api/conventions.md#error-codes).
+   Há recusas que não passam pelo nosso código: o próprio ASP.NET Core responde, só com o status e sem corpo, quando não consegue ler o JSON enviado ou quando o endereço não existe. O `UseStatusCodePages`, um middleware (código que roda em volta de toda requisição) que já vem no framework, preenche essas respostas vazias com o mesmo formato: `invalid_request` ou `not_found` (regras API-16 e API-18).
+2. **Que problema resolve.** A assinatura do método mostra que ele pode falhar, e o front-end recebe sempre o mesmo formato de erro, com um `code` para decidir o que fazer.
+3. **O que acontece sem isso.** Com exceção para tudo, o caminho de erro fica escondido em blocos `catch`, mais difícil de acompanhar e de testar. E, sem preencher as respostas vazias, um corpo ilegível vira erro 500 em Development e um 400 sem mensagem em produção.
+4. **Quanto custa.** Um `if (result.IsFailure)` depois de cada chamada, e uma linha na tabela para cada código novo. Um código sem linha na tabela é tratado como bug: vira o erro 500 genérico. As respostas vazias custam uma classe pequena e uma opção no `Program.cs` (`ThrowOnBadRequest = false`), para que todos os ambientes respondam igual. Os status 405 e 413 continuam sem corpo.
+5. **Alternativas mais simples.** Lançar exceções e tratá-las num middleware. Ou uma biblioteca pronta de `Result`. Para o corpo ilegível, tratar a exceção que o framework lança; mas isso usaria exceção para um erro previsto e não cobriria o endereço que não existe.
+6. **Por que escolhemos assim.** O tipo `Result` é pequeno e feito em casa, sem dependência. Exceção fica só para o inesperado (banco fora do ar, bug), que responde 500 com uma mensagem genérica; o detalhe vai só para o log. Ampliada em 2026-12-12 com as respostas vazias do ASP.NET Core (issue #51): o erro é de quem chamou, e a tela precisa de um `code` e de uma mensagem também nesses casos.
+
+- **Onde ver no código:** [Result.cs](../backend/ControlService/src/ControlService.Domain/Common/Result.cs), [Error.cs](../backend/ControlService/src/ControlService.Domain/Common/Error.cs), [ErrorResults.cs](../backend/ControlService/src/ControlService.API/Common/ErrorResults.cs), [ErrorStatusCodes.cs](../backend/ControlService/src/ControlService.API/Common/ErrorStatusCodes.cs), [EmptyErrorResponses.cs](../backend/ControlService/src/ControlService.API/Common/EmptyErrorResponses.cs). Os códigos estão em [api/conventions.md](api/conventions.md#error-codes).
 - **Em uma frase:** erro esperado é retorno, não exceção, e a API responde sempre no mesmo formato.
 
 ### 8. Mapeamento manual entre objetos
