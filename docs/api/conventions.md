@@ -44,7 +44,8 @@ The front-end calls the API only through its `api` object. Replacing the prototy
 | API-13 | Duplicated login, display name or profile name are validation errors (400 `validation_failed`) with the message under the field, like any other validation. |
 | API-14 | The generic message for an unexpected failure (500 `unexpected_error`) is **"Não foi possível concluir a operação. Tente de novo em alguns minutos."** The real cause never reaches the response, only the logs. |
 | API-15 | The `message` of a `validation_failed` response is **"Alguns campos precisam ser corrigidos."**; the message of each field is under `errors`. |
-| API-16 | A record that does not exist, or that someone else deleted while the save was running, is answered with 404 `not_found` and the message **"Registro não encontrado."** |
+| API-16 | A record that does not exist, or that someone else deleted while the save was running, is answered with 404 `not_found` and the message **"Registro não encontrado."** An id that is not a GUID and an address that does not exist get the same answer. |
+| API-18 | A body that is missing (the JSON `null` counts as missing), is not JSON, is malformed or has a value of the wrong type (a malformed id included) is answered with 400 `invalid_request` and the message **"Não foi possível ler os dados enviados. Atualize a página e tente de novo."**, without `errors`, since there is no field to point at. A missing or invalid access token is refused first, with 401. The body is read before the account and the level are checked, so an unreadable body gets this answer even from someone who would get 403, which reveals nothing; with a missing body, those checks come first. |
 
 ```json
 {
@@ -74,13 +75,14 @@ The front-end calls the API only through its `api` object. Replacing the prototy
 | Status | `code` | Situation | What the front-end does |
 |---|---|---|---|
 | 400 | `validation_failed` | Invalid fields | Shows each message under its field and, on forms, a notice at the top with how many fields need fixing (CNV-18) |
+| 400 | `invalid_request` | The body cannot be read (API-18) | Shows the message in a notice |
 | 401 | `invalid_credentials` | Wrong login or password | Shows the message on the sign-in screen |
 | 401 | `session_expired` | The session ended | Shows the sign-in screen over the system, keeping the tabs |
 | 401 | `account_inactive` | The account was deactivated **during a session** | Shows the sign-in screen with the message |
 | 401 | `password_change_required` | The temporary password was not changed yet | Shows the change-password screen |
 | 403 | `account_inactive` | **At sign-in**: correct password, deactivated account | Shows the message on the sign-in screen |
 | 403 | `forbidden` | Operation above the person's level | Refreshes the menu and shows the no-access message |
-| 404 | `not_found` | Record does not exist (API-16) | Shows "Registro não encontrado" |
+| 404 | `not_found` | Record or address does not exist (API-16) | Shows "Registro não encontrado" |
 | 409 | `concurrency_conflict` | Someone else changed the record, or `If-Match` is missing; `details.updatedByName` says who | Asks whether to reload or stay on the screen (CNV-14) |
 | 409 | `profile_in_use` | Profile assigned to users; `details.userNames` says who | Explains who uses the profile |
 | 409 | `system_record`, `self_deactivation`, `not_inactive` | Business rule refused | Shows the message in a notice |

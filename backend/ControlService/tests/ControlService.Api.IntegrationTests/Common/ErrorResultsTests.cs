@@ -15,6 +15,7 @@ public sealed class ErrorResultsTests
     // defaults to 401 (during a session); the sign-in endpoint returns its 403 explicitly.
     [Theory]
     [InlineData("validation_failed", 400, "https://tools.ietf.org/html/rfc9110#section-15.5.1", "Bad Request")]
+    [InlineData("invalid_request", 400, "https://tools.ietf.org/html/rfc9110#section-15.5.1", "Bad Request")]
     [InlineData("session_expired", 401, "https://tools.ietf.org/html/rfc9110#section-15.5.2", "Unauthorized")]
     [InlineData("invalid_credentials", 401, "https://tools.ietf.org/html/rfc9110#section-15.5.2", "Unauthorized")]
     [InlineData("account_inactive", 401, "https://tools.ietf.org/html/rfc9110#section-15.5.2", "Unauthorized")]
