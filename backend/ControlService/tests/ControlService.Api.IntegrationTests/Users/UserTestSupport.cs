@@ -19,7 +19,7 @@ internal static class UserTestSupport
     public const string TemporaryPassword = "temporaria-1";
 
     /// <summary>Values of `NewUserBody` that a log line may contain by chance: "10" is part of many timestamps.</summary>
-    private static readonly string[] CommonValues = ["10", "Centro", "Rio de Janeiro", "irmão"];
+    private static readonly string[] CommonValues = ["10"];
 
     /// <summary>Fields accepted with a mask and stored as digits (CNV-07).</summary>
     private static readonly string[] MaskedFields = ["cpf", "phone", "cep"];
