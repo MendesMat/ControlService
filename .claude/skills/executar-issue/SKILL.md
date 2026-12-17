@@ -1,6 +1,6 @@
 ---
 name: executar-issue
-description: Execute a Control Service issue that was already surveyed - implement only the scope of the issue, test-first, without pausing for approval, run every numbered test and the whole suite, open the pull request and deliver the final report with the result of each test. In re-execution, apply the review findings the owner chose. Use when the owner asks for /executar-issue or says "execute a issue" or "executar a issue".
+description: Execute a Control Service issue that was already surveyed - implement only the scope of the issue, test-first, without pausing for approval, run every numbered test and the whole suite, open the pull request and deliver the final report with the result of each test. In re-execution, apply the review findings the owner chose. Runs only when the owner types /executar-issue; if the owner asks for it in other words, reply with the command to type instead of starting it.
 argument-hint: "[issue number]"
 disable-model-invocation: true
 ---

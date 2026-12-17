@@ -1,6 +1,6 @@
 ---
 name: triar-issues
-description: Triage the Control Service issues labeled triage - for each one, check on main whether the problem still exists, look for a duplicate and check whether it serves the goal of the open milestone, recommend a destination to the owner and, after the approval, apply it (prioritize into the queue, leave in triage, postpone, or close as solved, duplicate or not planned). Use when the owner asks for /triar-issues, says "triar as issues" or "triagem", or the queue check warns about issues waiting for triage.
+description: Triage the Control Service issues labeled triage - for each one, check on main whether the problem still exists, look for a duplicate and check whether it serves the goal of the open milestone, recommend a destination to the owner and, after the approval, apply it (prioritize into the queue, leave in triage, postpone, or close as solved, duplicate or not planned). Runs only when the owner types /triar-issues; if the owner asks for it in other words, or the queue check warns about issues waiting for triage, reply with the command to type instead of starting it.
 argument-hint: "[issue numbers, optional]"
 disable-model-invocation: true
 ---
