@@ -13,8 +13,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
-    <!-- Pins a patched transitive dependency of Aspire; see Directory.Packages.props. -->
-    <PackageReference Include="MessagePack" />
+    <!-- Not used directly: pins a patched version (see Directory.Packages.props). -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>

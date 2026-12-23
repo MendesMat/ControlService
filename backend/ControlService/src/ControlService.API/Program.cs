@@ -16,6 +16,11 @@ builder.AddServiceDefaults();
 // Unhandled exceptions become the generic 500 of API-12; ErrorResults.ToProblem handles Result failures.
 builder.Services.AddExceptionHandler<UnexpectedErrorExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+// ASP.NET Core throws for an unreadable body only in Development, which would turn the mistake of the caller into
+// a 500. This way every environment only sets the status, and the empty response is filled below (API-18).
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+
 builder.Services.AddOpenApi();
 
 // ICurrentUser and TimeProvider.System are registered here because AuditFieldsInterceptor
@@ -32,6 +37,7 @@ builder.Services.AddUsersFeature();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseErrorBodyForEmptyResponses();
 
 if (app.Environment.IsDevelopment())
 {

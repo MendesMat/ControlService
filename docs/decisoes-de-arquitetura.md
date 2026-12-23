@@ -193,13 +193,15 @@ As sete primeiras também são o que permite testar um handler com um repositór
    ```
 
    Na API, `error.ToProblem()` transforma o erro em Problem Details, o formato padrão de erro HTTP (RFC 9457), usando uma tabela única de `code` → status.
-2. **Que problema resolve.** A assinatura do método mostra que ele pode falhar, e o front-end recebe sempre o mesmo formato de erro, com um `code` para decidir o que fazer.
-3. **O que acontece sem isso.** Com exceção para tudo, o caminho de erro fica escondido em blocos `catch`, mais difícil de acompanhar e de testar.
-4. **Quanto custa.** Um `if (result.IsFailure)` depois de cada chamada, e uma linha na tabela para cada código novo. Um código sem linha na tabela é tratado como bug: vira o erro 500 genérico.
-5. **Alternativas mais simples.** Lançar exceções e tratá-las num middleware. Ou uma biblioteca pronta de `Result`.
-6. **Por que escolhemos assim.** O tipo `Result` é pequeno e feito em casa, sem dependência. Exceção fica só para o inesperado (banco fora do ar, bug), que responde 500 com uma mensagem genérica; o detalhe vai só para o log.
 
-- **Onde ver no código:** [Result.cs](../backend/ControlService/src/ControlService.Domain/Common/Result.cs), [Error.cs](../backend/ControlService/src/ControlService.Domain/Common/Error.cs), [ErrorResults.cs](../backend/ControlService/src/ControlService.API/Common/ErrorResults.cs), [ErrorStatusCodes.cs](../backend/ControlService/src/ControlService.API/Common/ErrorStatusCodes.cs). Os códigos estão em [api/conventions.md](api/conventions.md#error-codes).
+   Há recusas que não passam pelo nosso código: o próprio ASP.NET Core responde, só com o status e sem corpo, quando não consegue ler o JSON enviado ou quando o endereço não existe. O `UseStatusCodePages`, um middleware (código que roda em volta de toda requisição) que já vem no framework, preenche essas respostas vazias com o mesmo formato: `invalid_request` ou `not_found` (regras API-16 e API-18).
+2. **Que problema resolve.** A assinatura do método mostra que ele pode falhar, e o front-end recebe sempre o mesmo formato de erro, com um `code` para decidir o que fazer.
+3. **O que acontece sem isso.** Com exceção para tudo, o caminho de erro fica escondido em blocos `catch`, mais difícil de acompanhar e de testar. E, sem preencher as respostas vazias, um corpo ilegível vira erro 500 em Development e um 400 sem mensagem em produção.
+4. **Quanto custa.** Um `if (result.IsFailure)` depois de cada chamada, e uma linha na tabela para cada código novo. Um código sem linha na tabela é tratado como bug: vira o erro 500 genérico. As respostas vazias custam uma classe pequena e uma opção no `Program.cs` (`ThrowOnBadRequest = false`), para que todos os ambientes respondam igual. Os status 405 e 413 continuam sem corpo.
+5. **Alternativas mais simples.** Lançar exceções e tratá-las num middleware. Ou uma biblioteca pronta de `Result`. Para o corpo ilegível, tratar a exceção que o framework lança; mas isso usaria exceção para um erro previsto e não cobriria o endereço que não existe.
+6. **Por que escolhemos assim.** O tipo `Result` é pequeno e feito em casa, sem dependência. Exceção fica só para o inesperado (banco fora do ar, bug), que responde 500 com uma mensagem genérica; o detalhe vai só para o log. Ampliada em 2026-12-12 com as respostas vazias do ASP.NET Core (issue #51): o erro é de quem chamou, e a tela precisa de um `code` e de uma mensagem também nesses casos.
+
+- **Onde ver no código:** [Result.cs](../backend/ControlService/src/ControlService.Domain/Common/Result.cs), [Error.cs](../backend/ControlService/src/ControlService.Domain/Common/Error.cs), [ErrorResults.cs](../backend/ControlService/src/ControlService.API/Common/ErrorResults.cs), [ErrorStatusCodes.cs](../backend/ControlService/src/ControlService.API/Common/ErrorStatusCodes.cs), [EmptyErrorResponses.cs](../backend/ControlService/src/ControlService.API/Common/EmptyErrorResponses.cs). Os códigos estão em [api/conventions.md](api/conventions.md#error-codes).
 - **Em uma frase:** erro esperado é retorno, não exceção, e a API responde sempre no mesmo formato.
 
 ### 8. Mapeamento manual entre objetos
@@ -361,9 +363,9 @@ As sete primeiras também são o que permite testar um handler com um repositór
 
 2. **Que problema resolve.** Um banco vazio precisa de alguém que consiga entrar. E ninguém pode se trancar para fora do sistema desativando o Admin.
 3. **O que acontece sem isso.** Um script manual depois de cada instalação, e a proteção dependeria de cada tela lembrar de conferir.
-4. **Quanto custa.** O e-mail e a senha inicial do Admin vêm da configuração, e a aplicação não inicia sem eles.
-5. **Alternativas mais simples.** Inserir os registros dentro da própria migration, o que deixaria a senha inicial no repositório.
-6. **Por que escolhemos assim.** Reiniciar a aplicação nunca duplica nem altera esses registros, a senha fica fora do código, e a proteção está no domínio, onde vale para qualquer endpoint.
+4. **Quanto custa.** O e-mail do Admin vem da configuração, e a aplicação não inicia sem ele. A senha do Admin é a da conta de demonstração, `admin123`, fixa numa constante ao lado do seeder (decisão 21): ela é pública, então não é um segredo. O seeder só cria o que falta, então um banco que já tem a credencial do Admin fica com a senha que tinha; para recriá-la, apaga-se a credencial e o seeder a cria de novo na inicialização seguinte.
+5. **Alternativas mais simples.** Inserir os registros dentro da própria migration, o que espalharia por migrations o que hoje está num lugar só, e não recriaria um registro apagado.
+6. **Por que escolhemos assim.** Reiniciar a aplicação nunca duplica nem altera esses registros, e a proteção está no domínio, onde vale para qualquer endpoint.
 
 - **Onde ver no código:** [SystemRecordsSeeder.cs](../backend/ControlService/src/ControlService.Infrastructure/Persistence/SystemRecordsSeeder.cs), [SystemIds.cs](../backend/ControlService/src/ControlService.Domain/Common/SystemIds.cs), [User.cs](../backend/ControlService/src/ControlService.Domain/Users/User.cs).
 - **Em uma frase:** o Admin e o perfil Gerenciador nascem com o banco e o próprio domínio impede que sejam alterados.
@@ -391,7 +393,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 | Login, sessão, renovação, sair, `GET /me` | Construído e testado |
 | Bloqueio por tentativas e limite de requisições no login | Construído e testado |
 | Cálculo do nível por tela e chaves de tela | Construído e testado |
-| Troca obrigatória da senha | Construída: todo usuário cadastrado passa por ela. O Admin ainda passa também, e o desenho decidido é que não passe (issue #63, decisão 21) |
+| Troca obrigatória da senha | Construída e testada: todo usuário cadastrado passa por ela; o Admin, conta de demonstração, não passa (decisão 21) |
 | Usuários: cadastrar, abrir e sugerir o login | Construídos e testados. Faltam a lista, a alteração, desativar e reativar, e redefinir a senha (issues #59 a #62) |
 | Autorização por tela e conferência da conta a cada requisição | Construída e testada (decisão 24) |
 | Rota com o catálogo de telas (`GET /screens`) | Construída e testada (decisão 25) |
@@ -484,7 +486,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 5. **Alternativas mais simples.** Esta já é a mais simples. A mais completa é o link de ativação por e-mail, adiado até o ciclo do produto estar fechado.
 6. **Por que escolhemos assim.** O objetivo agora é um produto que possa ser testado do início ao fim. O que precisa mudar antes de um uso real está em [Antes de ir para o mundo real](#antes-de-ir-para-o-mundo-real).
 
-**O que já segue o desenho e o que falta.** Já segue: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid` e o e-mail obrigatório. Ainda falta: o Admin como conta de demonstração, que hoje ainda passa pela troca obrigatória e tem a senha inicial vinda da configuração (`Admin:InitialPassword`), e as mensagens que falam em "senha inicial" e em "Esqueci minha senha" (issue #63); e redefinir a senha de alguém (AUTH-29, issue #62). As regras em [product/](product/) já descrevem o desenho decidido (AUTH-13 a AUTH-15, AUTH-29, USR-07 e USR-35).
+**O que já segue o desenho e o que falta.** Já segue: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). O Admin é a conta de demonstração: o seeder cria a credencial com `admin123` e sem a troca obrigatória, e a troca de senha o recusa como a qualquer conta sem troca obrigatória (issue #63). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid`, o e-mail obrigatório e a configuração `Admin:InitialPassword`. Ainda falta: redefinir a senha de alguém (AUTH-29, issue #62). As regras em [product/](product/) já descrevem o desenho decidido (AUTH-13 a AUTH-15, AUTH-29, USR-07 e USR-35).
 
 - **Onde ver no código:** [PasswordChangeRequiredFilter.cs](../backend/ControlService/src/ControlService.API/Auth/PasswordChangeRequiredFilter.cs), [ApiV1Group.cs](../backend/ControlService/src/ControlService.API/Common/ApiV1Group.cs), [ChangePasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Auth/ChangePassword/ChangePasswordHandler.cs).
 - **Em uma frase:** a primeira senha é de quem cadastrou, então o sistema obriga a trocá-la antes de liberar qualquer tela.
@@ -727,7 +729,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 
 **Regra de manutenção.** Uma versão só é declarada quando um projeto a usa. `MailKit` (envio de e-mail), `Microsoft.Extensions.Caching.Hybrid` (cache de permissões) e `FluentValidation.DependencyInjectionExtensions` foram removidos por falta de uso. O último pode voltar se houver justificativa, por exemplo registrar os validadores automaticamente.
 
-**Vulnerabilidade numa dependência de outro pacote.** Se a auditoria quebrar o build por causa de um pacote que o projeto não usa diretamente, e o pacote que o traz ainda não tiver versão corrigida, a versão corrigida é declarada aqui e citada no projeto que a puxa, com um comentário dizendo quando remover. A alternativa de silenciar o alerta (`NuGetAuditSuppress`) não é usada, porque deixaria a versão vulnerável no projeto. Casos atuais: `MessagePack`, trazido pelo Aspire, fixado no AppHost (alerta GHSA-qhrr-8q5h-9q3h); e `Microsoft.Bcl.Cryptography`, trazido pelo `Microsoft.AspNetCore.Authentication.JwtBearer` (pelo `Microsoft.IdentityModel.Tokens`), fixado na API (alerta GHSA-jhxf-6qff-p2jg).
+**Vulnerabilidade numa dependência de outro pacote.** Se a auditoria quebrar o build por causa de um pacote que o projeto não usa diretamente, e o pacote que o traz ainda não tiver versão corrigida, a versão corrigida é declarada aqui e citada no projeto que a puxa, com um comentário dizendo quando remover. A alternativa de silenciar o alerta (`NuGetAuditSuppress`) não é usada, porque deixaria a versão vulnerável no projeto. Caso atual: `Microsoft.Bcl.Cryptography`, trazido pelo `Microsoft.AspNetCore.Authentication.JwtBearer` (pelo `Microsoft.IdentityModel.Tokens`), fixado na API (alerta GHSA-jhxf-6qff-p2jg); e `YamlDotNet`, trazido pelo `Aspire.Hosting`, fixado no AppHost (alerta GHSA-r5w3-c3gf-w53h).
 
 - **Onde ver no código:** [Directory.Packages.props](../backend/ControlService/Directory.Packages.props), [dependabot.yml](../.github/dependabot.yml).
 - **Em uma frase:** cada pacote tem a versão declarada num lugar só, e o build quebra se algum tiver uma vulnerabilidade conhecida.

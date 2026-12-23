@@ -11,9 +11,9 @@ GET {{ControlService.API_HostAddress}}/health
 
 ###
 
-# Authentication. Replace the password placeholder with the value you stored in the user
-# secrets as Admin:InitialPassword; never commit a real one. Paste the access token from the sign-in
-# response into @accessToken below. The refresh token travels in an HttpOnly cookie scoped to the refresh route.
+# Authentication. The Admin is the demo account: admin/admin123, public by decision 21 (AUTH-13).
+# Paste the access token from the sign-in response into @accessToken below. The refresh token travels
+# in an HttpOnly cookie scoped to the refresh route.
 @accessToken = <paste the accessToken here>
 
 POST {{ControlService.API_HostAddress}}/api/v1/auth/sign-in
@@ -21,19 +21,7 @@ Content-Type: application/json
 
 {
   "login": "admin",
-  "password": "<the Admin:InitialPassword>"
-}
-
-###
-
-# Previous plan, still in the code (decision 21): the Admin must replace its initial password.
-POST {{ControlService.API_HostAddress}}/api/v1/auth/change-password
-Authorization: Bearer {{accessToken}}
-Content-Type: application/json
-
-{
-  "password": "<a new password, at least 8 characters>",
-  "passwordConfirmation": "<the same new password>"
+  "password": "admin123"
 }
 
 ###

@@ -12,10 +12,10 @@ public class ChangePasswordTests
     public async Task Short_password_is_refused() // AUTH-16, API-15
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
 
         var result = await bed.CreateChangePasswordHandler()
-            .Handle(new ChangePasswordCommand(admin.Id, "1234567", "1234567"), TestContext.Current.CancellationToken);
+            .Handle(new ChangePasswordCommand(user.Id, "1234567", "1234567"), TestContext.Current.CancellationToken);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("validation_failed");
@@ -28,10 +28,10 @@ public class ChangePasswordTests
     public async Task Password_of_exactly_the_minimum_length_is_accepted() // AUTH-16
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
 
         var result = await bed.CreateChangePasswordHandler()
-            .Handle(new ChangePasswordCommand(admin.Id, "12345678", "12345678"), TestContext.Current.CancellationToken);
+            .Handle(new ChangePasswordCommand(user.Id, "12345678", "12345678"), TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBeTrue();
     }
@@ -40,10 +40,10 @@ public class ChangePasswordTests
     public async Task Different_confirmation_is_refused() // AUTH-16
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
 
         var result = await bed.CreateChangePasswordHandler()
-            .Handle(new ChangePasswordCommand(admin.Id, "12345678", "87654321"), TestContext.Current.CancellationToken);
+            .Handle(new ChangePasswordCommand(user.Id, "12345678", "87654321"), TestContext.Current.CancellationToken);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("validation_failed");
@@ -55,31 +55,32 @@ public class ChangePasswordTests
     public async Task Minimum_length_message_uses_the_configured_length() // AUTH-28
     {
         var bed = new AuthTestBed(new AuthSettings(PasswordMinLength: 10, LockoutMinutes: 15));
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
 
         var result = await bed.CreateChangePasswordHandler()
-            .Handle(new ChangePasswordCommand(admin.Id, "123456789", "123456789"), TestContext.Current.CancellationToken);
+            .Handle(new ChangePasswordCommand(user.Id, "123456789", "123456789"), TestContext.Current.CancellationToken);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Fields.ShouldNotBeNull();
         result.Error.Fields["password"].ShouldBe(["A senha precisa ter pelo menos 10 caracteres."]);
     }
 
+    // #63-T07
     [Fact]
-    public async Task Password_equal_to_the_initial_one_is_refused() // AUTH-25
+    public async Task Password_equal_to_the_temporary_one_is_refused() // AUTH-25
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
 
         var result = await bed.CreateChangePasswordHandler()
-            .Handle(new ChangePasswordCommand(admin.Id, "senha-inicial", "senha-inicial"), TestContext.Current.CancellationToken);
+            .Handle(new ChangePasswordCommand(user.Id, "senha-temporaria", "senha-temporaria"), TestContext.Current.CancellationToken);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("validation_failed");
         result.Error.Message.ShouldBe("Alguns campos precisam ser corrigidos.");
         result.Error.Fields.ShouldNotBeNull();
-        result.Error.Fields["password"].ShouldBe(["A nova senha precisa ser diferente da senha inicial."]);
-        bed.Sessions.SessionsOf(admin.Id).ShouldBeEmpty();
+        result.Error.Fields["password"].ShouldBe(["A nova senha precisa ser diferente da senha temporária."]);
+        bed.Sessions.SessionsOf(user.Id).ShouldBeEmpty();
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public class ChangePasswordTests
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("forbidden");
-        result.Error.Message.ShouldBe("Sua senha já foi criada. Para trocá-la, use “Esqueci minha senha”.");
+        result.Error.Message.ShouldBe("Sua senha já foi criada. Para trocá-la, fale com o responsável pelo sistema.");
         bed.Sessions.SessionsOf(user.Id).ShouldBeEmpty();
     }
 
@@ -101,23 +102,23 @@ public class ChangePasswordTests
     public async Task Changing_the_password_ends_every_session_and_starts_a_new_one()
     {
         var bed = new AuthTestBed();
-        var admin = bed.AddAdminWithInitialPassword("senha-inicial");
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
         var other = bed.AddActiveUser("ana.souza", "senha-da-ana");
         var signIn = bed.CreateSignInHandler();
-        await signIn.Handle(new SignInCommand("admin", "senha-inicial"), TestContext.Current.CancellationToken);
-        await signIn.Handle(new SignInCommand("admin", "senha-inicial"), TestContext.Current.CancellationToken);
+        await signIn.Handle(new SignInCommand("bruno.lima", "senha-temporaria"), TestContext.Current.CancellationToken);
+        await signIn.Handle(new SignInCommand("bruno.lima", "senha-temporaria"), TestContext.Current.CancellationToken);
         await signIn.Handle(new SignInCommand("ana.souza", "senha-da-ana"), TestContext.Current.CancellationToken);
 
         var result = await bed.CreateChangePasswordHandler()
-            .Handle(new ChangePasswordCommand(admin.Id, "nova-senha-1", "nova-senha-1"), TestContext.Current.CancellationToken);
+            .Handle(new ChangePasswordCommand(user.Id, "nova-senha-1", "nova-senha-1"), TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBeTrue();
-        var session = bed.Sessions.SessionsOf(admin.Id).ShouldHaveSingleItem();
+        var session = bed.Sessions.SessionsOf(user.Id).ShouldHaveSingleItem();
         result.Value.RefreshToken.ShouldBe(session.RefreshToken);
-        result.Value.AccessToken.ShouldBe(FakeAccessTokenIssuer.TokenFor(admin.Id, session.Id, mustChangePassword: false));
+        result.Value.AccessToken.ShouldBe(FakeAccessTokenIssuer.TokenFor(user.Id, session.Id, mustChangePassword: false));
         result.Value.MustChangePassword.ShouldBeFalse();
-        (await bed.Credentials.IsCurrentPasswordAsync(admin.Id, "nova-senha-1", TestContext.Current.CancellationToken)).ShouldBeTrue();
-        (await bed.Credentials.MustChangePasswordAsync(admin.Id, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await bed.Credentials.IsCurrentPasswordAsync(user.Id, "nova-senha-1", TestContext.Current.CancellationToken)).ShouldBeTrue();
+        (await bed.Credentials.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeFalse();
         bed.Sessions.SessionsOf(other.Id).ShouldHaveSingleItem();
     }
 

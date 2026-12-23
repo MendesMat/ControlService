@@ -8,6 +8,7 @@ internal static class ErrorStatusCodes
     private static readonly Dictionary<string, int> StatusesByCode = new()
     {
         ["validation_failed"] = StatusCodes.Status400BadRequest,
+        ["invalid_request"] = StatusCodes.Status400BadRequest,
         ["session_expired"] = StatusCodes.Status401Unauthorized,
         ["invalid_credentials"] = StatusCodes.Status401Unauthorized,
         // During a session. At sign-in the same code is a 403, returned explicitly by that endpoint.

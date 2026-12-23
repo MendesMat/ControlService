@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Not built yet.** A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14); that is built (issue #11). Still to come: resetting a password (AUTH-29, #62), and the Admin as the demo account with the messages that still say "senha inicial" and "Esqueci minha senha" (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). Until then, the Admin keeps its mandatory password change, and its initial password comes from the configuration. Decision 21 lists what is left over.
+**Not built yet.** Resetting a password (AUTH-29, #62). Already built: a user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63).
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 

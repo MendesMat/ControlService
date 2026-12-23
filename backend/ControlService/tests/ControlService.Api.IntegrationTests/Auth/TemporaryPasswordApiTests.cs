@@ -1,31 +1,20 @@
 using System.Net;
-using ControlService.Api.IntegrationTests.Common;
-using ControlService.Domain.Common;
-using ControlService.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace ControlService.Api.IntegrationTests.Auth;
 
-public sealed class AdminFirstAccessApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>, IAsyncLifetime
+/// <summary>A registered user whose temporary password must be replaced right after signing in (AUTH-14).</summary>
+public sealed class TemporaryPasswordApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
-    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
-
-    // The Admin is one row in a database shared by the whole assembly: whatever a test did to it is undone,
-    // so the tests that expect it as seeded (StartupSeedTests) pass in any order.
-    public async ValueTask DisposeAsync() => await AuthTestSupport.ResetAdminAsync(factory.Services);
-
-    private const string NewPassword = "nova-senha-admin-1";
-    private const string ChangeRequired = "Por segurança, a senha inicial precisa ser trocada no primeiro acesso.";
+    private const string NewPassword = "nova-senha-pessoa-1";
 
     [Fact]
-    public async Task Admin_with_the_initial_password_signs_in_with_must_change_password() // AUTH-14, on the Admin by the previous plan, see decision 21
+    public async Task User_with_a_temporary_password_signs_in_with_must_change_password() // AUTH-14
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await CreateUserWithTemporaryPasswordAsync();
         using var client = factory.CreateHttpsClient();
 
-        using var response = await client.SignInAsync("admin", ApiFactory.AdminInitialPassword);
+        using var response = await client.SignInAsync(user.Login, user.Password);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await response.ReadJsonAsync();
@@ -34,24 +23,28 @@ public sealed class AdminFirstAccessApiTests(AuthApiFactory factory) : IClassFix
         token.GetClaim("must_change_password").Value.ShouldBe("true");
     }
 
+    // #63-T06
     [Fact]
-    public async Task Admin_with_the_initial_password_gets_401_password_change_required_on_another_endpoint() // AUTH-14, AUTH-27, on the Admin by the previous plan, see decision 21
+    public async Task User_with_a_temporary_password_gets_401_password_change_required_on_another_endpoint() // AUTH-14, AUTH-27
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await CreateUserWithTemporaryPasswordAsync();
         using var client = factory.CreateHttpsClient();
-        var token = await SignInAsAdminAsync(client);
+        var token = await client.SignInForTokenAsync(user);
 
         using var response = await client.GetWithTokenAsync(AuthApiFactory.ProtectedPath, token);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "password_change_required", ChangeRequired);
+        await response.ShouldBeProblemAsync(
+            HttpStatusCode.Unauthorized,
+            "password_change_required",
+            "Por segurança, a senha temporária precisa ser trocada antes de continuar.");
     }
 
     [Fact]
-    public async Task Admin_with_the_initial_password_can_use_me_and_sign_out()
+    public async Task User_with_a_temporary_password_can_use_me_and_sign_out()
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await CreateUserWithTemporaryPasswordAsync();
         using var client = factory.CreateHttpsClient();
-        var token = await SignInAsAdminAsync(client);
+        var token = await client.SignInForTokenAsync(user);
 
         using var me = await client.GetWithTokenAsync("/api/v1/me", token);
         using var signOut = await client.PostWithTokenAsync("/api/v1/auth/sign-out", token);
@@ -63,9 +56,9 @@ public sealed class AdminFirstAccessApiTests(AuthApiFactory factory) : IClassFix
     [Fact]
     public async Task Change_password_returns_new_tokens_and_unlocks_other_endpoints() // AUTH-14
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await CreateUserWithTemporaryPasswordAsync();
         using var client = factory.CreateHttpsClient();
-        var oldToken = await SignInAsAdminAsync(client);
+        var oldToken = await client.SignInForTokenAsync(user);
 
         using var changed = await client.PostWithTokenAsync(
             "/api/v1/auth/change-password", oldToken, new { password = NewPassword, passwordConfirmation = NewPassword });
@@ -78,20 +71,20 @@ public sealed class AdminFirstAccessApiTests(AuthApiFactory factory) : IClassFix
 
         using var protectedCall = await client.GetWithTokenAsync(AuthApiFactory.ProtectedPath, newToken);
         protectedCall.StatusCode.ShouldBe(HttpStatusCode.OK);
-        using var oldPassword = await client.SignInAsync("admin", ApiFactory.AdminInitialPassword);
+        using var oldPassword = await client.SignInAsync(user.Login, user.Password);
         oldPassword.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        using var newPassword = await client.SignInAsync("admin", NewPassword);
+        using var newPassword = await client.SignInAsync(user.Login, NewPassword);
         newPassword.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task Change_password_ends_the_other_sessions()
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await CreateUserWithTemporaryPasswordAsync();
         using var client = factory.CreateHttpsClient();
-        using var other = await client.SignInAsync("admin", ApiFactory.AdminInitialPassword);
+        using var other = await client.SignInAsync(user.Login, user.Password);
         var otherCookie = other.RefreshCookie()!.Value.Value;
-        var token = await SignInAsAdminAsync(client);
+        var token = await client.SignInForTokenAsync(user);
 
         using var changed = await client.PostWithTokenAsync(
             "/api/v1/auth/change-password", token, new { password = NewPassword, passwordConfirmation = NewPassword });
@@ -105,9 +98,9 @@ public sealed class AdminFirstAccessApiTests(AuthApiFactory factory) : IClassFix
     [Fact]
     public async Task Change_password_with_invalid_fields_returns_400_with_field_messages() // AUTH-16, API-15
     {
-        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        var user = await CreateUserWithTemporaryPasswordAsync();
         using var client = factory.CreateHttpsClient();
-        var token = await SignInAsAdminAsync(client);
+        var token = await client.SignInForTokenAsync(user);
 
         using var response = await client.PostWithTokenAsync(
             "/api/v1/auth/change-password", token, new { password = "1234567", passwordConfirmation = "7654321" });
@@ -121,24 +114,10 @@ public sealed class AdminFirstAccessApiTests(AuthApiFactory factory) : IClassFix
             .ShouldBe(["As duas senhas não são iguais. Digite de novo."]);
     }
 
-    [Fact]
-    public async Task Change_password_without_a_mandatory_change_returns_403_forbidden() // AUTH-24
+    private async Task<TestUser> CreateUserWithTemporaryPasswordAsync()
     {
         var user = await AuthTestSupport.CreateUserAsync(factory.Services);
-        using var client = factory.CreateHttpsClient();
-        var token = await client.SignInForTokenAsync(user);
-
-        using var response = await client.PostWithTokenAsync(
-            "/api/v1/auth/change-password", token, new { password = NewPassword, passwordConfirmation = NewPassword });
-
-        await response.ShouldBeProblemAsync(
-            HttpStatusCode.Forbidden, "forbidden", "Sua senha já foi criada. Para trocá-la, use “Esqueci minha senha”.");
-    }
-
-    private static async Task<string> SignInAsAdminAsync(HttpClient client)
-    {
-        using var response = await client.SignInAsync("admin", ApiFactory.AdminInitialPassword);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        return (await response.ReadJsonAsync()).GetProperty("accessToken").GetString()!;
+        await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
+        return user;
     }
 }
