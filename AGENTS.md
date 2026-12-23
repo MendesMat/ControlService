@@ -21,7 +21,7 @@ Control Service is an ERP for service companies and the owner's **public portfol
 | `docs/api/` | What every endpoint shares: routes, paging, versions, errors |
 | `docs/decisoes-de-arquitetura.md` | Architecture decisions, in Portuguese: what, why, cost and alternatives |
 | `docs/agents/` | Guides for agents, and the owner's guide |
-| `.claude/skills/` | The four workflow commands |
+| `.claude/skills/` | The five workflow commands |
 | `scripts/` | The issue queue check |
 | `docs/frontend/` | The front-end prototype (not in this repository yet) and its simulated server |
 
@@ -53,7 +53,7 @@ Before adding any complexity, answer: is it needed for the current requirement? 
 - Follow the pattern of the nearest similar feature when it fits. When the current architecture makes a requirement needlessly complex, stop and say so instead of working around it.
 - An improvement that the task does not need is reported as a future recommendation, never slipped into the change.
 
-## Workflow: four commands
+## Workflow: five commands
 
 All work on issues goes through these commands and no others. Each one is a skill in `.claude/skills/<command>/SKILL.md`; an agent without skill support reads that file. What they produce for the owner (issue bodies and reports) is in Portuguese.
 
@@ -65,12 +65,13 @@ All work on issues goes through these commands and no others. Each one is a skil
 | `/executar-issue <n>` | Implements the issue test-first, **without pausing for approval**, runs every test of the issue and the whole suite; in re-execution, applies the review findings the owner chose | The pull request open with CI green, the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | Reviews the pull request against the issue, the rules and this file. **It only reports: it changes no code** | Findings by severity, as a pull request comment; label `status:approved` or `status:changes-requested` |
 | `/triar-issues [n...]` | For each `triage` issue (all of them, or the ones named), checks on `main` whether the problem still exists, looks for a duplicate and recommends a destination; **waits for the owner**, then applies each destination approved | The summary of the destinations in the conversation; the queue check ends with `queue ok` |
+| `/concluir-issue <n>` | Checks the approved pull request, squash merges it, deletes its branch, removes the issue from the queue and proposes a new order only if the current one no longer holds | The issue closed and merged, the queue check run, and the next step in the conversation |
 
 Without a number, `/levantar-issue` and `/executar-issue` take the first issue of the [queue](docs/agents/workflows/issue-queue.md#taking-an-issue-without-a-number) in their entry state. They and `/triar-issues` run the queue check before starting, and stop on `problem` or `error`.
 
-**Agents open pull requests; the owner merges them.** Delivery follows [git and pull requests](docs/agents/workflows/git-and-pull-requests.md).
+**Agents open pull requests; the owner decides each merge.** Typing `/concluir-issue <n>` is the owner's explicit request to merge that pull request. Delivery follows [git and pull requests](docs/agents/workflows/git-and-pull-requests.md).
 
-The owner merges after `/revisar-issue`, not before: a review only protects `main` if it comes first. A fix the review asks for goes back through `/executar-issue` and then through a new review.
+The merge comes after `/revisar-issue`, not before: a review only protects `main` if it comes first. A fix the review asks for goes back through `/executar-issue` and then through a new review.
 
 ### Issue states
 
@@ -83,15 +84,15 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 | `status:in-progress` | Being executed | `/executar-issue`, when it starts |
 | `status:in-review` | Pull request open with CI green; waiting for `/revisar-issue` | `/executar-issue`, when it delivers |
 | `status:changes-requested` | The review asked for changes; waiting for `/executar-issue` | `/revisar-issue` |
-| `status:approved` | Review approved; waiting for the owner's merge | `/revisar-issue` |
+| `status:approved` | Review approved; waiting for `/concluir-issue` | `/revisar-issue` |
 | `status:blocked` | Stopped, waiting for an answer from the owner | The command that stopped; the owner, when answering, sets the label of the next step |
 
 - **At most one `status:*` label per issue.** After the merge, `Closes #<n>` closes the issue and the label stays as it is. Each command's first label change removes the current `status:*` label, the one its entry check read, not a fixed one, so a command started from another state on the owner's order does not leave two labels.
-- **Entry state.** Each command starts only from its entry label: `/levantar-issue` from `status:survey`, an open issue with no `status:*` label, or the text of a new issue; `/executar-issue` from `status:ready` or `status:changes-requested`; `/revisar-issue` from `status:in-review`; `/triar-issues` from the `triage` label. In any other state the command says which state the issue is in and which command fits, and stops; `/triar-issues` only leaves that issue out and goes on with the others. It goes on only on the owner's explicit order in the conversation, recorded in a comment on the issue.
+- **Entry state.** Each command starts only from its entry label: `/levantar-issue` from `status:survey`, an open issue with no `status:*` label, or the text of a new issue; `/executar-issue` from `status:ready` or `status:changes-requested`; `/revisar-issue` from `status:in-review`; `/triar-issues` from the `triage` label; `/concluir-issue` from `status:approved`. In any other state the command says which state the issue is in and which command fits, and stops; `/triar-issues` only leaves that issue out and goes on with the others. It goes on only on the owner's explicit order in the conversation, recorded in a comment on the issue. `/concluir-issue` accepts no such exception: without `status:approved` it never concludes.
 - **One issue at a time.** `/levantar-issue` and `/executar-issue` check whether another open issue is in `status:in-progress`, `status:in-review`, `status:changes-requested` or `status:approved` (work still outside `main`). If one is, they remind the owner of this rule and ask whether to go on, before starting.
 - **Dependencies.** The GitHub relation "Blocked by" is the official record, and `/levantar-issue` writes it; the "Dependências" section of the body only says why. `/levantar-issue` warns about an open dependency when presenting the draft; `/executar-issue` stops and names it.
-- **The queue.** An issue created outside `/levantar-issue` is born with the label `triage` and without a milestone; `postponed` marks an issue left aside on purpose. `/triar-issues` decides, with the owner, where each `triage` issue goes. When the queue check reports a difference, propose the fix with the reason, and edit the queue, the milestone or the labels only after the owner approves.
-- **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label.
+- **The queue.** An issue created outside `/levantar-issue` is born with the label `triage` and without a milestone; `postponed` marks an issue left aside on purpose. `/triar-issues` decides, with the owner, where each `triage` issue goes. When the queue check reports a difference, propose the fix with the reason, and edit the queue, the milestone or the labels only after the owner approves. The one exception: `/concluir-issue` removes the line of the issue it concluded without asking.
+- **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label. The exception is `/concluir-issue`: a concluded issue closes with `status:approved`, so there is no new label to set or say.
 
 ## Tests
 
@@ -138,7 +139,7 @@ Prefer the filtered test run while iterating; run everything before opening a pu
 - Any business rule that `docs/` does not answer.
 
 **Never**
-1. **Push to `main`, or merge a pull request the owner did not explicitly ask you to merge.**
+1. **Push to `main`, or merge a pull request the owner did not explicitly ask you to merge** (typing `/concluir-issue <n>` is that request, for that pull request).
 2. Weaken the safety nets: force push to `main`, `--no-verify`, editing the ruleset, CI checks, analyzers or `TreatWarningsAsErrors`, or skipping, deleting or weakening a failing test. Fix the cause.
 3. Commit with any identity other than `Matheus Mendes <104966152+MendesMat@users.noreply.github.com>`, or add `Co-authored-by` / "generated by" lines to commits **or pull request bodies** (a squash merge copies the body into `main`). This holds even when your tool suggests those lines.
 4. Commit secrets: passwords, tokens, connection strings with credentials, certificates.

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # /executar-issue
 
-Second of the four commands (`AGENTS.md`, "Workflow: four commands"). Execution is **continuous**: never ask for approval test by test. The owner reviews afterwards, from the final report, so the report must let them check each test on its own.
+Second of the five commands (`AGENTS.md`, "Workflow: five commands"). Execution is **continuous**: never ask for approval test by test. The owner reviews afterwards, from the final report, so the report must let them check each test on its own.
 
 Issue: `$ARGUMENTS`
 
@@ -44,7 +44,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 7. **Update `docs/`** in the same pull request (`docs/agents/guides/documentation.md`).
 8. **Open the pull request** with `Closes #<n>`, the title in English in the Conventional Commits format, and the test list with the result of each test. Wait for CI. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho" (step 9), set `status:blocked` instead of `status:in-review`, and say why. The pull request stays open: to resume, fix the cause (or wait for the fix on `main`), update the branch and, with CI green, set `status:in-review`; do not start "Steps" again.
 9. **Publish the final report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
-10. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, **deliver the final report** in the conversation with the link to the comment and the new label, and stop. The owner merges after `/revisar-issue`.
+10. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, **deliver the final report** in the conversation with the link to the comment and the new label, and stop. The merge comes after `/revisar-issue`, through `/concluir-issue <n>`.
 
 **A problem outside the scope of the issue** is not fixed: record it as a `triage` issue, without asking (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"), and list it in "Observações" of the final report, or in "Fora do escopo" of the re-execution report, with the number of the issue created, commented on or already discarded.
 

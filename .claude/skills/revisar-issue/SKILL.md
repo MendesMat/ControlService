@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # /revisar-issue
 
-Third of the four commands (`AGENTS.md`, "Workflow: four commands"). It works best in a **new conversation**: whoever wrote the code tends to defend it.
+Third of the five commands (`AGENTS.md`, "Workflow: five commands"). It works best in a **new conversation**: whoever wrote the code tends to defend it.
 
 **The review only reports.** It changes no code, makes no commit and pushes nothing. The fixes the owner chooses are made by `/executar-issue`, in re-execution, in a new conversation, and then reviewed again. Recording an out-of-scope finding as a GitHub issue (below) does not change this rule.
 
@@ -21,12 +21,12 @@ Talk to the owner in Brazilian Portuguese. The review report is written in Brazi
 2. **Check the entry state** (`AGENTS.md`, "Issue states"): the issue must be in `status:in-review`. Note the current `status:*` label: the label change in step 8 removes it (`<current>`). In any other state, say which state it is in and which command fits, and stop; go on only on the owner's explicit order in the conversation, recorded first in a comment on the issue (`gh issue comment <n> --body-file <file>`). A pull request that is already merged is reviewed whatever the label.
 3. **Read the pull request:** `gh pr view <pr> --comments`, `gh pr diff <pr>` and the CI status. The comments hold the execution report and any earlier review.
 4. **Read the documents** the issue cites. The review is against the written rule, not against a memory of it.
-5. **Bring the code:** `gh pr checkout <pr>`, then run `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`.
+5. **Bring the code:** `gh pr checkout <pr>`, note the commit under review (`git rev-parse HEAD`; for a merged pull request, its `headRefOid`), then run `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`.
 6. **Check** the list below. A problem outside the scope of the issue is not a finding: record it as a `triage` issue, without asking (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"), and list it in "Fora do escopo" of the report.
 7. **Publish the report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
 8. **Mark the issue** from the verdict: "Pode ir para a main" → `gh issue edit <n> --remove-label <current> --add-label status:approved`; "Corrigir antes do merge" → `--add-label status:changes-requested` instead. For a pull request already merged, change no label.
 9. **Deliver the report** in the conversation, with the link to the comment and the new label, and stop. The next step goes in the last line of the report:
-   - `status:approved`: the owner merges. To apply some findings before the merge, the owner says which, changes the label to `status:changes-requested` and runs `/executar-issue <n>` in a new conversation.
+   - `status:approved`: `/concluir-issue <n>`, which merges and closes out the issue. To apply some findings before the merge, the owner says which, changes the label to `status:changes-requested` and runs `/executar-issue <n>` in a new conversation.
    - `status:changes-requested`: the owner says which findings to apply, in a pull request comment or in the next conversation, and runs `/executar-issue <n>` in a new conversation.
    - pull request already merged: the findings the owner chooses become a new issue, through `/levantar-issue`.
 
@@ -62,6 +62,8 @@ Most severe first.
 # Issue #<n> — <título>: revisão
 
 Pull request: <link> · CI: <estado> · `check.ps1` local: <resultado>
+
+Commit revisado: `<sha>`
 
 **Veredito:** <"Pode ir para a main" ou "Corrigir antes do merge">, em uma frase.
 
@@ -106,7 +108,7 @@ Pull request: <link> · CI: <estado> · `check.ps1` local: <resultado>
 
 <Cada problema fora do escopo da issue, em uma frase, com a issue: "#<m> (criada)", "#<m> (comentada)" ou "#<m> (já descartada)". O destino de cada uma é decidido no `/triar-issues`.>
 
-Estado da issue: `<status:approved ou status:changes-requested>`. Próximo passo: <o merge, feito por você; ou "diga quais achados aplicar e rode `/executar-issue <n>` numa conversa nova"; ou, com o pull request já mesclado, "os achados escolhidos viram uma issue nova, por `/levantar-issue`">.
+Estado da issue: `<status:approved ou status:changes-requested>`. Próximo passo: <`/concluir-issue <n>`; ou "diga quais achados aplicar e rode `/executar-issue <n>` numa conversa nova"; ou, com o pull request já mesclado, "os achados escolhidos viram uma issue nova, por `/levantar-issue`">.
 ```
 
 With no finding in a severity, or nothing outside the scope, say "nenhum". Never invent a problem to fill the report.

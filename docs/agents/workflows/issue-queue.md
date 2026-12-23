@@ -76,7 +76,7 @@ An issue comes after every open issue that blocks it.
 | `/levantar-issue` | in `status:survey`, or without a `status:*` label |
 | `/executar-issue` | in `status:ready` or `status:changes-requested` |
 
-`/revisar-issue` always takes a number. The other rules of [issue states](../../../AGENTS.md#issue-states) still apply to the issue taken.
+`/revisar-issue` and `/concluir-issue` always take a number. The other rules of [issue states](../../../AGENTS.md#issue-states) still apply to the issue taken.
 
 ## Adding an issue
 
@@ -84,6 +84,18 @@ An issue comes after every open issue that blocks it.
 
 - **It does:** it proposes the position in the queue.
 - **It does not:** it recommends leaving it in `triage` for the next milestone, unless it is maintenance that cannot wait, with the reason written here, under [Exceptions in the current milestone](#exceptions-in-the-current-milestone).
+
+## Proposing an order
+
+`/triar-issues` and `/concluir-issue` follow these criteria, in this order:
+
+1. Dependencies come before the issues that depend on them.
+2. What blocks other merges, or is a security flaw.
+3. Work already started.
+4. What serves the goal of the milestone.
+5. On a tie, the current order.
+
+The current order is the default: propose a change only when a criterion asks for it, show the current queue and the proposed one with the reason for each issue that moved, and write nothing before the owner approves.
 
 ## Checking the queue
 
@@ -93,7 +105,7 @@ From the repository root:
 powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
 ```
 
-`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
+`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`; `/concluir-issue` runs it after removing the line of the issue it concluded. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
 
 | Output | Exit code | When |
 |---|---|---|
@@ -108,7 +120,7 @@ powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
 2. **Wait for the approval.** Only then edit the queue, the milestone or the labels.
 3. Run the check again.
 
-**After each merge, the next check reports `problem: #<n> is in the queue but closed`.** The fix is to remove that line and number the others again.
+**After each merge, the check reports `problem: #<n> is in the queue but closed`** until the line is removed and the others numbered again. **Exception to step 2:** `/concluir-issue <n>` removes the line of the issue it concluded without asking.
 
 To rewrite the description, put the whole text (goal and queue) in a file outside the repository:
 
@@ -134,3 +146,4 @@ Issues of **M1: Sign-in, users and permissions** that do not serve its goal, and
 | #90 | A security fix that cannot wait: two vulnerability alerts break the restore of the required check "Build API image", so no pull request can be merged |
 | #109 | A security fix that cannot wait: a vulnerability alert breaks the restore of the required check "Build and test", so no pull request can be merged |
 | #93 | The pending end of #82: remove the word triggers from the command skill descriptions |
+| #108 | It changes the way the work is done |
