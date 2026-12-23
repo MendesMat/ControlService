@@ -16,7 +16,7 @@ Work on issues goes through five commands, each one a skill in `.claude/skills/`
 
 Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md). A problem any command sees outside the scope of its issue becomes a `triage` issue ([recording an out-of-scope finding](workflows/issue-queue.md#recording-an-out-of-scope-finding)), and `/triar-issues` decides where it goes.
 
-Each command checks the issue's `status:*` label before starting and changes it at the end. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
+Each command checks the issue's `status:*` label before starting and changes it at the end, except `/concluir-issue`, which closes the issue with the label `status:approved` it already has. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
 
 ## Guides
 

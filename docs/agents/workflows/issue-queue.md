@@ -76,7 +76,7 @@ An issue comes after every open issue that blocks it.
 | `/levantar-issue` | in `status:survey`, or without a `status:*` label |
 | `/executar-issue` | in `status:ready` or `status:changes-requested` |
 
-`/revisar-issue` always takes a number. The other rules of [issue states](../../../AGENTS.md#issue-states) still apply to the issue taken.
+`/revisar-issue` and `/concluir-issue` always take a number. The other rules of [issue states](../../../AGENTS.md#issue-states) still apply to the issue taken.
 
 ## Adding an issue
 

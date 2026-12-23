@@ -92,7 +92,7 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 - **One issue at a time.** `/levantar-issue` and `/executar-issue` check whether another open issue is in `status:in-progress`, `status:in-review`, `status:changes-requested` or `status:approved` (work still outside `main`). If one is, they remind the owner of this rule and ask whether to go on, before starting.
 - **Dependencies.** The GitHub relation "Blocked by" is the official record, and `/levantar-issue` writes it; the "Dependências" section of the body only says why. `/levantar-issue` warns about an open dependency when presenting the draft; `/executar-issue` stops and names it.
 - **The queue.** An issue created outside `/levantar-issue` is born with the label `triage` and without a milestone; `postponed` marks an issue left aside on purpose. `/triar-issues` decides, with the owner, where each `triage` issue goes. When the queue check reports a difference, propose the fix with the reason, and edit the queue, the milestone or the labels only after the owner approves. The one exception: `/concluir-issue` removes the line of the issue it concluded without asking.
-- **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label.
+- **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label. The exception is `/concluir-issue`: a concluded issue closes with `status:approved`, so there is no new label to set or say.
 
 ## Tests
 

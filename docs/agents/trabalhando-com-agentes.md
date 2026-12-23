@@ -29,7 +29,7 @@ Use uma **conversa nova para cada comando**. A conversa fica curta, o que gasta 
 
 ## Os estados da issue
 
-Cada issue tem no máximo uma label `status:*`, que diz em que passo ela está. Cada comando confere a label antes de começar e a troca no fim, dizendo a nova label na mensagem final. Ao trocar, ele remove a label `status:*` que encontrou na issue, qualquer que seja, para nunca ficarem duas.
+Cada issue tem no máximo uma label `status:*`, que diz em que passo ela está. Cada comando confere a label antes de começar e a troca no fim, dizendo a nova label na mensagem final. Ao trocar, ele remove a label `status:*` que encontrou na issue, qualquer que seja, para nunca ficarem duas. A exceção é o `/concluir-issue`: a issue concluída fecha com a label `status:approved` que já tinha.
 
 | Label | Significa | Quem põe |
 |---|---|---|
