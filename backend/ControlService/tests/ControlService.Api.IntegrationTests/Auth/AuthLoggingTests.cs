@@ -1,8 +1,6 @@
 using System.Net;
 using ControlService.Api.IntegrationTests.Common;
 using ControlService.Application.Auth;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -19,8 +17,8 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
         var user = await AuthTestSupport.CreateUserAsync(factory.Services);
         await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
         var logs = new CapturingLoggerProvider();
-        using var logged = factory.WithWebHostBuilder(builder => CaptureEveryLevel(builder, logs));
-        using var client = CreateHttpsClient(logged);
+        using var logged = factory.WithWebHostBuilder(builder => LoggingTestSupport.CaptureEveryLevel(builder, logs));
+        using var client = LoggingTestSupport.CreateHttpsClient(logged);
 
         using var signIn = await client.SignInAsync(user.Login, user.Password);
         signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -59,14 +57,14 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
         var logs = new CapturingLoggerProvider();
         using var logged = factory.WithWebHostBuilder(builder =>
         {
-            CaptureEveryLevel(builder, logs);
+            LoggingTestSupport.CaptureEveryLevel(builder, logs);
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IAccessTokenIssuer>();
                 services.AddSingleton<IAccessTokenIssuer, FailingAccessTokenIssuer>();
             });
         });
-        using var client = CreateHttpsClient(logged);
+        using var client = LoggingTestSupport.CreateHttpsClient(logged);
 
         using var response = await client.SignInAsync(user.Login, user.Password);
 
@@ -78,22 +76,6 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
             && line.Contains(FailingAccessTokenIssuer.Message, StringComparison.Ordinal));
         logs.Lines.ShouldNotContain(line => line.Contains(user.Password, StringComparison.Ordinal));
     }
-
-    private static void CaptureEveryLevel(IWebHostBuilder builder, CapturingLoggerProvider logs) =>
-        builder.ConfigureLogging(logging =>
-        {
-            // A rule of this provider wins over the appsettings rules (Default: Information), which a
-            // minimum level would not override.
-            logging.AddFilter<CapturingLoggerProvider>(category: null, LogLevel.Trace);
-            logging.Services.AddSingleton<ILoggerProvider>(logs);
-        });
-
-    private static HttpClient CreateHttpsClient(WebApplicationFactory<Program> logged) =>
-        logged.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            HandleCookies = false,
-        });
 
     private sealed class FailingAccessTokenIssuer : IAccessTokenIssuer
     {
