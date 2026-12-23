@@ -1,7 +1,10 @@
 using System.Net;
 using ControlService.Api.IntegrationTests.Common;
+using ControlService.Application.Auth;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace ControlService.Api.IntegrationTests.Auth;
@@ -16,18 +19,8 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
         var user = await AuthTestSupport.CreateUserAsync(factory.Services);
         await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
         var logs = new CapturingLoggerProvider();
-        using var logged = factory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
-        {
-            // A rule of this provider wins over the appsettings rules (Default: Information), which a
-            // minimum level would not override.
-            logging.AddFilter<CapturingLoggerProvider>(category: null, LogLevel.Trace);
-            logging.Services.AddSingleton<ILoggerProvider>(logs);
-        }));
-        using var client = logged.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            HandleCookies = false,
-        });
+        using var logged = factory.WithWebHostBuilder(builder => CaptureEveryLevel(builder, logs));
+        using var client = CreateHttpsClient(logged);
 
         using var signIn = await client.SignInAsync(user.Login, user.Password);
         signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -56,5 +49,57 @@ public sealed class AuthLoggingTests(AuthApiFactory factory) : IClassFixture<Aut
         {
             logs.Lines.ShouldNotContain(line => line.Contains(secret, StringComparison.Ordinal));
         }
+    }
+
+    // #99-T02
+    [Fact]
+    public async Task Sign_in_that_fails_unexpectedly_writes_no_password_to_the_logs() // AUTH-20
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        var logs = new CapturingLoggerProvider();
+        using var logged = factory.WithWebHostBuilder(builder =>
+        {
+            CaptureEveryLevel(builder, logs);
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IAccessTokenIssuer>();
+                services.AddSingleton<IAccessTokenIssuer, FailingAccessTokenIssuer>();
+            });
+        });
+        using var client = CreateHttpsClient(logged);
+
+        using var response = await client.SignInAsync(user.Login, user.Password);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        (await response.ReadJsonAsync()).GetProperty("code").GetString().ShouldBe("unexpected_error");
+        // Without these two, the test would pass when nothing at all was captured.
+        logs.Lines.ShouldContain(line => line.StartsWith($"{LogLevel.Debug} ", StringComparison.Ordinal));
+        logs.Lines.ShouldContain(line => line.StartsWith($"{LogLevel.Error} ", StringComparison.Ordinal)
+            && line.Contains(FailingAccessTokenIssuer.Message, StringComparison.Ordinal));
+        logs.Lines.ShouldNotContain(line => line.Contains(user.Password, StringComparison.Ordinal));
+    }
+
+    private static void CaptureEveryLevel(IWebHostBuilder builder, CapturingLoggerProvider logs) =>
+        builder.ConfigureLogging(logging =>
+        {
+            // A rule of this provider wins over the appsettings rules (Default: Information), which a
+            // minimum level would not override.
+            logging.AddFilter<CapturingLoggerProvider>(category: null, LogLevel.Trace);
+            logging.Services.AddSingleton<ILoggerProvider>(logs);
+        });
+
+    private static HttpClient CreateHttpsClient(WebApplicationFactory<Program> logged) =>
+        logged.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = false,
+        });
+
+    private sealed class FailingAccessTokenIssuer : IAccessTokenIssuer
+    {
+        public const string Message = "The token could not be signed.";
+
+        public AccessToken Issue(Guid userId, Guid sessionId, bool mustChangePassword) =>
+            throw new InvalidOperationException(Message);
     }
 }
