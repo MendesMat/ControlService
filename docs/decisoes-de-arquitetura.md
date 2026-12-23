@@ -770,6 +770,14 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 
    Um teste (`AuthLoggingTests`) entra no sistema, renova a sessão e troca a senha, e confere que nenhuma senha, token ou cookie foi escrito nos logs.
 
+   **Exceção inesperada.** Quando algo falha sem previsão, a pessoa recebe só a mensagem genérica (API-14), e quem registra a causa no log é o próprio ASP.NET Core. Desde o .NET 10, ele deixa de registrar a exceção quando uma classe do projeto a trata, e o `UnexpectedErrorExceptionHandler` trata todas. Por isso o `Program.cs` pede o registro de volta:
+
+     ```csharp
+     app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
+     ```
+
+   O texto da exceção vai para o log, então uma mensagem de exceção nunca leva senha nem dado pessoal.
+
    **Não confundir com a auditoria.** "Quem criou" e "quem alterou" cada registro são dados do sistema, gravados no banco (decisão 14). O log é um texto técnico, para quem desenvolve investigar um problema, e é descartado com o tempo.
 2. **Que problema resolve.** Quando algo falha, dá para achar a requisição e ver em que etapa ela parou.
 3. **O que acontece sem isso.** Só o console, sem ligação entre uma requisição e as consultas que ela fez.
@@ -782,7 +790,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 - Os *health checks* (endereços que respondem se a API está no ar e se alcança o banco) são `/health` e `/alive`, e só existem em desenvolvimento.
 - Fora da máquina local, a telemetria não tem destino.
 
-- **Onde ver no código:** [Extensions.cs](../backend/ControlService/src/ControlService.ServiceDefaults/Extensions.cs), [AuthLoggingTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Auth/AuthLoggingTests.cs).
+- **Onde ver no código:** [Extensions.cs](../backend/ControlService/src/ControlService.ServiceDefaults/Extensions.cs), [Program.cs](../backend/ControlService/src/ControlService.API/Program.cs), [AuthLoggingTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Auth/AuthLoggingTests.cs).
 - **Em uma frase:** uso o log que já vem no .NET e um padrão aberto para os traces, e um teste garante que senha e token nunca vão para o log.
 
 ### 33. Imagem de contêiner por Dockerfile
