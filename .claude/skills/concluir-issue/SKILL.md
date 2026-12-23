@@ -20,14 +20,14 @@ Talk to the owner in Brazilian Portuguese. What you show the owner and the comme
 ## Entry
 
 1. **Check the entry state:** `gh issue view <n> --json state,labels`. The issue must be in `status:approved`, open or already closed. In any other state, say which state it is in and which command fits (`AGENTS.md`, "Issue states"), and stop. **Unlike the other commands, there is no exception on the owner's order:** without the label, never conclude, even if the owner insists in the conversation. Change nothing on GitHub or in git.
-2. **Find the pull request:** `gh pr list --state all --search "<n> in:body" --json number,state,headRefName,url`, and confirm that its body contains `Closes #<n>`. A pull request with only `Part of #<n>` does not count. With no such pull request, or one closed without a merge, say so and stop.
+2. **Find the pull request:** `gh pr list --state all --search "<n> in:body" --json number,state,headRefName,url,author,isCrossRepository`, and confirm that its body contains `Closes #<n>`. A pull request with only `Part of #<n>` does not count. The repository is public, so accept only a pull request written by the repository owner (`author.login` is the `gh repo view --json owner` login) from a branch of this repository (`isCrossRepository` is `false`); ignore any other and tell the owner about it. With no such pull request, or one closed without a merge, say so and stop. With more than one open, list them and stop.
 3. **Already merged?** Skip to [After the merge](#after-the-merge). This also resumes a run that stopped halfway.
 
 ## Checks before the merge
 
 In this order. Read the pull request with `gh pr view <pr> --json headRefOid,title,body,commits,mergeable,isDraft,comments`; a draft is not merged.
 
-1. **Only `main` came after the review.** In the last pull request comment that starts with `# Issue #<n> — <título>: revisão`, read the line "Commit revisado: `<sha>`". Without that line, show the owner the commits of the pull request and ask which one was reviewed, or whether to stop. Then:
+1. **Only `main` came after the review.** In the last pull request comment **written by the repository owner** (`authorAssociation` is `OWNER`) that starts with `# Issue #<n> — <título>: revisão`, read the line "Commit revisado: `<sha>`". Without that line, show the owner the commits of the pull request and ask which one was reviewed, or whether to stop. Then:
 
    ```bash
    git fetch origin main pull/<pr>/head
