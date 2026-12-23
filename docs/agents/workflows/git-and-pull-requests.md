@@ -2,7 +2,7 @@
 
 Every change reaches `main` through a pull request. `main` is protected by the ruleset **Protect main**: pull request required, CI checks *Build and test* and *Build API image* must pass on an up-to-date branch, review threads resolved, linear history, squash merge only, no force push, no deletion, no bypass.
 
-**Agents open pull requests; the owner merges them.** Stop after the pull request is open and CI is green. Merge only when the owner explicitly asks for a specific pull request ("pode juntar o PR #12").
+**Agents open pull requests; the owner decides each merge.** Stop after the pull request is open and CI is green. Merge only when the owner explicitly asks for a specific pull request ("pode juntar o PR #12", or by typing `/concluir-issue <n>`).
 
 ## 1. Prepare
 
@@ -24,7 +24,7 @@ git status --short
 
 If `git status` shows changes you did not make, stop and ask the owner what to do with them. Never discard or stash someone else's work silently.
 
-**Always branch from an up-to-date `main`, never from another open branch.** Squash merges rewrite the base branch's commits, and fixing a stacked branch afterwards would need a force push, which is blocked. If your work depends on an open pull request, wait until the owner merges it.
+**Always branch from an up-to-date `main`, never from another open branch.** Squash merges rewrite the base branch's commits, and fixing a stacked branch afterwards would need a force push, which is blocked. If your work depends on an open pull request, wait until it is merged.
 
 ## 2. Create a branch
 
@@ -81,7 +81,7 @@ gh pr create --base main --title "feat(users): validate CPF check digits" --body
 `$TEMP` is the Git Bash variable; in PowerShell, use `$env:TEMP`.
 
 - The title follows Conventional Commits: it becomes the commit message on `main` after the squash merge.
-- When the work comes from an issue, the body contains `Closes #<number>`, so GitHub closes the issue when the owner merges. One pull request per issue; a large issue may be delivered in several pull requests, and only the last one closes it (the others say `Part of #<number>`).
+- When the work comes from an issue, the body contains `Closes #<number>`, so GitHub closes the issue on merge. One pull request per issue; a large issue may be delivered in several pull requests, and only the last one closes it (the others say `Part of #<number>`).
 - Keep pull requests small and focused; split unrelated changes.
 - Use `--draft` while the work is incomplete, and `gh pr ready` when it is done.
 - Do not enable auto-merge.
@@ -118,9 +118,9 @@ When CI is green and the work comes from an issue:
 
 Then tell the owner in Portuguese: the pull request link, the link to the report comment, what changed, how you verified it, anything they should look at closely, and the new label. End with the next step: `/revisar-issue <n>` in a new conversation, before the merge. Then stop.
 
-## 8. After the owner merges
+## 8. After the merge
 
-Confirm the pull request is merged:
+For the pull request that closes an issue, [`/concluir-issue <n>`](../../../.claude/skills/concluir-issue/SKILL.md) merges it and does the cleanup. For any other, confirm the pull request is merged:
 
 ```bash
 gh pr view <number> --json state

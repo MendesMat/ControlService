@@ -1,6 +1,6 @@
 # Skills guide
 
-The agent's environment may have general skills installed that apply to this code: `clean-code`, `test-driven-development`, `clean-architecture`, `domain-driven-design`, `code-review` and `security-review`. They are not the four commands of `.claude/skills/`: they are written for any project, so they sometimes recommend what this project decided against. This guide says when to use each one and what wins when a skill and the project disagree.
+The agent's environment may have general skills installed that apply to this code: `clean-code`, `test-driven-development`, `clean-architecture`, `domain-driven-design`, `code-review` and `security-review`. They are not the five commands of `.claude/skills/`: they are written for any project, so they sometimes recommend what this project decided against. This guide says when to use each one and what wins when a skill and the project disagree.
 
 ## Precedence
 

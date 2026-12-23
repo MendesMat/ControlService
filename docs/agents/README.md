@@ -2,9 +2,9 @@
 
 Detailed instructions for AI coding agents. The entry point, with the non-negotiable rules, is [AGENTS.md](../../AGENTS.md) at the repository root. The business rules themselves are in [docs/product](../product/); the map of all documentation is the [docs index](../README.md).
 
-## The four commands
+## The five commands
 
-Work on issues goes through four commands, each one a skill in `.claude/skills/`. They run only when the owner types them (`disable-model-invocation: true`): Claude Code loads one when its name is typed, and any other agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
+Work on issues goes through five commands, each one a skill in `.claude/skills/`. They run only when the owner types them (`disable-model-invocation: true`): Claude Code loads one when its name is typed, and any other agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
 
 | Command | Skill | Ends with |
 |---|---|---|
@@ -12,6 +12,7 @@ Work on issues goes through four commands, each one a skill in `.claude/skills/`
 | `/executar-issue <n>` | [executar-issue](../../.claude/skills/executar-issue/SKILL.md) | The pull request open with CI green, and the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | [revisar-issue](../../.claude/skills/revisar-issue/SKILL.md) | Findings by severity, as a pull request comment, for the owner to decide; label `status:approved` or `status:changes-requested`. It changes no code |
 | `/triar-issues [n...]` | [triar-issues](../../.claude/skills/triar-issues/SKILL.md) | The destination of each `triage` issue, decided by the owner from the agent's recommendation and applied; the queue check ends with `queue ok` |
+| `/concluir-issue <n>` | [concluir-issue](../../.claude/skills/concluir-issue/SKILL.md) | The approved pull request merged, its branch deleted, the issue out of the queue, and the next step said |
 
 Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md). A problem any command sees outside the scope of its issue becomes a `triage` issue ([recording an out-of-scope finding](workflows/issue-queue.md#recording-an-out-of-scope-finding)), and `/triar-issues` decides where it goes.
 
@@ -40,7 +41,7 @@ Each command checks the issue's `status:*` label before starting and changes it 
 
 ## For the owner
 
-[trabalhando-com-agentes.md](trabalhando-com-agentes.md) (Portuguese): how to use the four commands, read the final report and decide on review findings.
+[trabalhando-com-agentes.md](trabalhando-com-agentes.md) (Portuguese): how to use the five commands, read the final report and decide on review findings.
 
 ## Enforced rules
 

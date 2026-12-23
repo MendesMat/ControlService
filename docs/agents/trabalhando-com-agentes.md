@@ -9,11 +9,11 @@ O agente é rápido, mas não lê pensamentos, e para quando o trabalho *parece*
 1. **Uma issue precisa:** o que fazer, o que fica de fora e o que conta como pronto.
 2. **Uma forma de verificar:** a lista numerada de testes. Com ela, o agente confere o próprio trabalho, e você confere o do agente.
 
-## Os quatro comandos
+## Os cinco comandos
 
-Todo trabalho em uma issue passa pelos três primeiros, nesta ordem; o quarto, `/triar-issues`, decide o destino das issues `triage`. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
+Todo trabalho em uma issue passa por `/levantar-issue`, `/executar-issue`, `/revisar-issue` e `/concluir-issue`, nesta ordem; o `/triar-issues` decide o destino das issues `triage`. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
 
-**Digite o comando.** Os quatro comandos só rodam quando você os digita, por exemplo `/levantar-issue 59`, porque trocam labels e publicam no GitHub. Se você pedir com outras palavras ("levante a issue 59"), o agente não começa: ele responde com o comando a digitar.
+**Digite o comando.** Os cinco comandos só rodam quando você os digita, por exemplo `/levantar-issue 59`, porque trocam labels e publicam no GitHub. Se você pedir com outras palavras ("levante a issue 59"), o agente não começa: ele responde com o comando a digitar.
 
 | Comando | O que o agente faz | O que você faz | Termina com |
 |---|---|---|---|
@@ -21,8 +21,9 @@ Todo trabalho em uma issue passa pelos três primeiros, nesta ordem; o quarto, `
 | `/executar-issue <n>` | Implementa tudo sem parar: teste antes do código, um teste por vez | Nada, até o relatório chegar | O pull request aberto, com o CI verde, o relatório final publicado no pull request, e a issue em `status:in-review` |
 | `/revisar-issue <n>` | Compara o pull request com a issue e com as regras, **sem alterar código** | Lê os achados e decide quais aplicar | O relatório de revisão publicado no pull request, e a issue em `status:approved` ou `status:changes-requested` |
 | `/triar-issues [n...]` | Para cada issue `triage`, confere na `main` se o problema ainda existe, procura duplicata e recomenda um destino | Decide o destino de cada uma; o que você não decidir continua em `triage` | Cada destino aprovado aplicado, com um comentário na issue, e a fila conferida em `queue ok` |
+| `/concluir-issue <n>` | Confere o pull request aprovado, faz o merge, apaga a branch, tira a issue da fila e diz o próximo passo | Aprova uma nova ordem da fila, se ele propuser uma | A issue concluída na `main`, a fila conferida e o próximo comando |
 
-**O merge vem depois da revisão.** Com o CI verde, o pull request já parece pronto, mas é a revisão que confere se ele faz o que a issue pede.
+**O merge vem depois da revisão.** Com o CI verde, o pull request já parece pronto, mas é a revisão que confere se ele faz o que a issue pede. Por isso o `/concluir-issue` só aceita uma issue em `status:approved`.
 
 Use uma **conversa nova para cada comando**. A conversa fica curta, o que gasta menos cota, e a revisão é feita por um agente que não escreveu o código. Como cada conversa começa sem memória, tudo o que um comando conclui fica no GitHub: o estado na label da issue, e os relatórios em comentários do pull request.
 
@@ -37,12 +38,12 @@ Cada issue tem no máximo uma label `status:*`, que diz em que passo ela está. 
 | `status:in-progress` | Em execução | `/executar-issue`, ao começar |
 | `status:in-review` | Pull request aberto, com CI verde; aguarda `/revisar-issue` | `/executar-issue`, ao entregar |
 | `status:changes-requested` | A revisão pediu mudanças; aguarda `/executar-issue` | `/revisar-issue` |
-| `status:approved` | Revisão aprovada; aguarda o seu merge | `/revisar-issue` |
+| `status:approved` | Revisão aprovada; aguarda `/concluir-issue` | `/revisar-issue` |
 | `status:blocked` | Parada à espera de uma resposta sua | O comando que parou; você, ao responder, põe a label do passo seguinte |
 
-O caminho normal é `survey` → `ready` → `in-progress` → `in-review` → `approved` → merge. Quando a revisão pede mudanças, a issue volta: `in-review` → `changes-requested` → `in-progress` → `in-review`, até a revisão aprovar.
+O caminho normal é `survey` → `ready` → `in-progress` → `in-review` → `approved` → `/concluir-issue` (merge). Quando a revisão pede mudanças, a issue volta: `in-review` → `changes-requested` → `in-progress` → `in-review`, até a revisão aprovar.
 
-- **Comando na fase errada.** Se a issue não está na label de entrada do comando, ele diz o estado atual e qual comando cabe, e para. Ele só segue se você mandar explicitamente na conversa, e registra a ordem num comentário na issue.
+- **Comando na fase errada.** Se a issue não está na label de entrada do comando, ele diz o estado atual e qual comando cabe, e para. Ele só segue se você mandar explicitamente na conversa, e registra a ordem num comentário na issue. A exceção é o `/concluir-issue`: sem `status:approved`, ele não conclui, nem por ordem sua.
 - **Uma issue por vez.** Se outra issue tem trabalho fora da `main` (`in-progress`, `in-review`, `changes-requested` ou `approved`), `/levantar-issue` e `/executar-issue` lembram a regra e perguntam se você quer seguir.
 - **Dependências.** O registro oficial é a relação "Blocked by" do GitHub, que o `/levantar-issue` preenche; a seção "Dependências" da issue só explica o motivo. Com uma dependência aberta, `/levantar-issue` avisa, e `/executar-issue` se recusa a começar.
 - **Parada.** Quando o agente para à espera de uma resposta sua, ele explica o motivo num comentário na issue (`/executar-issue` também deixa o trabalho parcial na branch, sem abrir pull request) e põe `status:blocked`. Responda e troque a label para a do passo seguinte: `status:survey` se a parada foi no levantamento; `status:ready` se foi na primeira execução, e o agente retoma na branch citada no comentário; `status:changes-requested` se foi numa reexecução, e o pull request continua aberto. Se o bloqueio foi por CI vermelho com o pull request aberto, corrija a causa (ou espere a correção na `main`), atualize a branch e, com o CI verde, ponha `status:in-review`.
@@ -56,8 +57,8 @@ A ordem do trabalho fica na descrição do milestone aberto: depois da linha `Qu
 - **Fora da fila.** Uma issue sem milestone precisa da label `triage` (esperando você priorizar) ou `postponed` (adiada de propósito). Uma issue que você abrir direto no GitHub deve nascer com `triage`: o modelo "Finding", em "New issue", já põe essa label.
 - **Problemas fora do escopo.** Quando um comando vê um problema que não pertence à issue dele, não o corrige: registra uma issue `triage` no modelo "Finding", depois de procurar uma parecida, sem pedir sua confirmação. Se já existe uma aberta, ele comenta nela; se você já descartou uma parecida ("not planned"), ele só cita o número. O procedimento está em [issue-queue.md](workflows/issue-queue.md#recording-an-out-of-scope-finding).
 - **Triagem.** Rode `/triar-issues` quando a conferência avisar `warning: N issue(s) waiting for triage`. Ele mostra uma tabela com a recomendação para cada issue e espera a sua decisão: priorizar (entra na fila em `status:survey`), deixar em `triage`, adiar, ou fechar como resolvida, duplicata ou descartada. Para pular a triagem, rode `/levantar-issue <n>` direto na issue `triage`.
-- **Conferência.** Antes de começar, `/levantar-issue`, `/executar-issue` e `/triar-issues` rodam um script que compara a fila com o GitHub. Se houver diferença, o agente propõe a correção e só a faz depois da sua aprovação.
-- **Depois de cada merge,** a conferência acusa a issue fechada que continua na fila. É esperado: aprove a retirada da linha.
+- **Conferência.** Antes de começar, `/levantar-issue`, `/executar-issue` e `/triar-issues` rodam um script que compara a fila com o GitHub (o `/concluir-issue` roda o mesmo script no fim). Se houver diferença, o agente propõe a correção e só a faz depois da sua aprovação.
+- **Depois de cada merge,** o `/concluir-issue` tira a linha da issue concluída sem pedir aprovação. Uma nova ordem da fila, ao contrário, sempre espera a sua decisão; os critérios estão em [issue-queue.md](workflows/issue-queue.md#proposing-an-order). Se o merge foi feito sem o comando, a conferência acusa a issue fechada: rode `/concluir-issue <n>`.
 - **Milestones.** Só um fica aberto. Fechar é mecânico, quando todas as issues dele estão fechadas. Abrir o próximo é uma decisão sua sobre o produto, numa conversa à parte.
 
 Para conferir você mesmo, na raiz do repositório:
@@ -107,7 +108,9 @@ O agente também não deve acrescentar complexidade "porque é boa prática". Se
 
 ## Fazendo o merge
 
-O agente abre o pull request e para. **Quem faz o merge é você**, quando a revisão deixa a issue em `status:approved`.
+O agente abre o pull request e para. **Quem decide o merge é você:** quando a revisão deixa a issue em `status:approved`, digite `/concluir-issue <n>` numa conversa nova. Digitar o comando é o seu pedido explícito para juntar aquele pull request.
+
+Antes do merge, o comando confere que nada além da `main` entrou depois da revisão, que o título e os commits estão certos, que não há conversa de revisão pendente e que o CI está verde. Com conflito ou CI vermelho, ele não faz o merge: explica a causa e, se você aprovar, devolve a issue ao `/executar-issue`. Se a verificação automática do Claude Code recusar o merge, faça-o pelo link que ele der e rode o mesmo comando de novo.
 
 A revisão só relata: ela não altera código. Se ela deixou a issue em `status:changes-requested`:
 
@@ -129,6 +132,7 @@ Se o pull request já foi mesclado quando a revisão rodou, o relatório fica no
 | `/executar-issue` | O intermediário | É trabalho guiado por uma lista de testes detalhada |
 | `/revisar-issue` | O mais forte, em conversa nova | Exige julgamento, com olhos frescos |
 | `/triar-issues` | O intermediário | Cada issue já descreve o problema; o trabalho é conferir e recomendar, e a decisão é sua |
+| `/concluir-issue` | O intermediário | Segue uma lista fixa de conferências |
 
 Se a execução travar numa decisão de desenho, troque para o modelo mais forte na mesma conversa, só para aquele passo.
 
@@ -136,7 +140,7 @@ Se a execução travar numa decisão de desenho, troque para o modelo mais forte
 
 | O agente não... | Porque |
 |---|---|
-| Envia direto para a `main` nem faz merge sozinho | Toda mudança passa pela sua revisão e pelo CI |
+| Envia direto para a `main` nem faz merge sem o seu pedido | Toda mudança passa pela sua revisão e pelo CI |
 | Marca certificados como confiáveis | É uma configuração de segurança do seu Windows: só você decide |
 | Inventa regra de negócio | Você é quem conhece o negócio; ele pergunta |
 | Apaga o volume `controlservice-postgres-data` | São os dados do banco |
