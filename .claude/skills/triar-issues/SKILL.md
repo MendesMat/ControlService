@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # /triar-issues
 
-Fourth of the four commands (`AGENTS.md`, "Workflow: four commands"). The other three record out-of-scope problems as `triage` issues (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"); this one lets the owner decide where each one goes, from the agent's recommendation.
+Fourth of the five commands (`AGENTS.md`, "Workflow: five commands"). The first three record out-of-scope problems as `triage` issues (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"); this one lets the owner decide where each one goes, from the agent's recommendation.
 
 Issues: `$ARGUMENTS`
 
@@ -33,21 +33,21 @@ The one-issue-at-a-time rule is not checked: the triage puts no work outside `ma
    - check on `main` whether the problem still exists: open the file and the line it cites, or follow its steps;
    - look for a duplicate, as in the recording procedure, among the open issues and the ones closed as not planned;
    - check whether it serves the goal of the open milestone (`gh api 'repos/{owner}/{repo}/milestones?state=open'`), as in `docs/agents/workflows/issue-queue.md`, "Adding an issue".
-3. **Present to the owner and wait.** One table: the issue, the problem in one sentence, and the recommended destination with the reason. For "Priorizar", also the proposed position in the queue. The destinations:
+3. **Present to the owner and wait.** One table: the issue, the problem in one sentence, and the recommended destination with the reason. For "Priorizar", also the proposed position in the queue, following `docs/agents/workflows/issue-queue.md`, "Proposing an order". When prioritizing changes the priority of other issues, present the whole queue, current and proposed, with the reason for each change; otherwise propose only the position. The destinations:
 
    | Destino | What the command does after the approval |
    |---|---|
-   | Priorizar | Removes `triage`, sets the open milestone, writes the queue line at the approved position and adds `status:survey`. `/levantar-issue` rewrites the body afterwards |
+   | Priorizar | Removes `triage`, sets the open milestone, writes the queue line at the approved position (or the approved order) and adds `status:survey`. `/levantar-issue` rewrites the body afterwards |
    | Deixar em `triage` | Nothing: it waits for the next milestone |
    | Adiar | Replaces `triage` with `postponed` |
    | Fechar como resolvida | `gh issue close <n> --reason completed`, when the problem no longer exists on `main` |
    | Fechar como duplicata | `gh issue close <n> --reason duplicate --duplicate-of <m>` |
    | Descartar | `gh issue close <n> --reason "not planned"` |
 
-   The owner may answer only some of them: whatever they do not decide stays in `triage`.
+   The owner may answer only some of them: whatever they do not decide stays in `triage`. The destinations and the order are approved separately; if the owner changes a destination, redo the order and present it again before writing it.
 4. **After the approval, apply each destination the owner decided:**
    - first, except for "Deixar em `triage`", a short comment on the issue with the owner's decision and the reason: `gh issue comment <n> --body-file <file>`;
-   - "Priorizar": `gh issue edit <n> --remove-label triage --add-label status:survey --milestone "<open milestone>"`, then the queue line at the approved position, numbering the lines after it again (`docs/agents/workflows/issue-queue.md`, "Fixing a difference", for how to rewrite the description). An issue that does not serve the goal of the milestone needs its reason in "Exceptions in the current milestone", in the same document; this command opens no pull request, so say so in the comment on the issue and in the summary: it is an exception to the goal of the milestone, and its reason enters "Exceptions in the current milestone" through the pull request of that issue (`/levantar-issue` reads the comments in its step 1);
+   - "Priorizar": `gh issue edit <n> --remove-label triage --add-label status:survey --milestone "<open milestone>"`, then the queue line at the approved position (or the whole approved order), numbering the lines after it again (`docs/agents/workflows/issue-queue.md`, "Fixing a difference", for how to rewrite the description). An issue that does not serve the goal of the milestone needs its reason in "Exceptions in the current milestone", in the same document; this command opens no pull request, so say so in the comment on the issue and in the summary: it is an exception to the goal of the milestone, and its reason enters "Exceptions in the current milestone" through the pull request of that issue (`/levantar-issue` reads the comments in its step 1);
    - "Adiar": `gh issue edit <n> --remove-label triage --add-label postponed`;
    - the three closings: the `gh issue close` of the table.
 5. **Run the queue check again:** it must end with `queue ok`. If it does not, report the difference and propose the fix, as in "Before starting".
@@ -55,7 +55,7 @@ The one-issue-at-a-time rule is not checked: the triage puts no work outside `ma
 
 ## Rules
 
-- Change no label, milestone, queue or issue state before the owner approves its destination. The comments of step 4 and the destinations approved are part of the normal flow (`docs/agents/guides/communication.md`).
+- Change no label, milestone, queue or issue state before the owner approves its destination, and move no other issue of the queue before they approve the new order. The comments of step 4 and the destinations approved are part of the normal flow (`docs/agents/guides/communication.md`).
 - Write no code and open no pull request in this command.
 - Never close an issue as solved without having checked on `main` that the problem is gone.
 - `/levantar-issue <n>` still accepts a `triage` issue directly, for the owner who wants to skip the triage.
