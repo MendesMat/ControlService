@@ -133,3 +133,4 @@ Issues of **M1: Sign-in, users and permissions** that do not serve its goal, and
 | #85 | The pending end of a security fix: remove the version pinned by hand, now that Aspire brings a patched one |
 | #90 | A security fix that cannot wait: two vulnerability alerts break the restore of the required check "Build API image", so no pull request can be merged |
 | #109 | A security fix that cannot wait: a vulnerability alert breaks the restore of the required check "Build and test", so no pull request can be merged |
+| #93 | The pending end of #82: remove the word triggers from the command skill descriptions |
