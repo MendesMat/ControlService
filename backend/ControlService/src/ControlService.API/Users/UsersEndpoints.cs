@@ -77,7 +77,7 @@ public static class UsersEndpoints
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(request.ToCommand(), cancellationToken);
+        var result = await handler.Handle(new CreateUserCommand(request.ToInput(), request.TemporaryPassword ?? string.Empty), cancellationToken);
         if (result.IsFailure)
         {
             return result.Error.ToProblem();
@@ -91,25 +91,36 @@ public static class UsersEndpoints
     private sealed record ListUsersRequest(int? Page = null, int? PageSize = null, string? Search = null, string? Status = null);
 
     // A missing or null field is treated as empty, so it fails validation instead of crashing (API-12).
-    // `id`, `status`, `isSystem` and the audit fields are not read: the server decides them.
     private sealed record SuggestLoginRequest(string? FullName = null);
 
-    private sealed record CreateUserRequest(
-        string? Login = null,
-        string? Email = null,
-        string? FullName = null,
-        string? DisplayName = null,
-        string? Cpf = null,
-        string? Rg = null,
-        string? BirthDate = null,
-        string? BloodType = null,
-        string? Phone = null,
-        AddressRequest? Address = null,
-        EmergencyContactRequest? EmergencyContact = null,
-        IReadOnlyList<Guid>? ProfileIds = null,
-        string? TemporaryPassword = null)
+    // `id`, `status`, `isSystem`, the deactivation fields and the audit fields are not read: the server decides them.
+    private record UserRecordRequest
     {
-        public CreateUserCommand ToCommand() => new(
+        public string? Login { get; init; }
+
+        public string? Email { get; init; }
+
+        public string? FullName { get; init; }
+
+        public string? DisplayName { get; init; }
+
+        public string? Cpf { get; init; }
+
+        public string? Rg { get; init; }
+
+        public string? BirthDate { get; init; }
+
+        public string? BloodType { get; init; }
+
+        public string? Phone { get; init; }
+
+        public AddressRequest? Address { get; init; }
+
+        public EmergencyContactRequest? EmergencyContact { get; init; }
+
+        public IReadOnlyList<Guid>? ProfileIds { get; init; }
+
+        public UserRecordInput ToInput() => new(
             Login ?? string.Empty,
             Email ?? string.Empty,
             FullName ?? string.Empty,
@@ -130,8 +141,12 @@ public static class UsersEndpoints
                 EmergencyContact?.Name ?? string.Empty,
                 EmergencyContact?.Relationship ?? string.Empty,
                 EmergencyContact?.Phone ?? string.Empty),
-            ProfileIds ?? [],
-            TemporaryPassword ?? string.Empty);
+            ProfileIds ?? []);
+    }
+
+    private sealed record CreateUserRequest : UserRecordRequest
+    {
+        public string? TemporaryPassword { get; init; }
     }
 
     private sealed record AddressRequest(
