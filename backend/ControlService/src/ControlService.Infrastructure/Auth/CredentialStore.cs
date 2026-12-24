@@ -1,6 +1,7 @@
 using ControlService.Application.Auth;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace ControlService.Infrastructure.Auth;
 
@@ -58,6 +59,27 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
         if (!updated.Succeeded)
         {
             throw new InvalidOperationException("The credential could not be updated.");
+        }
+    }
+
+    public async Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
+    {
+        var renewed = UserCredential.CreateWithTemporaryPassword(userId, temporaryPassword, users.PasswordHasher);
+
+        // One UPDATE instead of UserManager, which refuses to save when a sign-in attempt changed the credential in the
+        // meantime. The new concurrency stamp makes an attempt in progress fail to save, and not restore the old password.
+        var updated = await dbContext.Set<UserCredential>()
+            .Where(credential => credential.Id == userId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(credential => credential.PasswordHash, renewed.PasswordHash)
+                    .SetProperty(credential => credential.MustChangePassword, renewed.MustChangePassword)
+                    .SetProperty(credential => credential.SecurityStamp, renewed.SecurityStamp)
+                    .SetProperty(credential => credential.ConcurrencyStamp, renewed.ConcurrencyStamp),
+                cancellationToken);
+        if (updated == 0)
+        {
+            throw new InvalidOperationException("The user has no credential.");
         }
     }
 

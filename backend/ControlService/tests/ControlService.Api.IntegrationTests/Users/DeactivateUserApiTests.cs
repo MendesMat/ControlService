@@ -176,14 +176,6 @@ public sealed class DeactivateUserApiTests(AuthApiFactory factory) : IClassFixtu
         await ShouldHaveStatusAsync(client, token, user.Id, "active");
     }
 
-    /// <summary>Signs in and returns the value of the refresh cookie, which is what identifies the session.</summary>
-    private static async Task<string> StartSessionAsync(HttpClient client, TestUser user)
-    {
-        using var response = await client.SignInAsync(user.Login, user.Password);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        return response.RefreshCookie().ShouldNotBeNull().Value.ToString();
-    }
-
     private Task<(TestUser User, string Token)> SignInAsManagerAsync(HttpClient client) =>
         ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Manager);
 }
