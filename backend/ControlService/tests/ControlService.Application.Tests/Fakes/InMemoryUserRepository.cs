@@ -12,6 +12,9 @@ internal sealed class InMemoryUserRepository : IUserRepository
     public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(_users.Find(user => user.Id == id));
 
+    public Task<User?> GetForUpdateAsync(Guid id, uint expectedVersion, CancellationToken cancellationToken) =>
+        Task.FromResult(_users.Find(user => user.Id == id));
+
     public Task<User?> GetByLoginAsync(Login login, CancellationToken cancellationToken) =>
         Task.FromResult(_users.Find(user => user.Login.Value == login.Value));
 
@@ -36,6 +39,12 @@ internal sealed class InMemoryUserRepository : IUserRepository
             .GroupBy(profileId => profileId)
             .ToDictionary(group => group.Key, group => group.Count()));
 
+    /// <summary>Every user, whatever the filter: the SQL that filters, orders and pages is tested through the endpoint.</summary>
     public Task<UserPage> ListAsync(UserListFilter filter, CancellationToken cancellationToken) =>
-        throw new NotSupportedException("No handler test lists users yet: the list is tested through its endpoint.");
+        Task.FromResult(new UserPage(
+            _users
+                .Select(user => new UserListItem(
+                    user.Id, user.Login.Value, user.DisplayName, user.FullName, user.Status, user.IsSystem, user.ProfileIds.ToArray()))
+                .ToArray(),
+            _users.Count));
 }

@@ -5,6 +5,7 @@ using ControlService.Application.Users.CreateUser;
 using ControlService.Application.Users.GetUser;
 using ControlService.Application.Users.ListUsers;
 using ControlService.Application.Users.SuggestLogin;
+using ControlService.Application.Users.UpdateUser;
 
 namespace ControlService.API.Users;
 
@@ -17,6 +18,7 @@ public static class UsersServiceCollectionExtensions
         services.AddScoped<IQueryHandler<SuggestLoginQuery, SuggestLoginResponse>, SuggestLoginHandler>();
 
         services.AddValidatedCommandHandler<CreateUserCommand, UserResponse, CreateUserHandler, CreateUserValidator>();
+        services.AddValidatedCommandHandler<UpdateUserCommand, UserResponse, UpdateUserHandler, UpdateUserValidator>();
 
         return services;
     }

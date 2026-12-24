@@ -14,12 +14,13 @@ public sealed class CreateUserHandler(
 {
     public async Task<Result<UserResponse>> Handle(CreateUserCommand command, CancellationToken cancellationToken)
     {
+        var record = command.Record;
         var user = User.Create(
-            Login.Create(command.Login).Value,
-            EmailAddress.Create(command.Email).Value,
-            command.DisplayName,
-            command.FullName,
-            command.ToPersonalData());
+            Login.Create(record.Login).Value,
+            EmailAddress.Create(record.Email).Value,
+            record.DisplayName,
+            record.FullName,
+            record.ToPersonalData());
 
         var loginOwner = await users.GetByLoginAsync(user.Login, cancellationToken);
         var displayNameOwner = await users.GetByNormalizedDisplayNameAsync(user.NormalizedDisplayName, cancellationToken);
@@ -29,7 +30,7 @@ public sealed class CreateUserHandler(
         }
 
         // A profile that does not exist is discarded, not an error (USR-13).
-        var existingProfiles = await profiles.ListByIdsAsync(command.ProfileIds, cancellationToken);
+        var existingProfiles = await profiles.ListByIdsAsync(record.ProfileIds, cancellationToken);
         user.AssignProfiles(existingProfiles.Select(profile => profile.Id));
 
         // The credential joins the same save as the user, so nobody is left registered without a password.

@@ -6,7 +6,7 @@ Registering people, keeping their data, deactivating and reactivating them. Sign
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 3 (value objects), 12 (ids), 15 (deactivation), 16 (Admin), 17 (paging), 21 (temporary password).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md), [glossary](../glossary.md).
 
-**Not built yet.** The record, the registration (`createUser`), the single-record read (`getUser`) and `suggestLogin` are built (issue #11), and so is the list (`listUsers`, issue #59). Still to come: changing the record (#60, which must also keep `full_name_normalized` up to date when the full name changes), deactivating and reactivating (#61, which also ends the person's sessions, AUTH-21) and resetting the password (#62). The `signature` field is not part of the record yet (USR-36): the API neither accepts nor returns it until a screen needs it on a document.
+**Not built yet.** The record, the registration (`createUser`), the single-record read (`getUser`) and `suggestLogin` are built (issue #11), and so are the list (`listUsers`, issue #59) and changing the record (`updateUser`, issue #60). Still to come: deactivating and reactivating (#61, which also ends the person's sessions, AUTH-21) and resetting the password (#62). The `signature` field is not part of the record yet (USR-36): the API neither accepts nor returns it until a screen needs it on a document.
 
 ## Data model
 
@@ -141,6 +141,7 @@ In a new record, the login is suggested while the full name is typed, until some
 | USR-27 | Trying to deactivate one's own account is refused with the message *"Você não pode desativar o seu próprio acesso."* |
 | USR-20 | The list's **Situação** filter starts at "Ativos", hiding deactivated users. The other options are "Só desativados" and "Todos". |
 | USR-30 | Deactivating a user who is already deactivated changes nothing: the status stays `inactive`, and the date and author of the **first** deactivation are kept. |
+| USR-40 | A deactivated user's record can be changed like any other. The change does not reactivate the person: the status and the deactivation date and author stay as they were. |
 
 The deactivation confirmation is: *{Nome} não vai mais conseguir entrar no sistema. Você pode reativar depois.* If the record has unsaved changes, it adds: *As alterações não salvas neste cadastro serão descartadas.* After deactivating or reactivating, the tab goes back to the list.
 
@@ -212,7 +213,7 @@ Minimum levels follow [permission profiles](permission-profiles.md#what-each-lev
 | `getUser(id)` | `GET /api/v1/users/{id}` | Reader | |
 | `suggestLogin(fullName)` | `POST /api/v1/users/login-suggestion` | Editor | Full name in the body, never in the URL (personal data). Answers 200 `{ "login": "ana.souza" }`, or `{ "login": "" }` when there is no suggestion (USR-15) |
 | `createUser(data)` | `POST /api/v1/users` | Editor | `data` includes `temporaryPassword` (USR-35). Answers 201 with the created user, `Location` and `ETag`; the password never comes back (AUTH-19) |
-| `updateUser(id, data, version)` | `PUT /api/v1/users/{id}` | Editor | Version in `If-Match` |
+| `updateUser(id, data, version)` | `PUT /api/v1/users/{id}` | Editor | Version in `If-Match`. `data` is the one of `createUser` without `temporaryPassword`, and replaces the whole record, the profiles included. Answers 200 with the changed user and the new `ETag` |
 | `resetUserPassword(id, temporaryPassword)` | `POST /api/v1/users/{id}/reset-password` | Manager | AUTH-29. Answers 204; the password is not part of the record, so no version is sent |
 | `deactivateUser(id, version)` | `POST /api/v1/users/{id}/deactivate` | Manager | |
 | `reactivateUser(id, version)` | `POST /api/v1/users/{id}/reactivate` | Manager | |

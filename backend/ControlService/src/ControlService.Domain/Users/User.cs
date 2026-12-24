@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using ControlService.Domain.Common;
 
 namespace ControlService.Domain.Users;
@@ -12,30 +13,25 @@ public sealed class User : AuditedAggregate
         Id = id;
         IsSystem = isSystem;
         Status = status;
-        Login = login;
-        Email = email;
-        DisplayName = displayName.Trim();
-        NormalizedDisplayName = TextNormalization.Normalize(DisplayName);
-        FullName = fullName.Trim();
-        NormalizedFullName = TextNormalization.Normalize(FullName);
+        SetAccessAndNames(login, email, displayName, fullName);
     }
 
     public Guid Id { get; }
 
     public bool IsSystem { get; }
 
-    public Login Login { get; }
+    public Login Login { get; private set; }
 
-    public EmailAddress Email { get; }
+    public EmailAddress Email { get; private set; }
 
-    public string DisplayName { get; }
+    public string DisplayName { get; private set; }
 
-    public string NormalizedDisplayName { get; }
+    public string NormalizedDisplayName { get; private set; }
 
-    public string FullName { get; }
+    public string FullName { get; private set; }
 
     /// <summary>The full name without accents, in lowercase, for the list's search (CNV-09).</summary>
-    public string NormalizedFullName { get; }
+    public string NormalizedFullName { get; private set; }
 
     // Not a constructor parameter: EF Core cannot bind a complex property to one.
     public PersonalData PersonalData { get; private set; } = PersonalData.Empty;
@@ -61,6 +57,22 @@ public sealed class User : AuditedAggregate
         var admin = new User(SystemIds.AdminUser, isSystem: true, UserStatus.Active, login, email, "Admin", "Administrador do sistema");
         admin.ReplaceProfiles([SystemIds.ManagerProfile]);
         return admin;
+    }
+
+    /// <summary>Replaces what the registration form holds, except the profiles. A deactivated user can be changed too,
+    /// and stays deactivated (USR-40).</summary>
+    public Result ChangeRecord(
+        Login login, EmailAddress email, string displayName, string fullName, PersonalData personalData)
+    {
+        var systemCheck = EnsureNotSystem();
+        if (systemCheck.IsFailure)
+        {
+            return systemCheck;
+        }
+
+        SetAccessAndNames(login, email, displayName, fullName);
+        PersonalData = personalData;
+        return Result.Success();
     }
 
     public Result Deactivate(Guid by, DateTimeOffset now)
@@ -114,6 +126,18 @@ public sealed class User : AuditedAggregate
         DeactivatedAt = null;
         DeactivatedBy = null;
         return Result.Success();
+    }
+
+    [MemberNotNull(
+        nameof(Login), nameof(Email), nameof(DisplayName), nameof(NormalizedDisplayName), nameof(FullName), nameof(NormalizedFullName))]
+    private void SetAccessAndNames(Login login, EmailAddress email, string displayName, string fullName)
+    {
+        Login = login;
+        Email = email;
+        DisplayName = displayName.Trim();
+        NormalizedDisplayName = TextNormalization.Normalize(DisplayName);
+        FullName = fullName.Trim();
+        NormalizedFullName = TextNormalization.Normalize(FullName);
     }
 
     private void ReplaceProfiles(IEnumerable<Guid> profileIds)

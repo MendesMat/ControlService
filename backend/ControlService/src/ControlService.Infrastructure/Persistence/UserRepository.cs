@@ -11,6 +11,21 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
     public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 
+    public async Task<User?> GetForUpdateAsync(Guid id, uint expectedVersion, CancellationToken cancellationToken)
+    {
+        var user = await dbContext.Users.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        if (user is not null)
+        {
+            // As in PermissionProfileRepository: the version read is compared in the UPDATE, and the row is marked as
+            // changed so that a save with no different field is checked too (CNV-13).
+            var entry = dbContext.Entry(user);
+            entry.Property(candidate => candidate.Version).OriginalValue = expectedVersion;
+            entry.Property(candidate => candidate.UpdatedAt).IsModified = true;
+        }
+
+        return user;
+    }
+
     public Task<User?> GetByLoginAsync(Login login, CancellationToken cancellationToken) =>
         dbContext.Users.SingleOrDefaultAsync(user => user.Login == login, cancellationToken);
 

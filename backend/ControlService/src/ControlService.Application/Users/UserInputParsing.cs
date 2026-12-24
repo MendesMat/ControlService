@@ -1,5 +1,4 @@
 using System.Globalization;
-using ControlService.Application.Users.CreateUser;
 using ControlService.Domain.Common;
 using ControlService.Domain.Users;
 
@@ -14,23 +13,23 @@ internal static class UserInputParsing
     public static bool TryParseBirthDate(string text, out DateOnly date) =>
         DateOnly.TryParseExact(text.Trim(), BirthDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
-    public static PersonalData ToPersonalData(this CreateUserCommand command) => PersonalData.Create(
-        Optional(command.Cpf, Cpf.Create),
-        command.Rg,
-        TryParseBirthDate(command.BirthDate, out var birthDate) ? birthDate : null,
-        Optional(command.BloodType, BloodType.Create),
-        Optional(command.Phone, PhoneNumber.Create),
+    public static PersonalData ToPersonalData(this UserRecordInput record) => PersonalData.Create(
+        Optional(record.Cpf, Cpf.Create),
+        record.Rg,
+        TryParseBirthDate(record.BirthDate, out var birthDate) ? birthDate : null,
+        Optional(record.BloodType, BloodType.Create),
+        Optional(record.Phone, PhoneNumber.Create),
         Address.Create(
-            Optional(command.Address.Cep, Cep.Create),
-            command.Address.Street,
-            command.Address.Number,
-            command.Address.Complement,
-            command.Address.District,
-            command.Address.City),
+            Optional(record.Address.Cep, Cep.Create),
+            record.Address.Street,
+            record.Address.Number,
+            record.Address.Complement,
+            record.Address.District,
+            record.Address.City),
         EmergencyContact.Create(
-            command.EmergencyContact.Name,
-            command.EmergencyContact.Relationship,
-            Optional(command.EmergencyContact.Phone, PhoneNumber.Create)));
+            record.EmergencyContact.Name,
+            record.EmergencyContact.Relationship,
+            Optional(record.EmergencyContact.Phone, PhoneNumber.Create)));
 
     private static T? Optional<T>(string text, Func<string, Result<T>> create)
         where T : class =>

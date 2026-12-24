@@ -206,4 +206,46 @@ public class UserTests
         admin.ProfileIds.ShouldBe([SystemIds.ManagerProfile]);
     }
 
+    // #60-T01
+    [Fact]
+    public void Changing_the_record_replaces_its_data_and_the_normalized_names() // CNV-03, CNV-09
+    {
+        var user = TestData.NewUser();
+        var personalData = PersonalData.Create(
+            Cpf.Create("52998224725").Value, "12.345.678-9", new DateOnly(1990, 4, 17), null, null, Address.Empty, EmergencyContact.Empty);
+
+        var result = user.ChangeRecord(
+            Login.Create("ana.lima").Value, EmailAddress.Create("ana.lima@example.com").Value, " Ána LIMA ", "  Ána LIMA  ", personalData);
+
+        result.IsSuccess.ShouldBeTrue();
+        user.Login.Value.ShouldBe("ana.lima");
+        user.Email.Value.ShouldBe("ana.lima@example.com");
+        user.DisplayName.ShouldBe("Ána LIMA");
+        user.NormalizedDisplayName.ShouldBe("ana lima");
+        user.FullName.ShouldBe("Ána LIMA");
+        user.NormalizedFullName.ShouldBe("ana lima");
+        user.PersonalData.ShouldBe(personalData);
+    }
+
+    // #60-T02
+    [Fact]
+    public void Admin_record_cannot_change() // USR-23, USR-28
+    {
+        var admin = TestData.NewAdmin();
+
+        var result = admin.ChangeRecord(
+            Login.Create("ana.lima").Value, EmailAddress.Create("ana.lima@example.com").Value, "Ana Lima", "Ana Paula Lima",
+            PersonalData.Create(null, "12.345.678-9", null, null, null, Address.Empty, EmergencyContact.Empty));
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("system_record");
+        result.Error.Message.ShouldBe("O usuário Admin é do sistema e não pode ser alterado nem desativado.");
+        admin.Login.Value.ShouldBe("admin");
+        admin.Email.Value.ShouldBe("admin@example.com");
+        admin.DisplayName.ShouldBe("Admin");
+        admin.NormalizedDisplayName.ShouldBe("admin");
+        admin.FullName.ShouldBe("Administrador do sistema");
+        admin.NormalizedFullName.ShouldBe("administrador do sistema");
+        admin.PersonalData.ShouldBe(PersonalData.Empty);
+    }
 }
