@@ -8,6 +8,10 @@ public interface IUserRepository
 
     Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The user with its profiles, tracked so that changes to it are saved, or null. The saving is checked
+    /// against `expectedVersion`, the version the person read (CNV-13), so a handler holds no concurrency code.</summary>
+    Task<User?> GetForUpdateAsync(Guid id, uint expectedVersion, CancellationToken cancellationToken);
+
     Task<User?> GetByLoginAsync(Login login, CancellationToken cancellationToken);
 
     /// <summary>The user whose normalized display name is the given one (CNV-09), deactivated ones included, not

@@ -6,6 +6,7 @@ using ControlService.Application.Users.CreateUser;
 using ControlService.Application.Users.GetUser;
 using ControlService.Application.Users.ListUsers;
 using ControlService.Application.Users.SuggestLogin;
+using ControlService.Application.Users.UpdateUser;
 using ControlService.Domain.Access;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -33,6 +34,10 @@ public static class UsersEndpoints
         api.MapPost(UsersRoute, CreateUser)
             .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Editor)
             .WithSummary("Registers a user with a temporary password the person must replace at the first sign-in.");
+
+        api.MapPut(UserRoute, UpdateUser)
+            .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Editor)
+            .WithSummary("Replaces a user's record and profiles; the version read goes in If-Match.");
 
         return api;
     }
@@ -85,6 +90,24 @@ public static class UsersEndpoints
 
         httpContext.Response.WriteETag(result.Value.Version);
         return TypedResults.Created($"{ApiV1Group.Prefix}{UsersRoute}/{result.Value.Id}", result.Value);
+    }
+
+    private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> UpdateUser(
+        Guid id,
+        UserRecordRequest request,
+        ICommandHandler<UpdateUserCommand, UserResponse> handler,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.Handle(
+            new UpdateUserCommand(id, httpContext.Request.ReadIfMatch(), request.ToInput()), cancellationToken);
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        httpContext.Response.WriteETag(result.Value.Version);
+        return TypedResults.Ok(result.Value);
     }
 
     // Every field is optional: a missing or null one means its default (API-17, USR-20).
