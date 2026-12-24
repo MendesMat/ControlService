@@ -67,14 +67,15 @@ public static class AuthEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.UserId();
-        if (userId is null)
+        var sessionId = principal.SessionId();
+        if (userId is null || sessionId is null)
         {
             return AuthErrors.SessionExpired.ToProblem();
         }
 
-        var result = await handler.Handle(
-            new ChangePasswordCommand(
-                userId.Value, request.Password ?? string.Empty, request.PasswordConfirmation ?? string.Empty), cancellationToken);
+        var command = new ChangePasswordCommand(
+            userId.Value, sessionId.Value, request.Password ?? string.Empty, request.PasswordConfirmation ?? string.Empty);
+        var result = await handler.Handle(command, cancellationToken);
         if (result.IsFailure)
         {
             return result.Error.ToProblem();

@@ -183,6 +183,66 @@ public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFi
         }
     }
 
+    // #62-T10
+    [Fact]
+    public async Task A_manager_resets_their_own_password() // AUTH-31
+    {
+        using var client = factory.CreateHttpsClient();
+        var (manager, token) = await SignInAsManagerAsync(client);
+        var session = await StartSessionAsync(client, manager);
+
+        using var response = await ResetPasswordAsync(client, token, manager.Id);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ShouldHaveEndedAsync(client, session);
+        await ShouldSignInWithTheTemporaryPasswordAsync(client, manager.Login);
+    }
+
+    // #62-T11
+    [Fact]
+    public async Task Resetting_the_password_of_an_unknown_user_answers_not_found() // API-16
+    {
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, Guid.NewGuid());
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found", "Registro não encontrado.");
+    }
+
+    // #62-T12
+    [Fact]
+    public async Task An_editor_on_users_cannot_reset_a_password() // PERM-03, PERM-26
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Editor);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden", ProfileTestSupport.Denied);
+        await ShouldStillSignInAsync(client, user);
+    }
+
+    // #62-T13
+    [Fact]
+    public async Task A_token_of_a_session_ended_by_the_reset_cannot_change_the_password() // AUTH-34
+    {
+        const string NewPassword = "nova-senha-pessoa-1";
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        var oldToken = await client.SignInForTokenAsync(user);
+        var (_, token) = await SignInAsManagerAsync(client);
+        using var reset = await ResetPasswordAsync(client, token, user.Id);
+        reset.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using var response = await client.PostWithTokenAsync(
+            "/api/v1/auth/change-password", oldToken, new { password = NewPassword, passwordConfirmation = NewPassword });
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "session_expired", SessionExpired);
+        await ShouldSignInWithTheTemporaryPasswordAsync(client, user.Login);
+    }
+
     private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, string token, Guid id) =>
         ResetPasswordAsync(client, token, id, new { temporaryPassword = TemporaryPassword });
 

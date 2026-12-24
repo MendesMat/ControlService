@@ -65,6 +65,12 @@ public sealed class SessionStore(AppDbContext db, IOptions<AuthOptions> options,
     public Task EndAllAsync(Guid userId, CancellationToken cancellationToken) =>
         db.Sessions.Where(session => session.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
+    public Task<bool> ExistsAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        return db.Sessions.AnyAsync(session => session.Id == sessionId && session.ExpiresAt > now, cancellationToken);
+    }
+
     private static string NewToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 
     private static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
