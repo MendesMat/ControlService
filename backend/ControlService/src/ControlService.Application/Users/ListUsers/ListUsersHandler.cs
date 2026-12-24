@@ -66,9 +66,11 @@ public sealed class ListUsersHandler(IUserRepository users, IPermissionProfileRe
         return withoutMask.Length > 0 && withoutMask.All(char.IsAsciiDigit) ? withoutMask : null;
     }
 
-    // Alphabetical by the normalized name, so "álamo" comes before "Zeta" (CNV-09).
+    // Alphabetical by the normalized name, so "álamo" comes before "Zeta" (CNV-09). A profile taken from the person and
+    // deleted between the two reads is no longer in the dictionary, and is ignored (PERM-05).
     private static string[] NamesOf(IEnumerable<Guid> profileIds, Dictionary<Guid, PermissionProfile> profiles) =>
         profileIds
+            .Where(profiles.ContainsKey)
             .Select(id => profiles[id])
             .OrderBy(profile => profile.NormalizedName, StringComparer.Ordinal)
             .Select(profile => profile.Name)
