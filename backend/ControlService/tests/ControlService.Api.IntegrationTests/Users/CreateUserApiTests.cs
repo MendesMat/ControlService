@@ -2,9 +2,6 @@ using System.Net;
 using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Access;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace ControlService.Api.IntegrationTests.Users;
@@ -355,17 +352,8 @@ public sealed class CreateUserApiTests(AuthApiFactory factory) : IClassFixture<A
     public async Task Registering_a_user_writes_no_password_or_personal_data_to_the_logs() // AUTH-20, LGPD
     {
         var logs = new CapturingLoggerProvider();
-        using var logged = factory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
-        {
-            // A rule of this provider wins over the appsettings rules (Default: Information).
-            logging.AddFilter<CapturingLoggerProvider>(category: null, LogLevel.Trace);
-            logging.Services.AddSingleton<ILoggerProvider>(logs);
-        }));
-        using var client = logged.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            HandleCookies = false,
-        });
+        using var logged = factory.WithWebHostBuilder(builder => LoggingTestSupport.CaptureEveryLevel(builder, logs));
+        using var client = LoggingTestSupport.CreateHttpsClient(logged);
         var (_, token) = await ProfileTestSupport.SignInWithLevelAsync(factory, client, ScreenKeys.Users, AccessLevel.Editor);
         var body = UserTestSupport.NewUserBody(ProfileTestSupport.UniqueSuffix());
         body["bloodType"] = "AB-";

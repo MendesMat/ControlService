@@ -36,7 +36,8 @@ builder.Services.AddUsersFeature();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+// Since .NET 10, an exception that an IExceptionHandler handles is not logged unless this callback returns false (API-12, API-14).
+app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
 app.UseErrorBodyForEmptyResponses();
 
 if (app.Environment.IsDevelopment())

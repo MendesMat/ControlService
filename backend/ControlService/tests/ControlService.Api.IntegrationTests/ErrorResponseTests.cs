@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.Common;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace ControlService.Api.IntegrationTests;
 
@@ -35,6 +38,24 @@ public sealed class ErrorResponseTests(ErrorEndpointsFactory factory) : IClassFi
 
         ShouldBeTheGeneric500(status, body);
         body.GetRawText().ShouldNotContain("Boom.");
+    }
+
+    // #99-T01
+    [Fact]
+    public async Task Unhandled_exception_writes_its_cause_to_the_log_once() // API-12, API-14
+    {
+        var logs = new CapturingLoggerProvider();
+        using var logged = factory.WithWebHostBuilder(
+            builder => builder.ConfigureLogging(logging => logging.AddProvider(logs)));
+        using var client = logged.CreateClient();
+
+        using var response = await client.GetAsync(
+            ErrorEndpointsFactory.UnhandledException, TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        ShouldBeTheGeneric500(response.StatusCode, body);
+        logs.Lines.Count(line => line.StartsWith($"{LogLevel.Error} ", StringComparison.Ordinal)
+            && line.Contains("System.InvalidOperationException: Boom.", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     [Fact]
