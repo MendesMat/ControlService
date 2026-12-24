@@ -4,6 +4,7 @@ using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Access;
 using ControlService.Domain.Common;
+using Microsoft.Extensions.Logging;
 using static ControlService.Api.IntegrationTests.Users.UserTestSupport;
 
 namespace ControlService.Api.IntegrationTests.Users;
@@ -241,6 +242,25 @@ public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFi
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "session_expired", SessionExpired);
         await ShouldSignInWithTheTemporaryPasswordAsync(client, user.Login);
+    }
+
+    // #62-T14
+    [Fact]
+    public async Task Resetting_a_password_writes_no_password_to_the_logs() // AUTH-20
+    {
+        const string SecretPassword = "senha-secreta-9";
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        var logs = new CapturingLoggerProvider();
+        using var logged = factory.WithWebHostBuilder(builder => LoggingTestSupport.CaptureEveryLevel(builder, logs));
+        using var client = LoggingTestSupport.CreateHttpsClient(logged);
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id, new { temporaryPassword = SecretPassword });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        // Below Information is where frameworks write their diagnostics: the capture must really reach it.
+        logs.Lines.ShouldContain(line => line.StartsWith($"{LogLevel.Debug} ", StringComparison.Ordinal));
+        logs.Lines.ShouldNotContain(line => line.Contains(SecretPassword, StringComparison.Ordinal));
     }
 
     private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, string token, Guid id) =>
