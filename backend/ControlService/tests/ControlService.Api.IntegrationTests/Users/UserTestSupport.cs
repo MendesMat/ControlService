@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using ControlService.Api.IntegrationTests.Auth;
+using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Common;
 using ControlService.Domain.Users;
 using ControlService.Infrastructure.Persistence;
@@ -34,6 +35,15 @@ internal static class UserTestSupport
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return (await response.ReadJsonAsync(), response.Headers.ETag.ShouldNotBeNull().Tag);
     }
+
+    public static async Task ShouldHaveStatusAsync(HttpClient client, string token, Guid id, string status)
+    {
+        var (user, _) = await ReadUserAsync(client, token, id);
+        user.GetProperty("status").GetString().ShouldBe(status);
+    }
+
+    public static Task<HttpResponseMessage> DeactivateAsync(HttpClient client, string token, Guid id, string? ifMatch = null) =>
+        client.SendWithTokenAsync(HttpMethod.Post, $"{UserPath(id)}/deactivate", token, ifMatch: ifMatch);
 
     /// <summary>Values of `NewUserBody` that a log line may contain by chance: "10" is part of many timestamps.</summary>
     private static readonly string[] CommonValues = ["10"];
