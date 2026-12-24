@@ -24,7 +24,7 @@ public static class UsersServiceCollectionExtensions
         services.AddValidatedCommandHandler<UpdateUserCommand, UserResponse, UpdateUserHandler, UpdateUserValidator>();
         services.AddScoped<ICommandHandler<DeactivateUserCommand, UserResponse>, DeactivateUserHandler>();
         services.AddScoped<ICommandHandler<ReactivateUserCommand, UserResponse>, ReactivateUserHandler>();
-        services.AddScoped<ICommandHandler<ResetUserPasswordCommand, Unit>, ResetUserPasswordHandler>();
+        services.AddValidatedCommandHandler<ResetUserPasswordCommand, Unit, ResetUserPasswordHandler, ResetUserPasswordValidator>();
 
         return services;
     }

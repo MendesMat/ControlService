@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Access;
@@ -81,6 +82,83 @@ public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFi
         await FailToSignInAsync(client, user.Login, times: 1);
     }
 
+    // #62-T05
+    [Fact]
+    public async Task The_record_its_version_and_its_authorship_do_not_change() // AUTH-29, AUTH-19
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await SignInAsManagerAsync(client);
+        var (before, _) = await ReadUserAsync(client, token, user.Id);
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        using var response = await ResetPasswordAsync(client, token, user.Id);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var (after, _) = await ReadUserAsync(client, token, user.Id);
+        foreach (var field in new[] { "version", "updatedAt", "updatedBy" })
+        {
+            after.GetProperty(field).GetString().ShouldBe(before.GetProperty(field).GetString(), field);
+        }
+    }
+
+    // #62-T06
+    [Fact]
+    public async Task The_password_of_a_deactivated_user_is_reset_without_reactivating_them() // AUTH-32
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await AuthTestSupport.DeactivateUserAsync(factory.Services, user.Id);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var (stored, etag) = await ReadUserAsync(client, token, user.Id);
+        stored.GetProperty("status").GetString().ShouldBe("inactive");
+        using var whileInactive = await client.SignInAsync(user.Login, TemporaryPassword);
+        await whileInactive.ShouldBeProblemAsync(
+            HttpStatusCode.Forbidden, "account_inactive", "Este acesso está desativado. Fale com o responsável pelo sistema.");
+        using var reactivation = await client.SendWithTokenAsync(
+            HttpMethod.Post, $"{UserPath(user.Id)}/reactivate", token, ifMatch: etag);
+        reactivation.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await ShouldSignInWithTheTemporaryPasswordAsync(client, user.Login);
+    }
+
+    // #62-T07
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "temporaryPassword": null }""")]
+    [InlineData("""{ "temporaryPassword": "" }""")]
+    public async Task A_missing_null_or_empty_temporary_password_is_refused(string body) // USR-35
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id, JsonSerializer.Deserialize<JsonElement>(body));
+
+        var problem = await response.ShouldBeProblemAsync(
+            HttpStatusCode.BadRequest, "validation_failed", ProfileTestSupport.FieldsToFix);
+        problem.FieldErrors("temporaryPassword").ShouldBe(["Informe a senha temporária."]);
+    }
+
+    // #62-T08
+    [Fact]
+    public async Task A_temporary_password_with_7_characters_is_refused_and_the_old_one_stays() // USR-35, AUTH-16
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id, new { temporaryPassword = "1234567" });
+
+        var problem = await response.ShouldBeProblemAsync(
+            HttpStatusCode.BadRequest, "validation_failed", ProfileTestSupport.FieldsToFix);
+        problem.FieldErrors("temporaryPassword").ShouldBe(["A senha precisa ter pelo menos 8 caracteres."]);
+        await ShouldStillSignInAsync(client, user);
+    }
+
     private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, string token, Guid id) =>
         ResetPasswordAsync(client, token, id, new { temporaryPassword = TemporaryPassword });
 
@@ -100,6 +178,12 @@ public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFi
     {
         using var refresh = await client.RefreshAsync(session);
         await refresh.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "session_expired", SessionExpired);
+    }
+
+    private static async Task ShouldStillSignInAsync(HttpClient client, TestUser user)
+    {
+        using var response = await client.SignInAsync(user.Login, user.Password);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     private static async Task ShouldSignInWithTheTemporaryPasswordAsync(HttpClient client, string login)
