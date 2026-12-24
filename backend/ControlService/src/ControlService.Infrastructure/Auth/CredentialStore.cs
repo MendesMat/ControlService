@@ -74,6 +74,8 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
                 setters => setters
                     .SetProperty(credential => credential.PasswordHash, renewed.PasswordHash)
                     .SetProperty(credential => credential.MustChangePassword, renewed.MustChangePassword)
+                    .SetProperty(credential => credential.LockoutEnd, renewed.LockoutEnd)
+                    .SetProperty(credential => credential.AccessFailedCount, renewed.AccessFailedCount)
                     .SetProperty(credential => credential.SecurityStamp, renewed.SecurityStamp)
                     .SetProperty(credential => credential.ConcurrencyStamp, renewed.ConcurrencyStamp),
                 cancellationToken);

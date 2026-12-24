@@ -12,8 +12,8 @@ public interface ICredentialStore
     /// <summary>Sets a new password and clears the mandatory-change flag.</summary>
     Task ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken);
 
-    /// <summary>Sets a temporary password that must be replaced at the next sign-in (AUTH-14, AUTH-29). It is saved at
-    /// once, outside the unit of work.</summary>
+    /// <summary>Sets a temporary password that must be replaced at the next sign-in (AUTH-14, AUTH-29), and clears the
+    /// lockout and the count of failed attempts. It is saved at once, outside the unit of work.</summary>
     Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken);
 
     /// <summary>Adds the credential of a new user, with the temporary password and the mandatory change (AUTH-02,

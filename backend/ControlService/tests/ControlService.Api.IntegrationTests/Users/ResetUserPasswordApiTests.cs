@@ -8,6 +8,7 @@ namespace ControlService.Api.IntegrationTests.Users;
 
 public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
+    private const string WrongPassword = "senha-errada-123";
     private const string SessionExpired = "Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.";
 
     // #62-T01
@@ -47,11 +48,53 @@ public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFi
         managerRefresh.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    // #62-T03
+    [Fact]
+    public async Task An_active_lockout_is_cleared() // AUTH-29, AUTH-08
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        await FailToSignInAsync(client, user.Login, times: 4);
+        using var fifthFailure = await client.SignInAsync(user.Login, WrongPassword);
+        fifthFailure.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        (await fifthFailure.ReadJsonAsync()).GetProperty("code").GetString().ShouldBe("locked_out");
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ShouldSignInWithTheTemporaryPasswordAsync(client, user.Login);
+    }
+
+    // #62-T04
+    [Fact]
+    public async Task The_count_of_wrong_passwords_starts_again() // AUTH-29, AUTH-08
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        await FailToSignInAsync(client, user.Login, times: 4);
+        var (_, token) = await SignInAsManagerAsync(client);
+
+        using var response = await ResetPasswordAsync(client, token, user.Id);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await FailToSignInAsync(client, user.Login, times: 1);
+    }
+
     private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, string token, Guid id) =>
         ResetPasswordAsync(client, token, id, new { temporaryPassword = TemporaryPassword });
 
     private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, string token, Guid id, object body) =>
         client.PostWithTokenAsync($"{UserPath(id)}/reset-password", token, body);
+
+    private static async Task FailToSignInAsync(HttpClient client, string login, int times)
+    {
+        for (var attempt = 1; attempt <= times; attempt++)
+        {
+            using var response = await client.SignInAsync(login, WrongPassword);
+            await response.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "invalid_credentials", "Login ou senha incorretos.");
+        }
+    }
 
     private static async Task ShouldHaveEndedAsync(HttpClient client, string session)
     {
