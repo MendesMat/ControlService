@@ -33,6 +33,42 @@ public sealed class DeactivateUserApiTests(AuthApiFactory factory) : IClassFixtu
         stored.GetProperty("status").GetString().ShouldBe("inactive");
     }
 
+    // #61-T02
+    [Fact]
+    public async Task Every_session_of_the_deactivated_person_ends_and_only_theirs() // AUTH-21
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        using var client = factory.CreateHttpsClient();
+        var firstSession = await StartSessionAsync(client, user);
+        var secondSession = await StartSessionAsync(client, user);
+        var (manager, token) = await SignInAsManagerAsync(client);
+        var managerSession = await StartSessionAsync(client, manager);
+        var (_, etag) = await ReadUserAsync(client, token, user.Id);
+
+        using var response = await DeactivateAsync(client, token, user.Id, etag);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        foreach (var session in new[] { firstSession, secondSession })
+        {
+            using var refresh = await client.RefreshAsync(session);
+            await refresh.ShouldBeProblemAsync(
+                HttpStatusCode.Unauthorized,
+                "session_expired",
+                "Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.");
+        }
+
+        using var managerRefresh = await client.RefreshAsync(managerSession);
+        managerRefresh.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    /// <summary>Signs in and returns the value of the refresh cookie, which is what identifies the session.</summary>
+    private static async Task<string> StartSessionAsync(HttpClient client, TestUser user)
+    {
+        using var response = await client.SignInAsync(user.Login, user.Password);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return response.RefreshCookie().ShouldNotBeNull().Value.ToString();
+    }
+
     private static Task<HttpResponseMessage> DeactivateAsync(HttpClient client, string token, Guid id, string? ifMatch = null) =>
         client.SendWithTokenAsync(HttpMethod.Post, $"{UserPath(id)}/deactivate", token, ifMatch: ifMatch);
 

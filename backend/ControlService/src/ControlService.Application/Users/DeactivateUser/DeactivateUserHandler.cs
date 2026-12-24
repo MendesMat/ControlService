@@ -1,3 +1,4 @@
+using ControlService.Application.Auth;
 using ControlService.Application.Common;
 using ControlService.Domain.Common;
 
@@ -6,6 +7,7 @@ namespace ControlService.Application.Users.DeactivateUser;
 public sealed class DeactivateUserHandler(
     IUserRepository users,
     IUnitOfWork unitOfWork,
+    ISessionStore sessions,
     TimeProvider timeProvider) : ICommandHandler<DeactivateUserCommand, UserResponse>
 {
     public async Task<Result<UserResponse>> Handle(DeactivateUserCommand command, CancellationToken cancellationToken)
@@ -27,6 +29,10 @@ public sealed class DeactivateUserHandler(
         {
             return Result<UserResponse>.Failure(saved.Error);
         }
+
+        // Ending the sessions is immediate, outside the save above, so it comes after it: a refusal for an old version
+        // must not disconnect someone who is still active (AUTH-21).
+        await sessions.EndAllAsync(user.Id, cancellationToken);
 
         var displayNames = await users.GetDisplayNamesAsync(user.AuthorIds(), cancellationToken);
         return Result<UserResponse>.Success(user.ToResponse(displayNames));
