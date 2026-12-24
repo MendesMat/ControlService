@@ -31,6 +31,7 @@ In this document, a **screen** is each submenu item (Usuários, Contas a Pagar) 
 | PERM-03 | Operations require a minimum level on their screen. This table is the reference for every screen; a screen with exceptions documents them (decision 24, confirmed by the owner on 2026-09-24). |
 | PERM-04 | Exception: listing profiles is also allowed with Reader on the **Usuários** screen, even without access to Permissões, because the user form needs the profiles to choose from. |
 | PERM-26 | A request above the person's level on the screen (including a screen at `negado`) is refused with 403 `forbidden` and the message *"Você não tem permissão para fazer isso. Se precisar, fale com o responsável pelo sistema."* The same text serves a screen without access and an operation above the level. When several refusals apply, the account and the password change come first (AUTH-30). |
+| PERM-28 | An Editor on Usuários may give any profile to anyone except the Admin (USR-24), themselves included, and an Editor on Permissões may set any level on any profile except the Gerenciador (PERM-22). The system does not limit it: the company answers for who receives these levels. |
 
 | Operation | Minimum level |
 |---|---|

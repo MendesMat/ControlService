@@ -71,7 +71,7 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 | AUTH-17 | A session ends after **8 hours without any action**. In the back-end: a 15-minute access token kept only in the page's memory, and a refresh token in an `HttpOnly` cookie, valid for 8 hours from the last refresh and rotated on each use (decisions 19 and 20). The front-end refreshes only when it needs to make a request, never on a timer. |
 | AUTH-18 | The server checks on **every request** that the account is still active. A deactivated person is rejected on their next request, even with a valid access token. Refresh is anonymous (it carries only the cookie), so it makes the same check itself: a non-active account is refused with `account_inactive` and its session is removed. |
 | AUTH-27 | The server's `message` for 401 `session_expired`, `password_change_required` and `account_inactive` (during a session) is, respectively, the "Session ended" message, the AUTH-14 text and the "Deactivated account" message. A missing, invalid or expired access token is answered as `session_expired`. |
-| AUTH-30 | When more than one refusal applies to a request, the server answers the most definitive first: `account_inactive` (AUTH-18), then `password_change_required` (AUTH-14), then `forbidden` (PERM-26). A deactivated account therefore never hears about the password change, and someone who must still replace the password never hears about their level. A user that no longer exists is answered as `session_expired`. |
+| AUTH-30 | When more than one refusal applies to a request, the server answers the most definitive first: `account_inactive` (AUTH-18), then `password_change_required` (AUTH-14), then `forbidden` (PERM-26). A deactivated account therefore never hears about the password change, and someone who must still replace the password never hears about their level. A user that no longer exists is answered as `session_expired`. An unreadable body is refused before these checks (API-18). |
 
 When a session ends, the sign-in screen appears **over** the system without closing the tabs. If the same person signs in again, everything is where it was, including unsaved forms.
 
@@ -81,7 +81,7 @@ When a session ends, the sign-in screen appears **over** the system without clos
 |---|---|
 | AUTH-19 | Passwords and the lockout counter are **not part of the user record**. They are stored separately, only hashed, and never returned by any operation. |
 | AUTH-20 | Passwords travel only in the request body and the refresh token only in its cookie: never in the URL, and neither is ever written to logs. |
-| AUTH-21 | Deactivating a user ends every session of that person. |
+| AUTH-21 | Deactivating a user ends every session of that person. After that, a refresh finds no session and is answered as `session_expired`; a request with an access token still valid is answered as `account_inactive` (AUTH-18). |
 | AUTH-22 | Every duration and limit in this document is an initial value, adjustable in the server configuration. |
 | AUTH-23 | *Retired: activation links are postponed (decision 21). It refused activating a user who was not pending, as an invalid link.* |
 | AUTH-28 | Messages that state a duration or a limit show the configured value (AUTH-22): with the defaults, the texts below are exact; with 30 minutes of lockout, the message says "Aguarde 30 minutos". |

@@ -99,6 +99,6 @@ Because every factory targets the same database, test collections run **sequenti
 ## User tests
 
 - `Users/UserTestSupport` has the request body of a complete, valid user (`NewUserBody(marker)`, with fictitious data), which a test changes by key, and `FindUserAsync`, which reads the user straight from the database. The `marker` (`ProfileTestSupport.UniqueSuffix()`) goes into the login and the names, since the database is shared by the whole assembly.
-- The tests sign in with `ProfileTestSupport.SignInWithLevelAsync` on the Users screen, never as the Admin.
+- The tests sign in with `ProfileTestSupport.SignInWithLevelAsync` on the Users screen, never as the Admin, except the one that proves the Admin cannot deactivate itself.
 - A rule about "today" moves `AuthApiFactory.Clock` and puts it back in a `finally`; sign in **after** moving it, or the access token is already expired.
 - A test that proves nothing reaches the logs uses `CapturingLoggerProvider` and builds the API and its client with `Auth/LoggingTestSupport`, as `AuthLoggingTests` does, and first checks that the capture reaches `Debug`. When the request carries a user's record, take the values to look for from `UserTestSupport.PersonalValuesOf(body)`: it reads every field of the body, as sent and as stored, and leaves out only the values any log may contain by chance.
