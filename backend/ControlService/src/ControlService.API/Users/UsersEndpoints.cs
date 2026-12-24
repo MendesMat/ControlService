@@ -1,8 +1,11 @@
+using System.Security.Claims;
 using ControlService.API.Auth;
 using ControlService.API.Common;
+using ControlService.Application.Auth;
 using ControlService.Application.Common;
 using ControlService.Application.Users;
 using ControlService.Application.Users.CreateUser;
+using ControlService.Application.Users.DeactivateUser;
 using ControlService.Application.Users.GetUser;
 using ControlService.Application.Users.ListUsers;
 using ControlService.Application.Users.SuggestLogin;
@@ -38,6 +41,10 @@ public static class UsersEndpoints
         api.MapPut(UserRoute, UpdateUser)
             .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Editor)
             .WithSummary("Replaces a user's record and profiles; the version read goes in If-Match.");
+
+        api.MapPost($"{UserRoute}/deactivate", DeactivateUser)
+            .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Manager)
+            .WithSummary("Deactivates a user and ends their sessions; the version read goes in If-Match.");
 
         return api;
     }
@@ -101,6 +108,30 @@ public static class UsersEndpoints
     {
         var result = await handler.Handle(
             new UpdateUserCommand(id, httpContext.Request.ReadIfMatch(), request.ToInput()), cancellationToken);
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        httpContext.Response.WriteETag(result.Value.Version);
+        return TypedResults.Ok(result.Value);
+    }
+
+    private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> DeactivateUser(
+        Guid id,
+        ClaimsPrincipal principal,
+        ICommandHandler<DeactivateUserCommand, UserResponse> handler,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var userId = principal.UserId();
+        if (userId is null)
+        {
+            return AuthErrors.SessionExpired.ToProblem();
+        }
+
+        var result = await handler.Handle(
+            new DeactivateUserCommand(id, httpContext.Request.ReadIfMatch(), userId.Value), cancellationToken);
         if (result.IsFailure)
         {
             return result.Error.ToProblem();

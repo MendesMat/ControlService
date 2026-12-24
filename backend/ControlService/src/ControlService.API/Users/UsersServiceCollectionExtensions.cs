@@ -2,6 +2,7 @@ using ControlService.API.Common;
 using ControlService.Application.Common;
 using ControlService.Application.Users;
 using ControlService.Application.Users.CreateUser;
+using ControlService.Application.Users.DeactivateUser;
 using ControlService.Application.Users.GetUser;
 using ControlService.Application.Users.ListUsers;
 using ControlService.Application.Users.SuggestLogin;
@@ -19,6 +20,7 @@ public static class UsersServiceCollectionExtensions
 
         services.AddValidatedCommandHandler<CreateUserCommand, UserResponse, CreateUserHandler, CreateUserValidator>();
         services.AddValidatedCommandHandler<UpdateUserCommand, UserResponse, UpdateUserHandler, UpdateUserValidator>();
+        services.AddScoped<ICommandHandler<DeactivateUserCommand, UserResponse>, DeactivateUserHandler>();
 
         return services;
     }

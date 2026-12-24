@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Domain.Common;
 using ControlService.Domain.Users;
 using ControlService.Infrastructure.Persistence;
@@ -17,6 +20,20 @@ internal static class UserTestSupport
     public const string SearchPath = "/api/v1/users/search";
 
     public const string TemporaryPassword = "temporaria-1";
+
+    public static string UserPath(Guid id) => $"{UsersPath}/{id}";
+
+    /// <summary>The message of `concurrency_conflict` (CNV-13).</summary>
+    public static string ChangedBy(string displayName) =>
+        $"Este cadastro foi alterado por {displayName} enquanto você editava. Recarregue para ver a versão atual.";
+
+    /// <summary>Reads the user through the API and returns the record and the `ETag`, as the screen would have them.</summary>
+    public static async Task<(JsonElement User, string ETag)> ReadUserAsync(HttpClient client, string token, Guid id)
+    {
+        using var response = await client.GetWithTokenAsync(UserPath(id), token);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return (await response.ReadJsonAsync(), response.Headers.ETag.ShouldNotBeNull().Tag);
+    }
 
     /// <summary>Values of `NewUserBody` that a log line may contain by chance: "10" is part of many timestamps.</summary>
     private static readonly string[] CommonValues = ["10"];
