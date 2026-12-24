@@ -3,6 +3,7 @@ using System.Text.Json;
 using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Access;
+using ControlService.Domain.Common;
 using static ControlService.Api.IntegrationTests.Users.UserTestSupport;
 
 namespace ControlService.Api.IntegrationTests.Users;
@@ -157,6 +158,29 @@ public sealed class ResetUserPasswordApiTests(AuthApiFactory factory) : IClassFi
             HttpStatusCode.BadRequest, "validation_failed", ProfileTestSupport.FieldsToFix);
         problem.FieldErrors("temporaryPassword").ShouldBe(["A senha precisa ter pelo menos 8 caracteres."]);
         await ShouldStillSignInAsync(client, user);
+    }
+
+    // #62-T09
+    [Fact]
+    public async Task The_password_of_the_admin_is_never_reset_even_when_asking_for_it() // AUTH-15, USR-28
+    {
+        await AuthTestSupport.ResetAdminAsync(factory.Services);
+        try
+        {
+            using var client = factory.CreateHttpsClient();
+            var admin = new TestUser(SystemIds.AdminUser, "admin", AuthTestSupport.AdminPassword, "Admin");
+            var token = await client.SignInForTokenAsync(admin);
+
+            using var response = await ResetPasswordAsync(client, token, admin.Id);
+
+            await response.ShouldBeProblemAsync(
+                HttpStatusCode.Conflict, "system_record", "O usuário Admin é do sistema e não pode ser alterado nem desativado.");
+            await ShouldStillSignInAsync(client, admin);
+        }
+        finally
+        {
+            await AuthTestSupport.ResetAdminAsync(factory.Services);
+        }
     }
 
     private static Task<HttpResponseMessage> ResetPasswordAsync(HttpClient client, string token, Guid id) =>
