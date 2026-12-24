@@ -2,7 +2,7 @@
 
 Every change reaches `main` through a pull request. `main` is protected by the ruleset **Protect main**: pull request required, CI checks *Build and test* and *Build API image* must pass on an up-to-date branch, review threads resolved, linear history, squash merge only, no force push, no deletion, no bypass.
 
-**Agents open pull requests; the owner decides each merge.** Stop after the pull request is open and CI is green. Merge only when the owner explicitly asks for a specific pull request ("pode juntar o PR #12", or by typing `/concluir-issue <n>`).
+**Agents open pull requests; the owner decides each merge.** Stop after the pull request is open and CI is green. Merge only when the owner explicitly asks for a specific pull request ("pode juntar o PR #12", or by typing `/concluir-issue`, with the number or, when only one issue of the queue is approved, without it).
 
 ## 1. Prepare
 

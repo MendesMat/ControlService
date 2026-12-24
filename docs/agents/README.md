@@ -14,7 +14,7 @@ Work on issues goes through five commands, each one a skill in `.claude/skills/`
 | `/triar-issues [n...]` | [triar-issues](../../.claude/skills/triar-issues/SKILL.md) | The destination of each `triage` issue, decided by the owner from the agent's recommendation and applied; the queue check ends with `queue ok` |
 | `/concluir-issue <n>` | [concluir-issue](../../.claude/skills/concluir-issue/SKILL.md) | The approved pull request merged, its branch deleted, the issue out of the queue, and the next step said |
 
-Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md). A problem any command sees outside the scope of its issue becomes a `triage` issue ([recording an out-of-scope finding](workflows/issue-queue.md#recording-an-out-of-scope-finding)), and `/triar-issues` decides where it goes.
+Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md), and `/concluir-issue` takes the approved one, if it is the only one. A problem any command sees outside the scope of its issue becomes a `triage` issue ([recording an out-of-scope finding](workflows/issue-queue.md#recording-an-out-of-scope-finding)), and `/triar-issues` decides where it goes.
 
 Each command checks the issue's `status:*` label before starting and changes it at the end, except `/concluir-issue`, which closes the issue with the label `status:approved` it already has. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
 

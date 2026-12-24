@@ -1,7 +1,7 @@
 ---
 name: concluir-issue
 description: Close out an approved Control Service issue - check its pull request, squash merge it, delete its branch, remove its line from the queue, revisit the order of the queue and say what comes next. Runs only when the owner types /concluir-issue; if the owner asks for it in other words, reply with the command to type instead of starting it.
-argument-hint: "<issue number>"
+argument-hint: "[issue number]"
 disable-model-invocation: true
 ---
 
@@ -9,11 +9,14 @@ disable-model-invocation: true
 
 Fifth of the five commands (`AGENTS.md`, "Workflow: five commands"). It takes a reviewed issue into `main` and leaves the repository ready for the next one.
 
-**Typing `/concluir-issue <n>` is the owner's explicit request to merge the pull request of issue `<n>`,** and only that one. Do not ask for another confirmation. It changes no code.
+**Typing `/concluir-issue` is the owner's explicit request to merge the pull request of one issue,** the one named or, without a number, the only approved one in the queue. Do not ask for another confirmation. It changes no code.
 
 Issue: `$ARGUMENTS`
 
-- No number: say the command to type, with the number, and stop. The merge never depends on the agent choosing the issue.
+- No argument: read the queue in the description of the open milestone (`docs/agents/workflows/issue-queue.md`) and take the issue in `status:approved`, open or already closed (a closed one still in the queue is a run that stopped halfway, or a merge made by hand). Do not run the queue check first: it reports that closed issue as a `problem`.
+  - **Exactly one:** say its number and title, and go on without asking.
+  - **More than one:** list them with the command to type for each, and stop. A merge is hard to undo, so the agent never chooses between two.
+  - **None:** say so, with the first issue of the queue and the command its label asks for ("Say what comes next"), and stop.
 
 Talk to the owner in Brazilian Portuguese. What you show the owner and the comments on the issue and the pull request are in Brazilian Portuguese.
 

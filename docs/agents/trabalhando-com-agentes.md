@@ -53,7 +53,7 @@ O caminho normal é `survey` → `ready` → `in-progress` → `in-review` → `
 
 A ordem do trabalho fica na descrição do milestone aberto: depois da linha `Queue:`, uma issue por linha, na ordem de execução. O formato e todas as regras estão em [issue-queue.md](workflows/issue-queue.md).
 
-- **Sem número.** `/levantar-issue` e `/executar-issue` podem ser chamados sem número: cada um pega a primeira issue da fila que está no estado de entrada dele.
+- **Sem número.** `/levantar-issue` e `/executar-issue` podem ser chamados sem número: cada um pega a primeira issue da fila que está no estado de entrada dele. O `/concluir-issue` também: ele pega a issue da fila em `status:approved`, mas só se houver uma única. Com mais de uma, ele lista e para, porque um merge é difícil de desfazer. O `/revisar-issue` sempre precisa do número.
 - **Fora da fila.** Uma issue sem milestone precisa da label `triage` (esperando você priorizar) ou `postponed` (adiada de propósito). Uma issue que você abrir direto no GitHub deve nascer com `triage`: o modelo "Finding", em "New issue", já põe essa label.
 - **Problemas fora do escopo.** Quando um comando vê um problema que não pertence à issue dele, não o corrige: registra uma issue `triage` no modelo "Finding", depois de procurar uma parecida, sem pedir sua confirmação. Se já existe uma aberta, ele comenta nela; se você já descartou uma parecida ("not planned"), ele só cita o número. O procedimento está em [issue-queue.md](workflows/issue-queue.md#recording-an-out-of-scope-finding).
 - **Triagem.** Rode `/triar-issues` quando a conferência avisar `warning: N issue(s) waiting for triage`. Ele mostra uma tabela com a recomendação para cada issue e espera a sua decisão: priorizar (entra na fila em `status:survey`), deixar em `triage`, adiar, ou fechar como resolvida, duplicata ou descartada. Para pular a triagem, rode `/levantar-issue <n>` direto na issue `triage`.
@@ -108,7 +108,7 @@ O agente também não deve acrescentar complexidade "porque é boa prática". Se
 
 ## Fazendo o merge
 
-O agente abre o pull request e para. **Quem decide o merge é você:** quando a revisão deixa a issue em `status:approved`, digite `/concluir-issue <n>` numa conversa nova. Digitar o comando é o seu pedido explícito para juntar aquele pull request.
+O agente abre o pull request e para. **Quem decide o merge é você:** quando a revisão deixa a issue em `status:approved`, digite `/concluir-issue <n>` numa conversa nova (ou só `/concluir-issue`, se ela for a única aprovada na fila). Digitar o comando é o seu pedido explícito para juntar aquele pull request.
 
 Antes do merge, o comando confere que nada além da `main` entrou depois da revisão, que o título e os commits estão certos, que não há conversa de revisão pendente e que o CI está verde. Com conflito ou CI vermelho, ele não faz o merge: explica a causa e, se você aprovar, devolve a issue ao `/executar-issue`. Se a verificação automática do Claude Code recusar o merge, faça-o pelo link que ele der e rode o mesmo comando de novo.
 
