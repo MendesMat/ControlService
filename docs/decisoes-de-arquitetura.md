@@ -394,7 +394,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 | Bloqueio por tentativas e limite de requisições no login | Construído e testado |
 | Cálculo do nível por tela e chaves de tela | Construído e testado |
 | Troca obrigatória da senha | Construída e testada: todo usuário cadastrado passa por ela; o Admin, conta de demonstração, não passa (decisão 21) |
-| Usuários: cadastrar, abrir e sugerir o login | Construídos e testados. Faltam a lista, a alteração, desativar e reativar, e redefinir a senha (issues #59 a #62) |
+| Usuários: cadastrar, abrir, sugerir o login, listar, alterar, desativar e reativar | Construídos e testados. Falta só redefinir a senha (issue #62) |
 | Autorização por tela e conferência da conta a cada requisição | Construída e testada (decisão 24) |
 | Rota com o catálogo de telas (`GET /screens`) | Construída e testada (decisão 25) |
 | Perfis de permissão: listar, abrir, criar, alterar e excluir | Construídos e testados |
@@ -459,7 +459,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
            cancellationToken);
    ```
 
-2. **Que problema resolve.** Com o JWT curto, a pessoa teria de entrar de novo a cada 15 minutos. E é o refresh token que permite encerrar uma sessão: sair ou trocar a senha apaga a linha, e a renovação seguinte falha.
+2. **Que problema resolve.** Com o JWT curto, a pessoa teria de entrar de novo a cada 15 minutos. E é o refresh token que permite encerrar uma sessão: sair apaga a linha, e trocar a senha ou desativar a pessoa apaga todas as linhas dela; a renovação seguinte falha.
 3. **O que acontece sem isso.** Ou um JWT longo, que não se cancela, ou login repetido.
 4. **Quanto custa.** É a parte mais difícil de explicar do login: dois tokens, um cookie e a troca a cada uso. O front-end precisa renovar quando o token de acesso vence.
 5. **Alternativas mais simples.** Um JWT de 8 horas, sem refresh token. Ou o cookie de sessão da decisão 19.

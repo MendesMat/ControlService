@@ -5,6 +5,7 @@ using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Access;
 using ControlService.Domain.Common;
 using Microsoft.Extensions.Logging;
+using static ControlService.Api.IntegrationTests.Users.UserTestSupport;
 
 namespace ControlService.Api.IntegrationTests.Users;
 
@@ -302,9 +303,6 @@ public sealed class UpdateUserApiTests(AuthApiFactory factory) : IClassFixture<A
         after.GetRawText().ShouldBe(before.GetRawText());
     }
 
-    private static string ChangedBy(string displayName) =>
-        $"Este cadastro foi alterado por {displayName} enquanto você editava. Recarregue para ver a versão atual.";
-
     // #60-T15
     [Fact]
     public async Task The_admin_is_refused_before_the_uniqueness_check() // USR-23, USR-28
@@ -372,8 +370,6 @@ public sealed class UpdateUserApiTests(AuthApiFactory factory) : IClassFixture<A
         }
     }
 
-    private static string UserPath(Guid id) => $"{UserTestSupport.UsersPath}/{id}";
-
     /// <summary>A complete, valid body in which every field differs from `UserTestSupport.NewUserBody`.</summary>
     private static Dictionary<string, object?> ChangedBody(string marker) => new()
     {
@@ -421,12 +417,5 @@ public sealed class UpdateUserApiTests(AuthApiFactory factory) : IClassFixture<A
         using var response = await client.SendWithTokenAsync(HttpMethod.Post, UserTestSupport.UsersPath, token, body);
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         return ((await response.ReadJsonAsync()).GetProperty("id").GetGuid(), response.Headers.ETag.ShouldNotBeNull().Tag);
-    }
-
-    private static async Task<(JsonElement User, string ETag)> ReadUserAsync(HttpClient client, string token, Guid id)
-    {
-        using var response = await client.GetWithTokenAsync(UserPath(id), token);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        return (await response.ReadJsonAsync(), response.Headers.ETag.ShouldNotBeNull().Tag);
     }
 }
