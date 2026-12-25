@@ -15,11 +15,20 @@ internal sealed class InMemorySessionStore : ISessionStore
     /// is tested against PostgreSQL.</summary>
     public void Expire(string refreshToken) => _sessions.RemoveAll(session => session.RefreshToken == refreshToken);
 
-    public Task<SessionTokens> StartAsync(Guid userId, CancellationToken cancellationToken)
+    /// <summary>What another request does right before the next session is stored. It runs once.</summary>
+    public Func<Task>? BeforeNextStart { get; set; }
+
+    public async Task<SessionTokens> StartAsync(Guid userId, CancellationToken cancellationToken)
     {
+        if (BeforeNextStart is { } concurrentRequest)
+        {
+            BeforeNextStart = null;
+            await concurrentRequest();
+        }
+
         var session = new StoredSession(Guid.CreateVersion7(), userId, NewToken());
         _sessions.Add(session);
-        return Task.FromResult(new SessionTokens(session.Id, session.RefreshToken, DateTimeOffset.MaxValue));
+        return new SessionTokens(session.Id, session.RefreshToken, DateTimeOffset.MaxValue);
     }
 
     public Task EndAsync(Guid sessionId, CancellationToken cancellationToken)

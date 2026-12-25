@@ -6,11 +6,15 @@ public interface ICredentialStore
 {
     Task<CredentialCheck> CheckPasswordAsync(Guid userId, string password, CancellationToken cancellationToken);
 
+    /// <summary>False once the password that had this security stamp was replaced or reset, by this request or by
+    /// another one: it always reads the database (AUTH-35).</summary>
+    Task<bool> IsCurrentSecurityStampAsync(Guid userId, string securityStamp, CancellationToken cancellationToken);
+
     /// <summary>Compares without counting a failure toward the lockout: it is not a sign-in attempt.</summary>
     Task<bool> IsCurrentPasswordAsync(Guid userId, string password, CancellationToken cancellationToken);
 
-    /// <summary>Sets a new password and clears the mandatory-change flag.</summary>
-    Task ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken);
+    /// <summary>Sets a new password, clears the mandatory-change flag and returns the security stamp it wrote.</summary>
+    Task<string> ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken);
 
     /// <summary>Sets a temporary password that must be replaced at the next sign-in (AUTH-14, AUTH-29), and clears the
     /// lockout and the count of failed attempts. It is saved at once, outside the unit of work.</summary>

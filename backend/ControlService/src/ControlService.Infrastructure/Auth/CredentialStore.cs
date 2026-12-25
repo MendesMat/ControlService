@@ -30,13 +30,18 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
 
         if (await users.CheckPasswordAsync(credential, password))
         {
-            await users.ResetAccessFailedCountAsync(credential);
-            return CredentialCheck.Succeeded;
+            await ClearFailedAttemptsAsync(userId, cancellationToken);
+            return CredentialCheck.Succeeded(credential.SecurityStamp!);
         }
 
         await users.AccessFailedAsync(credential);
         return await users.IsLockedOutAsync(credential) ? await LockedOutAsync(credential) : CredentialCheck.Failed;
     }
+
+    public Task<bool> IsCurrentSecurityStampAsync(Guid userId, string securityStamp, CancellationToken cancellationToken) =>
+        // A query, not FindByIdAsync: that one returns the copy this request already read.
+        dbContext.Set<UserCredential>().AnyAsync(
+            credential => credential.Id == userId && credential.SecurityStamp == securityStamp, cancellationToken);
 
     public async Task<bool> IsCurrentPasswordAsync(Guid userId, string password, CancellationToken cancellationToken)
     {
@@ -47,7 +52,7 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
     public async Task<bool> MustChangePasswordAsync(Guid userId, CancellationToken cancellationToken) =>
         (await FindAsync(userId))?.MustChangePassword ?? false;
 
-    public async Task ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken)
+    public async Task<string> ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken)
     {
         var credential = await FindAsync(userId) ?? throw new InvalidOperationException("The user has no credential.");
         credential.PasswordHash = users.PasswordHasher.HashPassword(credential, newPassword);
@@ -60,6 +65,8 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
         {
             throw new InvalidOperationException("The credential could not be updated.");
         }
+
+        return credential.SecurityStamp;
     }
 
     public async Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
@@ -86,6 +93,15 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
     }
 
     private async Task<UserCredential?> FindAsync(Guid userId) => await users.FindByIdAsync(userId.ToString());
+
+    // One UPDATE instead of UserManager: when the password is reset during the check, its save is refused and stays
+    // pending, and saving the new session would then fail (AUTH-35).
+    private Task<int> ClearFailedAttemptsAsync(Guid userId, CancellationToken cancellationToken) =>
+        dbContext.Set<UserCredential>()
+            .Where(credential => credential.Id == userId && credential.AccessFailedCount > 0)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(credential => credential.AccessFailedCount, 0),
+                cancellationToken);
 
     private async Task<CredentialCheck> LockedOutAsync(UserCredential credential) =>
         CredentialCheck.LockedOut((await users.GetLockoutEndDateAsync(credential))!.Value);

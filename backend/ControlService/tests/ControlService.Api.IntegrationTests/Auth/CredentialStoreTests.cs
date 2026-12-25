@@ -1,4 +1,9 @@
 using ControlService.Application.Auth;
+using ControlService.Application.Auth.SignIn;
+using ControlService.Application.Common;
+using ControlService.Infrastructure.Auth;
+using ControlService.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ControlService.Api.IntegrationTests.Auth;
@@ -46,15 +51,91 @@ public sealed class CredentialStoreTests(AuthApiFactory factory) : IClassFixture
     public async Task A_successful_check_resets_the_failure_count() // AUTH-08
     {
         var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        // One scope per step, as each request of the API has its own context.
+        await InAnotherRequestAsync(store => FailAsync(store, user.Id, 4));
+        await InAnotherRequestAsync(async store =>
+            (await store.CheckPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken))
+                .Outcome.ShouldBe(CredentialCheckOutcome.Succeeded));
+
+        await InAnotherRequestAsync(async store =>
+            (await FailAsync(store, user.Id, 4)).ShouldAllBe(outcome => outcome == CredentialCheckOutcome.Failed));
+    }
+
+    // #120-T04
+    [Fact]
+    public async Task Reset_made_by_another_request_after_the_check_leaves_the_stamp_outdated() // AUTH-35
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
         await using var scope = factory.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
-        await FailAsync(store, user.Id, 4);
-        (await store.CheckPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken))
-            .Outcome.ShouldBe(CredentialCheckOutcome.Succeeded);
+        var check = await store.CheckPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken);
 
-        var outcomes = await FailAsync(store, user.Id, 4);
+        await InAnotherRequestAsync(other =>
+            other.ResetPasswordAsync(user.Id, "senha-temporaria-2", TestContext.Current.CancellationToken));
 
-        outcomes.ShouldAllBe(outcome => outcome == CredentialCheckOutcome.Failed);
+        (await store.IsCurrentSecurityStampAsync(user.Id, check.SecurityStamp!, TestContext.Current.CancellationToken))
+            .ShouldBeFalse();
+    }
+
+    // #120-T05
+    [Fact]
+    public async Task Password_change_made_by_another_request_after_the_check_leaves_the_stamp_outdated() // AUTH-35
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
+        var check = await store.CheckPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken);
+
+        await InAnotherRequestAsync(other =>
+            other.ReplacePasswordAsync(user.Id, "senha-nova-123", TestContext.Current.CancellationToken));
+
+        (await store.IsCurrentSecurityStampAsync(user.Id, check.SecurityStamp!, TestContext.Current.CancellationToken))
+            .ShouldBeFalse();
+    }
+
+    // #120-T06
+    [Fact]
+    public async Task Wrong_password_in_another_request_keeps_the_stamp_current() // AUTH-08, AUTH-35
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
+        var check = await store.CheckPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken);
+
+        await InAnotherRequestAsync(other =>
+            other.CheckPasswordAsync(user.Id, WrongPassword, TestContext.Current.CancellationToken));
+
+        (await store.IsCurrentSecurityStampAsync(user.Id, check.SecurityStamp!, TestContext.Current.CancellationToken))
+            .ShouldBeTrue();
+    }
+
+    // #120-T07
+    [Fact]
+    public async Task Sign_in_crossed_by_a_reset_is_refused_after_a_wrong_password() // AUTH-35
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
+        var signIn = scope.ServiceProvider.GetRequiredService<ICommandHandler<SignInCommand, SessionGrant>>();
+        // Leaves the credential tracked by this context, as the password check of a sign-in does before the reset lands.
+        await FailAsync(store, user.Id, 1);
+        await InAnotherRequestAsync(other =>
+            other.ResetPasswordAsync(user.Id, "senha-temporaria-2", TestContext.Current.CancellationToken));
+
+        var result = await signIn.Handle(new SignInCommand(user.Login, user.Password), TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("invalid_credentials");
+        result.Error.Message.ShouldBe("Login ou senha incorretos.");
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await db.Set<UserSession>().AnyAsync(session => session.UserId == user.Id, TestContext.Current.CancellationToken))
+            .ShouldBeFalse();
+    }
+
+    private async Task InAnotherRequestAsync(Func<ICredentialStore, Task> action)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<ICredentialStore>());
     }
 
     private static async Task<List<CredentialCheckOutcome>> FailAsync(ICredentialStore store, Guid userId, int attempts)

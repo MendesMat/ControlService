@@ -9,8 +9,13 @@ internal sealed class FakeCredentialStore : ICredentialStore
     private readonly Dictionary<Guid, string> _passwords = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lockouts = [];
     private readonly HashSet<Guid> _mustChange = [];
+    private readonly Dictionary<Guid, string> _securityStamps = [];
 
-    public void SetPassword(Guid userId, string password) => _passwords[userId] = password;
+    public void SetPassword(Guid userId, string password)
+    {
+        _passwords[userId] = password;
+        _securityStamps[userId] = Guid.NewGuid().ToString();
+    }
 
     public void RequirePasswordChange(Guid userId) => _mustChange.Add(userId);
 
@@ -18,7 +23,7 @@ internal sealed class FakeCredentialStore : ICredentialStore
 
     public void AddWithTemporaryPassword(Guid userId, string temporaryPassword)
     {
-        _passwords[userId] = temporaryPassword;
+        SetPassword(userId, temporaryPassword);
         _mustChange.Add(userId);
     }
 
@@ -30,15 +35,15 @@ internal sealed class FakeCredentialStore : ICredentialStore
         }
 
         return Task.FromResult(_passwords.TryGetValue(userId, out var stored) && stored == password
-            ? CredentialCheck.Succeeded
+            ? CredentialCheck.Succeeded(_securityStamps[userId])
             : CredentialCheck.Failed);
     }
 
-    public Task ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken)
+    public Task<string> ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken)
     {
-        _passwords[userId] = newPassword;
+        SetPassword(userId, newPassword);
         _mustChange.Remove(userId);
-        return Task.CompletedTask;
+        return Task.FromResult(_securityStamps[userId]);
     }
 
     public Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
@@ -47,6 +52,9 @@ internal sealed class FakeCredentialStore : ICredentialStore
         _lockouts.Remove(userId);
         return Task.CompletedTask;
     }
+
+    public Task<bool> IsCurrentSecurityStampAsync(Guid userId, string securityStamp, CancellationToken cancellationToken) =>
+        Task.FromResult(_securityStamps.TryGetValue(userId, out var stored) && stored == securityStamp);
 
     public Task<bool> IsCurrentPasswordAsync(Guid userId, string password, CancellationToken cancellationToken) =>
         Task.FromResult(_passwords.TryGetValue(userId, out var stored) && stored == password);

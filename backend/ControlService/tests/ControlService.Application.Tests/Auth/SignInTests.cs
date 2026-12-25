@@ -136,4 +136,45 @@ public class SignInTests
         result.Value.MustChangePassword.ShouldBeTrue();
         result.Value.AccessToken.ShouldBe(FakeAccessTokenIssuer.TokenFor(user.Id, session.Id, mustChangePassword: true));
     }
+
+    // #120-T01
+    [Fact]
+    public async Task Sign_in_is_refused_when_the_password_is_reset_before_the_session_is_created() // AUTH-29, AUTH-35
+    {
+        var bed = new AuthTestBed();
+        var user = bed.AddActiveUser("ana.souza", "senha-da-ana");
+        bed.ResetPasswordBeforeNextSession(user, "senha-temporaria");
+
+        var result = await bed.CreateSignInHandler()
+            .Handle(new SignInCommand("ana.souza", "senha-da-ana"), TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("invalid_credentials");
+        result.Error.Message.ShouldBe("Login ou senha incorretos.");
+        bed.Sessions.SessionsOf(user.Id).ShouldBeEmpty();
+    }
+
+    // #120-T02
+    [Fact]
+    public async Task Refusing_the_old_password_keeps_the_session_opened_with_the_temporary_one() // AUTH-35
+    {
+        var bed = new AuthTestBed();
+        var user = bed.AddActiveUser("ana.souza", "senha-da-ana");
+        var signIn = bed.CreateSignInHandler();
+        string? refreshTokenOfTemporaryPassword = null;
+        bed.Sessions.BeforeNextStart = async () =>
+        {
+            await bed.ResetPasswordAsync(user, "senha-temporaria");
+            var temporary = await signIn.Handle(
+                new SignInCommand("ana.souza", "senha-temporaria"), TestContext.Current.CancellationToken);
+            refreshTokenOfTemporaryPassword = temporary.Value.RefreshToken;
+        };
+
+        var result = await signIn.Handle(new SignInCommand("ana.souza", "senha-da-ana"), TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("invalid_credentials");
+        var remaining = bed.Sessions.SessionsOf(user.Id).ShouldHaveSingleItem();
+        remaining.RefreshToken.ShouldBe(refreshTokenOfTemporaryPassword);
+    }
 }

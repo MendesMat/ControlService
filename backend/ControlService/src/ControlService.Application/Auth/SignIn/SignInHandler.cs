@@ -42,6 +42,15 @@ public sealed class SignInHandler(
         }
 
         var session = await sessions.StartAsync(user.Id, cancellationToken);
+
+        // A reset that ran after the password was checked did not see this session, so it is ended here. Only a check
+        // made after the session is stored closes that window (AUTH-35).
+        if (!await credentials.IsCurrentSecurityStampAsync(user.Id, check.SecurityStamp!, cancellationToken))
+        {
+            await sessions.EndAsync(session.SessionId, cancellationToken);
+            return Result<SessionGrant>.Failure(AuthErrors.InvalidCredentials);
+        }
+
         var mustChangePassword = await credentials.MustChangePasswordAsync(user.Id, cancellationToken);
         var accessToken = accessTokens.Issue(user.Id, session.SessionId, mustChangePassword);
 
