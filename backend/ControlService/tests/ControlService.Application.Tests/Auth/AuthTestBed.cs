@@ -8,6 +8,7 @@ using ControlService.Application.Auth.SignIn;
 using ControlService.Application.Auth.SignOut;
 using ControlService.Application.Common;
 using ControlService.Application.Tests.Fakes;
+using ControlService.Application.Users.ResetUserPassword;
 using ControlService.Domain.Access;
 using ControlService.Domain.PermissionProfiles;
 using ControlService.Domain.Users;
@@ -37,6 +38,17 @@ internal sealed class AuthTestBed(AuthSettings? settings = null)
     public RefreshSessionHandler CreateRefreshSessionHandler() => new(Users, Credentials, Sessions, Tokens);
 
     public SignOutHandler CreateSignOutHandler() => new(Sessions);
+
+    /// <summary>Has the password of the user reset, by the real handler, right before the next session is stored.</summary>
+    public void ResetPasswordBeforeNextSession(User user, string temporaryPassword) =>
+        Sessions.BeforeNextStart = () => ResetPasswordAsync(user, temporaryPassword);
+
+    public async Task ResetPasswordAsync(User user, string temporaryPassword)
+    {
+        var reset = await new ResetUserPasswordHandler(Users, Credentials, Sessions)
+            .Handle(new ResetUserPasswordCommand(user.Id, temporaryPassword), TestContext.Current.CancellationToken);
+        reset.IsSuccess.ShouldBeTrue();
+    }
 
     public ValidatingCommandHandler<ChangePasswordCommand, SessionGrant> CreateChangePasswordHandler() =>
         new(new ChangePasswordHandler(Users, Credentials, Sessions, Tokens), new ChangePasswordValidator(Settings));

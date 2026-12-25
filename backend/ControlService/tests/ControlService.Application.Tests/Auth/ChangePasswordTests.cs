@@ -126,6 +126,28 @@ public class ChangePasswordTests
         result.Error.ShouldBe(AuthErrors.SessionExpired);
     }
 
+    // #120-T03
+    [Fact]
+    public async Task Change_password_is_refused_when_the_password_is_reset_before_the_new_session_is_created() // AUTH-29, AUTH-35
+    {
+        var bed = new AuthTestBed();
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
+        var session = await bed.Sessions.StartAsync(user.Id, TestContext.Current.CancellationToken);
+        bed.ResetPasswordBeforeNextSession(user, "outra-temporaria");
+
+        var result = await bed.CreateChangePasswordHandler().Handle(
+            new ChangePasswordCommand(user.Id, session.SessionId, "nova-senha-1", "nova-senha-1"),
+            TestContext.Current.CancellationToken);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("session_expired");
+        result.Error.Message.ShouldBe("Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.");
+        bed.Sessions.SessionsOf(user.Id).ShouldBeEmpty();
+        (await bed.Credentials.IsCurrentPasswordAsync(user.Id, "outra-temporaria", TestContext.Current.CancellationToken))
+            .ShouldBeTrue();
+        (await bed.Credentials.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeTrue();
+    }
+
     /// <summary>Asks for the change from a session of the user, as the endpoint does (AUTH-34).</summary>
     private static async Task<Result<SessionGrant>> ChangePasswordAsync(
         AuthTestBed bed, Guid userId, string password, string passwordConfirmation)

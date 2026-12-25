@@ -8,10 +8,13 @@ public enum CredentialCheckOutcome
 }
 
 /// <summary>The result of checking a password against the person's credential, lockout included
-/// (AUTH-08). A login with no credential fails like a wrong password.</summary>
-public sealed record CredentialCheck(CredentialCheckOutcome Outcome, DateTimeOffset? LockoutEnd = null)
+/// (AUTH-08). A login with no credential fails like a wrong password. A success carries the security stamp of the password
+/// that was verified, which changes only when the password does.</summary>
+public sealed record CredentialCheck(
+    CredentialCheckOutcome Outcome, DateTimeOffset? LockoutEnd = null, string? SecurityStamp = null)
 {
-    public static CredentialCheck Succeeded { get; } = new(CredentialCheckOutcome.Succeeded);
+    public static CredentialCheck Succeeded(string securityStamp) =>
+        new(CredentialCheckOutcome.Succeeded, SecurityStamp: securityStamp);
 
     public static CredentialCheck Failed { get; } = new(CredentialCheckOutcome.Failed);
 
