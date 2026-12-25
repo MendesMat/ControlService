@@ -18,6 +18,13 @@ public sealed class ChangePasswordHandler(
             return Result<SessionGrant>.Failure(AuthErrors.SessionExpired);
         }
 
+        // Resetting a password ends the sessions, but an access token outlives its session: without this check, the old
+        // token would choose the new password without knowing the temporary one (AUTH-34).
+        if (!await sessions.ExistsAsync(command.SessionId, cancellationToken))
+        {
+            return Result<SessionGrant>.Failure(AuthErrors.SessionExpired);
+        }
+
         if (!await credentials.MustChangePasswordAsync(command.UserId, cancellationToken))
         {
             return Result<SessionGrant>.Failure(AuthErrors.PasswordAlreadyCreated);

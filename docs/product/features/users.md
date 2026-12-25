@@ -6,7 +6,7 @@ Registering people, keeping their data, deactivating and reactivating them. Sign
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 3 (value objects), 12 (ids), 15 (deactivation), 16 (Admin), 17 (paging), 21 (temporary password).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md), [glossary](../glossary.md).
 
-**Not built yet.** The record, the registration (`createUser`), the single-record read (`getUser`) and `suggestLogin` are built (issue #11), and so are the list (`listUsers`, issue #59), changing the record (`updateUser`, issue #60), and deactivating and reactivating (`deactivateUser` and `reactivateUser`, issue #61). Still to come: resetting the password (#62). The `signature` field is not part of the record yet (USR-36): the API neither accepts nor returns it until a screen needs it on a document.
+**Not built yet.** The record, the registration (`createUser`), the single-record read (`getUser`) and `suggestLogin` are built (issue #11), and so are the list (`listUsers`, issue #59), changing the record (`updateUser`, issue #60), deactivating and reactivating (`deactivateUser` and `reactivateUser`, issue #61), and resetting the password (`resetUserPassword`, issue #62). The `signature` field is not part of the record yet (USR-36): the API neither accepts nor returns it until a screen needs it on a document.
 
 ## Data model
 
@@ -110,7 +110,7 @@ Messages are verbatim, in Portuguese (CNV-16). The error path of each field is t
 | USR-12 | `emergencyContact.phone` | Same rule as USR-10. | Digite o telefone com DDD. Ex.: (21) 98765-4321. |
 | USR-13 | `profileIds` | May be empty. Ids of profiles that do not exist are discarded on save. An id that is not a GUID is not discarded: the whole request is refused with 400 `invalid_request` (API-18). | — |
 | USR-37 | `birthDate` | When filled in, it must be in the format `YYYY-MM-DD` and be a date that exists. | Esta data de nascimento não é válida. |
-| USR-35 | `temporaryPassword` | Only when registering a new user: required, with the minimum length of AUTH-16. It is never returned and is not part of the record (AUTH-19). | Missing: Informe a senha temporária. — Too short: A senha precisa ter pelo menos 8 caracteres. |
+| USR-35 | `temporaryPassword` | Only when registering a new user or resetting a password (AUTH-29): required, with the minimum length of AUTH-16. It is never returned and is not part of the record (AUTH-19). | Missing: Informe a senha temporária. — Too short: A senha precisa ter pelo menos 8 caracteres. |
 | USR-26 | `bloodType` | When filled in, must be one of the closed list `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`. | Este tipo sanguíneo não é válido. |
 
 Duplicates (USR-03, USR-06) are validation errors like the others, shown under the field (decision 7).
@@ -142,7 +142,7 @@ In a new record, the login is suggested while the full name is typed, until some
 | USR-20 | The list's **Situação** filter starts at "Ativos", hiding deactivated users. The other options are "Só desativados" and "Todos". |
 | USR-30 | Deactivating a user who is already deactivated changes nothing: the status stays `inactive`, and the date and author of the **first** deactivation are kept. The repeated request still counts as a save: the last change and the version are updated. |
 | USR-40 | A deactivated user's record can be changed like any other. The change does not reactivate the person: the status and the deactivation date and author stay as they were. |
-| USR-41 | When more than one refusal applies to deactivating or reactivating, the answer is the first of: unknown user (404), the Admin (USR-28), one's own access (USR-27) or a user who is not deactivated (USR-29), and only then an old version (CNV-13). |
+| USR-41 | When more than one refusal applies, deactivating answers the first of: unknown user (404), the Admin (USR-28), one's own access (USR-27), and only then an old version (CNV-13). Reactivating answers the first of: unknown user (404), a user who is not deactivated (USR-29), which includes the Admin, and only then an old version (CNV-13). |
 
 The deactivation confirmation is: *{Nome} não vai mais conseguir entrar no sistema. Você pode reativar depois.* If the record has unsaved changes, it adds: *As alterações não salvas neste cadastro serão descartadas.* After deactivating or reactivating, the tab goes back to the list.
 
@@ -168,7 +168,7 @@ The paging rules (page and page size, limits, a page after the last) are API-17.
 |---|---|
 | USR-23 | The **Admin** user always exists and cannot be changed, deactivated or deleted. It is stored in the database with a fixed id and marked `isSystem: true`, which makes the interface show it read-only with a notice explaining why (decision 16). |
 | USR-24 | The Admin always has the Gerenciador profile and cannot lose it. Its e-mail comes from the server configuration; its password is the fixed one of the demo account (AUTH-13). |
-| USR-28 | Changing or deactivating the Admin is refused with the message *"O usuário Admin é do sistema e não pode ser alterado nem desativado."* |
+| USR-28 | Changing or deactivating the Admin, or resetting its password, is refused with the message *"O usuário Admin é do sistema e não pode ser alterado nem desativado."* |
 | USR-32 | *Retired: the `activatedAt` field left the record together with the `pending` status. It said the Admin was created with `activatedAt` empty.* |
 | USR-33 | The Admin's e-mail is read from the configuration only when the Admin is first created; changing the configuration later does not change the stored record. |
 | USR-34 | *Retired: the Admin has no mandatory password change (AUTH-15), and the `activatedAt` field left the record. It filled the Admin's `activatedAt` when it replaced its initial password.* |

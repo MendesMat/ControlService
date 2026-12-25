@@ -386,7 +386,7 @@ As sete primeiras também são o que permite testar um handler com um repositór
 
 ### O que já existe e o que falta
 
-Este bloco descreve o desenho decidido. Parte dele ainda não está no código, e cada decisão diz qual.
+Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 | Peça | Estado |
 |---|---|
@@ -394,7 +394,7 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 | Bloqueio por tentativas e limite de requisições no login | Construído e testado |
 | Cálculo do nível por tela e chaves de tela | Construído e testado |
 | Troca obrigatória da senha | Construída e testada: todo usuário cadastrado passa por ela; o Admin, conta de demonstração, não passa (decisão 21) |
-| Usuários: cadastrar, abrir, sugerir o login, listar, alterar, desativar e reativar | Construídos e testados. Falta só redefinir a senha (issue #62) |
+| Usuários: cadastrar, abrir, sugerir o login, listar, alterar, desativar, reativar e redefinir a senha | Construídos e testados |
 | Autorização por tela e conferência da conta a cada requisição | Construída e testada (decisão 24) |
 | Rota com o catálogo de telas (`GET /screens`) | Construída e testada (decisão 25) |
 | Perfis de permissão: listar, abrir, criar, alterar e excluir | Construídos e testados |
@@ -459,9 +459,9 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
            cancellationToken);
    ```
 
-2. **Que problema resolve.** Com o JWT curto, a pessoa teria de entrar de novo a cada 15 minutos. E é o refresh token que permite encerrar uma sessão: sair apaga a linha, e trocar a senha ou desativar a pessoa apaga todas as linhas dela; a renovação seguinte falha.
+2. **Que problema resolve.** Com o JWT curto, a pessoa teria de entrar de novo a cada 15 minutos. E é o refresh token que permite encerrar uma sessão: sair apaga a linha, e trocar a senha, redefini-la ou desativar a pessoa apaga todas as linhas dela; a renovação seguinte falha.
 3. **O que acontece sem isso.** Ou um JWT longo, que não se cancela, ou login repetido.
-4. **Quanto custa.** É a parte mais difícil de explicar do login: dois tokens, um cookie e a troca a cada uso. O front-end precisa renovar quando o token de acesso vence.
+4. **Quanto custa.** É a parte mais difícil de explicar do login: dois tokens, um cookie e a troca a cada uso. O front-end precisa renovar quando o token de acesso vence. E apagar a sessão não cancela o JWT já emitido, que vale por até 15 minutos; por isso a troca de senha confere no banco se a sessão ainda existe (AUTH-34). Sem isso, um token antigo criaria a senha nova sem conhecer a temporária.
 5. **Alternativas mais simples.** Um JWT de 8 horas, sem refresh token. Ou o cookie de sessão da decisão 19.
 6. **Por que escolhemos assim.** "Oito horas sem nenhuma ação encerram a sessão" é o comportamento que o protótipo do front-end já simula. O front-end renova só quando precisa fazer uma requisição, nunca por temporizador, para que "sem ação" seja mesmo sem ação da pessoa.
 
@@ -486,9 +486,9 @@ Este bloco descreve o desenho decidido. Parte dele ainda não está no código, 
 5. **Alternativas mais simples.** Esta já é a mais simples. A mais completa é o link de ativação por e-mail, adiado até o ciclo do produto estar fechado.
 6. **Por que escolhemos assim.** O objetivo agora é um produto que possa ser testado do início ao fim. O que precisa mudar antes de um uso real está em [Antes de ir para o mundo real](#antes-de-ir-para-o-mundo-real).
 
-**O que já segue o desenho e o que falta.** Já segue: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). O Admin é a conta de demonstração: o seeder cria a credencial com `admin123` e sem a troca obrigatória, e a troca de senha o recusa como a qualquer conta sem troca obrigatória (issue #63). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid`, o e-mail obrigatório e a configuração `Admin:InitialPassword`. Ainda falta: redefinir a senha de alguém (AUTH-29, issue #62). As regras em [product/](product/) já descrevem o desenho decidido (AUTH-13 a AUTH-15, AUTH-29, USR-07 e USR-35).
+**O que já segue o desenho.** Tudo: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). O Admin é a conta de demonstração: o seeder cria a credencial com `admin123` e sem a troca obrigatória, e a troca de senha o recusa como a qualquer conta sem troca obrigatória (issue #63). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid`, o e-mail obrigatório e a configuração `Admin:InitialPassword`. Redefinir a senha de alguém grava outra senha temporária, religa a troca obrigatória, limpa o bloqueio e encerra as sessões da pessoa (issue #62). As regras estão em [product/](product/) (AUTH-13 a AUTH-15, AUTH-29, AUTH-31 a AUTH-34, USR-07 e USR-35).
 
-- **Onde ver no código:** [PasswordChangeRequiredFilter.cs](../backend/ControlService/src/ControlService.API/Auth/PasswordChangeRequiredFilter.cs), [ApiV1Group.cs](../backend/ControlService/src/ControlService.API/Common/ApiV1Group.cs), [ChangePasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Auth/ChangePassword/ChangePasswordHandler.cs).
+- **Onde ver no código:** [PasswordChangeRequiredFilter.cs](../backend/ControlService/src/ControlService.API/Auth/PasswordChangeRequiredFilter.cs), [ApiV1Group.cs](../backend/ControlService/src/ControlService.API/Common/ApiV1Group.cs), [ChangePasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Auth/ChangePassword/ChangePasswordHandler.cs), [ResetUserPasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Users/ResetUserPassword/ResetUserPasswordHandler.cs).
 - **Em uma frase:** a primeira senha é de quem cadastrou, então o sistema obriga a trocá-la antes de liberar qualquer tela.
 
 ### 22. Bloqueio por tentativas e limite de requisições só no login

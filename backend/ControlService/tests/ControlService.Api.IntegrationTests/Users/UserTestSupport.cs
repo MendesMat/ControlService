@@ -45,6 +45,14 @@ internal static class UserTestSupport
     public static Task<HttpResponseMessage> DeactivateAsync(HttpClient client, string token, Guid id, string? ifMatch = null) =>
         client.SendWithTokenAsync(HttpMethod.Post, $"{UserPath(id)}/deactivate", token, ifMatch: ifMatch);
 
+    /// <summary>Signs in and returns the value of the refresh cookie, which is what identifies the session.</summary>
+    public static async Task<string> StartSessionAsync(HttpClient client, TestUser user)
+    {
+        using var response = await client.SignInAsync(user.Login, user.Password);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return response.RefreshCookie().ShouldNotBeNull().Value.ToString();
+    }
+
     /// <summary>Values of `NewUserBody` that a log line may contain by chance: "10" is part of many timestamps.</summary>
     private static readonly string[] CommonValues = ["10"];
 

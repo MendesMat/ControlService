@@ -41,6 +41,13 @@ internal sealed class FakeCredentialStore : ICredentialStore
         return Task.CompletedTask;
     }
 
+    public Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
+    {
+        AddWithTemporaryPassword(userId, temporaryPassword);
+        _lockouts.Remove(userId);
+        return Task.CompletedTask;
+    }
+
     public Task<bool> IsCurrentPasswordAsync(Guid userId, string password, CancellationToken cancellationToken) =>
         Task.FromResult(_passwords.TryGetValue(userId, out var stored) && stored == password);
 

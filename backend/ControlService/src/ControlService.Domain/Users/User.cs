@@ -128,6 +128,14 @@ public sealed class User : AuditedAggregate
         return Result.Success();
     }
 
+    /// <summary>Refuses the Admin (USR-28). Public because the password is outside this aggregate (AUTH-19), and
+    /// resetting it is refused for the Admin too (AUTH-15).</summary>
+    public Result EnsureNotSystem() => IsSystem
+        ? Result.Failure(new Error(
+            "system_record",
+            "O usuário Admin é do sistema e não pode ser alterado nem desativado."))
+        : Result.Success();
+
     [MemberNotNull(
         nameof(Login), nameof(Email), nameof(DisplayName), nameof(NormalizedDisplayName), nameof(FullName), nameof(NormalizedFullName))]
     private void SetAccessAndNames(Login login, EmailAddress email, string displayName, string fullName)
@@ -145,10 +153,4 @@ public sealed class User : AuditedAggregate
         _profileAssignments.Clear();
         _profileAssignments.AddRange(profileIds.Distinct().Select(id => new ProfileAssignment(id)));
     }
-
-    private Result EnsureNotSystem() => IsSystem
-        ? Result.Failure(new Error(
-            "system_record",
-            "O usuário Admin é do sistema e não pode ser alterado nem desativado."))
-        : Result.Success();
 }

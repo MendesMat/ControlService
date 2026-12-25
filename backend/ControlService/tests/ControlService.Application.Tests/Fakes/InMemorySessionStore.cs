@@ -34,6 +34,9 @@ internal sealed class InMemorySessionStore : ISessionStore
         return Task.CompletedTask;
     }
 
+    public Task<bool> ExistsAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        Task.FromResult(_sessions.Exists(session => session.Id == sessionId));
+
     public Task<RotatedSession?> RotateAsync(string refreshToken, CancellationToken cancellationToken)
     {
         var index = _sessions.FindIndex(session => session.RefreshToken == refreshToken);

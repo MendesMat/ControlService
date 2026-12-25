@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Not built yet.** Resetting a password (AUTH-29, #62). Already built: a user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63).
+**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62). The screens come with the front-end.
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 
@@ -20,7 +20,10 @@ Access by e-mail (activation links, "Esqueci minha senha") is postponed until th
 | AUTH-04 | *Retired: activation links are postponed (decision 21). It described "Reenviar acesso"; AUTH-29 replaces it.* |
 | AUTH-05 | *Retired: no e-mail is sent (decision 21). It required saving the user before sending the activation e-mail.* |
 | AUTH-06 | *Retired: no e-mail is sent (decision 21). It described what happened when sending failed.* |
-| AUTH-29 | Someone with the Manager level on the Users screen can **reset the password** of another user ("Redefinir senha"): they set a new temporary password, the mandatory change comes back (AUTH-14), every session of that person ends and an active lockout is cleared. This is the only way back for someone who forgot the password. It is never available for the Admin (AUTH-15). |
+| AUTH-29 | Someone with the Manager level on the Users screen can **reset the password** of a user ("Redefinir senha"): they set a new temporary password, the mandatory change comes back (AUTH-14), every session of that person ends, an active lockout is cleared and the count of failed attempts starts again. The user record, its version and its authorship do not change. This is the only way back for someone who forgot the password. It is never available for the Admin (AUTH-15). |
+| AUTH-31 | Someone with the Manager level on the Users screen can also reset their own password, with the same effects: their sessions end, the current one included, and they sign in again with the temporary password and replace it (AUTH-14). |
+| AUTH-32 | The password of a deactivated user can be reset. The person stays deactivated, and the temporary password is valid once they are reactivated. |
+| AUTH-33 | When more than one refusal applies to a reset, the answer is the first of: invalid temporary password (400), unknown user (404), the Admin (USR-28). |
 
 ## Signing in
 
@@ -82,6 +85,7 @@ When a session ends, the sign-in screen appears **over** the system without clos
 | AUTH-19 | Passwords and the lockout counter are **not part of the user record**. They are stored separately, only hashed, and never returned by any operation. |
 | AUTH-20 | Passwords travel only in the request body and the refresh token only in its cookie: never in the URL, and neither is ever written to logs. |
 | AUTH-21 | Deactivating a user ends every session of that person. After that, a refresh finds no session and is answered as `session_expired`; a request with an access token still valid is answered as `account_inactive` (AUTH-18). |
+| AUTH-34 | Changing the password requires a session that still exists: with an access token of a session that ended, it is refused as `session_expired`. Other operations accept that token until it expires, at most 15 minutes. |
 | AUTH-22 | Every duration and limit in this document is an initial value, adjustable in the server configuration. |
 | AUTH-23 | *Retired: activation links are postponed (decision 21). It refused activating a user who was not pending, as an invalid link.* |
 | AUTH-28 | Messages that state a duration or a limit show the configured value (AUTH-22): with the defaults, the texts below are exact; with 30 minutes of lockout, the message says "Aguarde 30 minutos". |
@@ -116,7 +120,7 @@ Verbatim, in Portuguese.
 | `signIn(login, password)` | `POST /api/v1/auth/sign-in` | Anyone | 200 `{ accessToken, expiresIn, mustChangePassword }`; sets the refresh cookie. `expiresIn` is in **seconds** (900), not a timestamp, so a wrong clock on the person's computer does not break the refresh decision |
 | `hasSession()` | `POST /api/v1/auth/refresh` | Anyone | Uses the refresh cookie; called when the page opens. Same 200 body as sign-in and a rotated cookie; without a valid session, 401 `session_expired` |
 | `signOut()` | `POST /api/v1/auth/sign-out` | Signed in | 204. Ends the session named by the `sid` claim of the access token (the cookie is scoped to the refresh route and never arrives here) and expires the cookie; the person's other sessions stay open |
-| `changePassword(password, confirmation)` | `POST /api/v1/auth/change-password` | Signed in | Only for the account with a mandatory change (AUTH-24). Same 200 body as sign-in; ends every session of the person and starts a new one |
+| `changePassword(password, confirmation)` | `POST /api/v1/auth/change-password` | Signed in | Only for the account with a mandatory change (AUTH-24), from a session that still exists (AUTH-34). Same 200 body as sign-in; ends every session of the person and starts a new one |
 | `me()` | `GET /api/v1/me` | Signed in | `{ id, displayName, login, levels }`, where `levels` is `[{ "screen": "<key>", "level": "<wire value>" }]` with **every** screen of the catalog, in catalog order, including `negado` (same shape as a profile's `levels`) |
 
 Resetting someone's password (AUTH-29) is an operation of the [users](users.md#operations) feature.
@@ -131,7 +135,7 @@ Sign-in and refresh are rate limited (decision 22, AUTH-26). Until the temporary
 | 403 | `account_inactive` | **At sign-in**: correct password, deactivated account |
 | 401 | `account_inactive` | **During a session**, including at refresh: the account was deactivated (AUTH-18) |
 | 401 | `password_change_required` | The temporary password was not changed yet (AUTH-14) |
-| 401 | `session_expired` | The session ended |
+| 401 | `session_expired` | The session ended, including when changing the password (AUTH-34) |
 | 403 | `forbidden` | Change password on an account without a mandatory change (AUTH-24); operation above the person's level (PERM-26) |
 | 429 | `locked_out` | Lockout (AUTH-08) or rate limit (AUTH-26), with `Retry-After` and `details.retryAfterSeconds` (the seconds left, rounded up) |
 | 400 | `validation_failed` | Password rules; fields `password` and `passwordConfirmation` |

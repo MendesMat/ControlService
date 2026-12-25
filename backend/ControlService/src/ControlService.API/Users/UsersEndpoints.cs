@@ -9,6 +9,7 @@ using ControlService.Application.Users.DeactivateUser;
 using ControlService.Application.Users.GetUser;
 using ControlService.Application.Users.ListUsers;
 using ControlService.Application.Users.ReactivateUser;
+using ControlService.Application.Users.ResetUserPassword;
 using ControlService.Application.Users.SuggestLogin;
 using ControlService.Application.Users.UpdateUser;
 using ControlService.Domain.Access;
@@ -50,6 +51,10 @@ public static class UsersEndpoints
         api.MapPost($"{UserRoute}/reactivate", ReactivateUser)
             .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Manager)
             .WithSummary("Reactivates a deactivated user, who keeps the password they had; the version read goes in If-Match.");
+
+        api.MapPost($"{UserRoute}/reset-password", ResetUserPassword)
+            .RequireScreenAccess(ScreenKeys.Users, AccessLevel.Manager)
+            .WithSummary("Sets a temporary password the person must replace at the next sign-in, and ends their sessions.");
 
         return api;
     }
@@ -162,11 +167,24 @@ public static class UsersEndpoints
         return TypedResults.Ok(result.Value);
     }
 
+    private static async Task<Results<NoContent, ProblemHttpResult>> ResetUserPassword(
+        Guid id,
+        ResetUserPasswordRequest request,
+        ICommandHandler<ResetUserPasswordCommand, Unit> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.Handle(
+            new ResetUserPasswordCommand(id, request.TemporaryPassword ?? string.Empty), cancellationToken);
+        return result.IsFailure ? result.Error.ToProblem() : TypedResults.NoContent();
+    }
+
     // Every field is optional: a missing or null one means its default (API-17, USR-20).
     private sealed record ListUsersRequest(int? Page = null, int? PageSize = null, string? Search = null, string? Status = null);
 
     // A missing or null field is treated as empty, so it fails validation instead of crashing (API-12).
     private sealed record SuggestLoginRequest(string? FullName = null);
+
+    private sealed record ResetUserPasswordRequest(string? TemporaryPassword = null);
 
     // `id`, `status`, `isSystem`, the deactivation fields and the audit fields are not read: the server decides them.
     private record UserRecordRequest
