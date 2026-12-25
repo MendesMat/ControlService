@@ -30,7 +30,7 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
 
         if (await users.CheckPasswordAsync(credential, password))
         {
-            await users.ResetAccessFailedCountAsync(credential);
+            await ClearFailedAttemptsAsync(userId, cancellationToken);
             return CredentialCheck.Succeeded(credential.SecurityStamp!);
         }
 
@@ -93,6 +93,15 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
     }
 
     private async Task<UserCredential?> FindAsync(Guid userId) => await users.FindByIdAsync(userId.ToString());
+
+    // One UPDATE instead of UserManager: when the password is reset during the check, its save is refused and stays
+    // pending, and saving the new session would then fail (AUTH-35).
+    private Task<int> ClearFailedAttemptsAsync(Guid userId, CancellationToken cancellationToken) =>
+        dbContext.Set<UserCredential>()
+            .Where(credential => credential.Id == userId && credential.AccessFailedCount > 0)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(credential => credential.AccessFailedCount, 0),
+                cancellationToken);
 
     private async Task<CredentialCheck> LockedOutAsync(UserCredential credential) =>
         CredentialCheck.LockedOut((await users.GetLockoutEndDateAsync(credential))!.Value);
