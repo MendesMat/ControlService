@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62). The screens come with the front-end.
+**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session (AUTH-35, #120), except for the password change in the known limitation under [Credentials](#credentials) (#123). The screens come with the front-end.
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 
@@ -85,10 +85,13 @@ When a session ends, the sign-in screen appears **over** the system without clos
 | AUTH-19 | Passwords and the lockout counter are **not part of the user record**. They are stored separately, only hashed, and never returned by any operation. |
 | AUTH-20 | Passwords travel only in the request body and the refresh token only in its cookie: never in the URL, and neither is ever written to logs. |
 | AUTH-21 | Deactivating a user ends every session of that person. After that, a refresh finds no session and is answered as `session_expired`; a request with an access token still valid is answered as `account_inactive` (AUTH-18). |
+| AUTH-35 | A sign-in or a password change that was in progress when the password was replaced or reset leaves no session open. The sign-in is refused as `invalid_credentials`, and the password change as `session_expired`. |
 | AUTH-34 | Changing the password requires a session that still exists: with an access token of a session that ended, it is refused as `session_expired`. Other operations accept that token until it expires, at most 15 minutes. |
 | AUTH-22 | Every duration and limit in this document is an initial value, adjustable in the server configuration. |
 | AUTH-23 | *Retired: activation links are postponed (decision 21). It refused activating a user who was not pending, as an invalid link.* |
 | AUTH-28 | Messages that state a duration or a limit show the configured value (AUTH-22): with the defaults, the texts below are exact; with 30 minutes of lockout, the message says "Aguarde 30 minutos". |
+
+**Known limitation.** A password change crossed by a reset before the new password is saved is not covered yet: it can replace the new temporary password and leave a session open, or answer 500 (#123).
 
 ## Messages
 
@@ -131,11 +134,11 @@ Sign-in and refresh are rate limited (decision 22, AUTH-26). Until the temporary
 
 | Status | `code` | When |
 |---|---|---|
-| 401 | `invalid_credentials` | Wrong login or password |
+| 401 | `invalid_credentials` | Wrong login or password; password replaced or reset during the sign-in (AUTH-35) |
 | 403 | `account_inactive` | **At sign-in**: correct password, deactivated account |
 | 401 | `account_inactive` | **During a session**, including at refresh: the account was deactivated (AUTH-18) |
 | 401 | `password_change_required` | The temporary password was not changed yet (AUTH-14) |
-| 401 | `session_expired` | The session ended, including when changing the password (AUTH-34) |
+| 401 | `session_expired` | The session ended, including when changing the password (AUTH-34); password reset during the change (AUTH-35) |
 | 403 | `forbidden` | Change password on an account without a mandatory change (AUTH-24); operation above the person's level (PERM-26) |
 | 429 | `locked_out` | Lockout (AUTH-08) or rate limit (AUTH-26), with `Retry-After` and `details.retryAfterSeconds` (the seconds left, rounded up) |
 | 400 | `validation_failed` | Password rules; fields `password` and `passwordConfirmation` |
