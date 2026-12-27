@@ -3,6 +3,8 @@ name: revisar-issue
 description: Review the implementation of a Control Service issue before the merge - compare the pull request with the issue, the acceptance criteria, the numbered tests, the business rules and the project decisions, and report the problems by severity, explained for a junior developer, as a pull request comment. It changes no code. Runs only when the owner asks for /revisar-issue by name, typed or on a voice call, preferably in a new conversation; if the owner asks for it without that name, reply with the command to type instead of starting it.
 argument-hint: "[issue number]"
 disable-model-invocation: true
+model: opus
+effort: high
 ---
 
 # /revisar-issue

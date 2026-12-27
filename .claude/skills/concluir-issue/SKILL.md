@@ -3,6 +3,8 @@ name: concluir-issue
 description: Close out an approved Control Service issue - check its pull request, squash merge it, delete its branch, remove its line from the queue, revisit the order of the queue and say what comes next. Runs only when the owner asks for /concluir-issue by name, typed or on a voice call; if the owner asks for it without that name, reply with the command to type instead of starting it.
 argument-hint: "[issue number]"
 disable-model-invocation: true
+model: sonnet
+effort: medium
 ---
 
 # /concluir-issue
