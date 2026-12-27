@@ -110,6 +110,19 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         stored.Login.Value.ShouldBe("nina.rocha");
     }
 
+    // #130-T05
+    [Fact]
+    public async Task Creating_a_profile_with_a_name_just_saved_is_refused() // PERM-17, CNV-09
+    {
+        await SaveNewAsync(PermissionProfile.Create("Manutenção", string.Empty));
+        var second = PermissionProfile.Create("MANUTENCAO", string.Empty);
+
+        var result = await SaveThroughUnitOfWorkAsync(db => db.PermissionProfiles.Add(second));
+
+        ShouldRefuseFields(result, ("name", "Já existe um perfil chamado Manutenção. Escolha outro nome."));
+        (await ExistsAsync<PermissionProfile>(second.Id)).ShouldBeFalse();
+    }
+
     private static User NewUser(string login, string displayName) => User.Create(
         Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, displayName);
 

@@ -1,6 +1,8 @@
 using ControlService.Application.Common;
+using ControlService.Application.PermissionProfiles;
 using ControlService.Application.Users;
 using ControlService.Domain.Common;
+using ControlService.Domain.PermissionProfiles;
 using ControlService.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -77,6 +79,22 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
             if (loginOwner is not null || displayNameOwner is not null)
             {
                 return UserErrors.Duplicates(loginOwner?.Login.Value, displayNameOwner?.DisplayName);
+            }
+        }
+
+        var savedProfiles = dbContext.ChangeTracker.Entries<PermissionProfile>()
+            .Where(entry => entry.State is EntityState.Added)
+            .Select(entry => entry.Entity)
+            .ToList();
+
+        foreach (var profile in savedProfiles)
+        {
+            var nameOwner = await dbContext.PermissionProfiles.AsNoTracking()
+                .SingleOrDefaultAsync(
+                    other => other.Id != profile.Id && other.NormalizedName == profile.NormalizedName, cancellationToken);
+            if (nameOwner is not null)
+            {
+                return PermissionProfileErrors.NameTaken(nameOwner.Name);
             }
         }
 
