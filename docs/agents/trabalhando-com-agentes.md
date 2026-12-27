@@ -13,7 +13,9 @@ O agente é rápido, mas não lê pensamentos, e para quando o trabalho *parece*
 
 Todo trabalho em uma issue passa por `/levantar-issue`, `/executar-issue`, `/revisar-issue` e `/concluir-issue`, nesta ordem; o `/triar-issues` decide o destino das issues `triage`. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
 
-**Digite o comando.** Os cinco comandos só rodam quando você os digita, por exemplo `/levantar-issue 59`, porque trocam labels e publicam no GitHub. Se você pedir com outras palavras ("levante a issue 59"), o agente não começa: ele responde com o comando a digitar.
+**Peça o comando pelo nome.** Os cinco comandos só rodam quando você diz o nome deles, porque trocam labels e publicam no GitHub. Vale digitar (`/levantar-issue 59`) ou pedir por texto ou por voz ("rode o comando levantar issue 59"), inclusive para rodar em outra conversa. Se você pedir com outras palavras ("levante a issue 59"), o agente não começa: ele responde com o comando a digitar.
+
+**Cuidado na chamada de voz:** uma palavra mal entendida pode iniciar um comando, e o `/concluir-issue` faz o merge. Ele só aceita uma issue já aprovada na revisão, mas diga o número quando quiser ter certeza de qual é.
 
 | Comando | O que o agente faz | O que você faz | Termina com |
 |---|---|---|---|

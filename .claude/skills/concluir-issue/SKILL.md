@@ -1,6 +1,6 @@
 ---
 name: concluir-issue
-description: Close out an approved Control Service issue - check its pull request, squash merge it, delete its branch, remove its line from the queue, revisit the order of the queue and say what comes next. Runs only when the owner types /concluir-issue; if the owner asks for it in other words, reply with the command to type instead of starting it.
+description: Close out an approved Control Service issue - check its pull request, squash merge it, delete its branch, remove its line from the queue, revisit the order of the queue and say what comes next. Runs only when the owner asks for /concluir-issue by name, typed or on a voice call; if the owner asks for it without that name, reply with the command to type instead of starting it.
 argument-hint: "[issue number]"
 disable-model-invocation: true
 ---
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Fifth of the five commands (`AGENTS.md`, "Workflow: five commands"). It takes a reviewed issue into `main` and leaves the repository ready for the next one.
 
-**Typing `/concluir-issue` is the owner's explicit request to merge the pull request of one issue,** the one named or, without a number, the only approved one in the queue. Do not ask for another confirmation. It changes no code.
+**Typing `/concluir-issue`, or asking for it by name (`AGENTS.md`), is the owner's explicit request to merge the pull request of one issue,** the one named or, without a number, the only approved one in the queue. Do not ask for another confirmation. It changes no code.
 
 Issue: `$ARGUMENTS`
 
