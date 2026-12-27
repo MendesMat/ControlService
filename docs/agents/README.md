@@ -4,7 +4,7 @@ Detailed instructions for AI coding agents. The entry point, with the non-negoti
 
 ## The five commands
 
-Work on issues goes through five commands, each one a skill in `.claude/skills/`. They run only when the owner types them (`disable-model-invocation: true`): Claude Code loads one when its name is typed, and any other agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
+Work on issues goes through five commands, each one a skill in `.claude/skills/`. They run only when the owner asks for them by name, typed or on a voice call ([AGENTS.md](../../AGENTS.md#workflow-five-commands)). Their skills set `disable-model-invocation: true`: Claude Code loads one when its name is typed; in any other case, the agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
 
 | Command | Skill | Ends with |
 |---|---|---|
