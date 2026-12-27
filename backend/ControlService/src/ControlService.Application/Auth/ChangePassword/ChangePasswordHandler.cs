@@ -35,10 +35,12 @@ public sealed class ChangePasswordHandler(
             return Result<SessionGrant>.Failure(AuthErrors.NewPasswordEqualsTemporary);
         }
 
-        var securityStamp = await credentials.ReplacePasswordAsync(command.UserId, command.Password, cancellationToken);
+        // No cancellation from the first write until the old sessions end: a client that gives up must not leave the
+        // new password saved and those sessions open.
+        var securityStamp = await credentials.ReplacePasswordAsync(command.UserId, command.Password, CancellationToken.None);
 
         // A new password ends every session, including the one that asked for the change.
-        await sessions.EndAllAsync(command.UserId, cancellationToken);
+        await sessions.EndAllAsync(command.UserId, CancellationToken.None);
         var session = await sessions.StartAsync(command.UserId, cancellationToken);
 
         // A reset that ran after the new password was saved did not see this session (AUTH-35).

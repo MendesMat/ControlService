@@ -46,6 +46,8 @@ internal sealed class FakeCredentialStore : ICredentialStore
     {
         SetPassword(userId, newPassword);
         _mustChange.Remove(userId);
+        AfterSave?.Invoke();
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(_securityStamps[userId]);
     }
 
