@@ -90,6 +90,26 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         (await ExistsAsync<User>(second.Id)).ShouldBeFalse();
     }
 
+    // #130-T04
+    [Fact]
+    public async Task Changing_a_user_to_a_login_just_saved_is_refused_without_naming_the_persons_own_name() // USR-06, API-13
+    {
+        var nina = NewUser("nina.rocha", "Nina Rocha");
+        await SaveNewAsync(NewUser("otavio.luz", "Otávio Luz"), nina);
+
+        var result = await SaveThroughUnitOfWorkAsync(db =>
+        {
+            var read = db.Users.Single(user => user.Id == nina.Id);
+            read.ChangeRecord(Login.Create("otavio.luz").Value, read.Email, read.DisplayName, read.FullName, read.PersonalData);
+        });
+
+        ShouldRefuseFields(result, ("login", "Já existe um usuário com o login “otavio.luz”. Escolha outro."));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var verifyDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var stored = await verifyDb.Users.SingleAsync(user => user.Id == nina.Id, TestContext.Current.CancellationToken);
+        stored.Login.Value.ShouldBe("nina.rocha");
+    }
+
     private static User NewUser(string login, string displayName) => User.Create(
         Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, displayName);
 

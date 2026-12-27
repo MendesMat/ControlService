@@ -63,7 +63,7 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
     private async Task<Error?> FindDuplicateAsync(CancellationToken cancellationToken)
     {
         var savedUsers = dbContext.ChangeTracker.Entries<User>()
-            .Where(entry => entry.State is EntityState.Added)
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
             .Select(entry => entry.Entity)
             .ToList();
 
