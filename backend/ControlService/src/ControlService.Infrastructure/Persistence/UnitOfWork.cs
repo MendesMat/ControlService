@@ -83,7 +83,7 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
         }
 
         var savedProfiles = dbContext.ChangeTracker.Entries<PermissionProfile>()
-            .Where(entry => entry.State is EntityState.Added)
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
             .Select(entry => entry.Entity)
             .ToList();
 
