@@ -45,6 +45,14 @@ internal static class AuthTestSupport
             .SetProperty(candidate => candidate.LockoutEnd, (DateTimeOffset?)null));
     }
 
+    public static async Task LockOutAsync(IServiceProvider services, Guid userId, DateTimeOffset lockoutEnd)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Set<UserCredential>().Where(credential => credential.Id == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(credential => credential.LockoutEnd, lockoutEnd));
+    }
+
     /// <summary>Marks the user's password as temporary, so the next sign-in carries `must_change_password`.</summary>
     public static async Task RequirePasswordChangeAsync(IServiceProvider services, Guid userId)
     {

@@ -1,4 +1,5 @@
 using ControlService.Application.Auth;
+using ControlService.Domain.Common;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ namespace ControlService.Infrastructure.Auth;
 
 /// <summary>Passwords, lockout and the mandatory-change flag on top of Identity's UserManager, without
 /// SignInManager. Lockout is checked before the password, and an attempt made while locked out is
-/// not counted.</summary>
+/// not counted. The Admin is never locked out.</summary>
 public sealed class CredentialStore(UserManager<UserCredential> users, AppDbContext dbContext) : ICredentialStore
 {
     // Not UserManager.CreateAsync: it saves by itself, and the credential has to be saved with the user (AUTH-02).
@@ -23,7 +24,9 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
             return CredentialCheck.Failed;
         }
 
-        if (await users.IsLockedOutAsync(credential))
+        // The demo password is public, so locking the Admin would only let any visitor take the demo down (AUTH-36).
+        var isDemoAccount = userId == SystemIds.AdminUser;
+        if (!isDemoAccount && await users.IsLockedOutAsync(credential))
         {
             return await LockedOutAsync(credential);
         }
@@ -32,6 +35,11 @@ public sealed class CredentialStore(UserManager<UserCredential> users, AppDbCont
         {
             await ClearFailedAttemptsAsync(userId, cancellationToken);
             return CredentialCheck.Succeeded(credential.SecurityStamp!);
+        }
+
+        if (isDemoAccount)
+        {
+            return CredentialCheck.Failed;
         }
 
         await users.AccessFailedAsync(credential);
