@@ -25,9 +25,11 @@ public sealed class ResetUserPasswordHandler(
 
         // No cancellation from the first write on: a client that gives up must not leave the password reset and the
         // sessions open (AUTH-29).
+        // Before the password: an old session must not replace the temporary password as soon as it is saved (AUTH-34).
+        await sessions.EndAllAsync(user.Id, CancellationToken.None);
         await credentials.ResetPasswordAsync(user.Id, command.TemporaryPassword, CancellationToken.None);
 
-        // After the password: in the opposite order, the person could sign in again with the old one in between.
+        // And again after it: until the password was saved, the person could still sign in with the old one.
         await sessions.EndAllAsync(user.Id, CancellationToken.None);
         return Result<Unit>.Success(default);
     }

@@ -14,6 +14,12 @@ internal sealed class FakeCredentialStore : ICredentialStore
     /// <summary>What happens right after a password is written, such as the client giving up on the request.</summary>
     public Action? AfterSave { get; set; }
 
+    /// <summary>What another request does right before the next reset writes the temporary password. It runs once.</summary>
+    public Func<Task>? BeforeNextReset { get; set; }
+
+    /// <summary>What another request does right after the next reset writes the temporary password. It runs once.</summary>
+    public Func<Task>? AfterNextReset { get; set; }
+
     public void SetPassword(Guid userId, string password)
     {
         _passwords[userId] = password;
@@ -42,23 +48,41 @@ internal sealed class FakeCredentialStore : ICredentialStore
             : CredentialCheck.Failed);
     }
 
-    public Task<string> ReplacePasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken)
+    public Task<string?> ReplacePasswordAsync(
+        Guid userId, string newPassword, string expectedSecurityStamp, CancellationToken cancellationToken)
     {
+        if (_securityStamps.GetValueOrDefault(userId) != expectedSecurityStamp)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
         SetPassword(userId, newPassword);
         _mustChange.Remove(userId);
         AfterSave?.Invoke();
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_securityStamps[userId]);
+        return Task.FromResult<string?>(_securityStamps[userId]);
     }
 
-    public Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
+    public async Task ResetPasswordAsync(Guid userId, string temporaryPassword, CancellationToken cancellationToken)
     {
+        if (BeforeNextReset is { } earlierRequest)
+        {
+            BeforeNextReset = null;
+            await earlierRequest();
+        }
         AddWithTemporaryPassword(userId, temporaryPassword);
         _lockouts.Remove(userId);
         AfterSave?.Invoke();
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.CompletedTask;
+        if (AfterNextReset is { } concurrentRequest)
+        {
+            AfterNextReset = null;
+            await concurrentRequest();
+        }
     }
+
+    public Task<string?> GetSecurityStampAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(_securityStamps.GetValueOrDefault(userId));
 
     public Task<bool> IsCurrentSecurityStampAsync(Guid userId, string securityStamp, CancellationToken cancellationToken) =>
         Task.FromResult(_securityStamps.TryGetValue(userId, out var stored) && stored == securityStamp);
