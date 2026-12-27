@@ -1,6 +1,9 @@
 using ControlService.Application.Common;
+using ControlService.Application.Users;
 using ControlService.Domain.Common;
+using ControlService.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ControlService.Infrastructure.Persistence;
 
@@ -13,15 +16,20 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
             await dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
-            var conflict = await FindConflictAsync(cancellationToken);
-            if (conflict is null)
+            var refusal = await FindConflictAsync(cancellationToken);
+            if (refusal is null && exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                refusal = await FindDuplicateAsync(cancellationToken);
+            }
+
+            if (refusal is null)
             {
                 throw;
             }
 
-            return Result.Failure(conflict);
+            return Result.Failure(refusal);
         }
     }
 
@@ -46,6 +54,29 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
             {
                 var updatedBy = databaseValues.GetValue<Guid>(nameof(AuditedAggregate.UpdatedBy));
                 return await ConcurrencyConflictAsync(updatedBy, cancellationToken);
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<Error?> FindDuplicateAsync(CancellationToken cancellationToken)
+    {
+        var savedUsers = dbContext.ChangeTracker.Entries<User>()
+            .Where(entry => entry.State is EntityState.Added)
+            .Select(entry => entry.Entity)
+            .ToList();
+
+        foreach (var user in savedUsers)
+        {
+            var loginOwner = await dbContext.Users.AsNoTracking()
+                .SingleOrDefaultAsync(other => other.Id != user.Id && other.Login == user.Login, cancellationToken);
+            var displayNameOwner = await dbContext.Users.AsNoTracking()
+                .SingleOrDefaultAsync(
+                    other => other.Id != user.Id && other.NormalizedDisplayName == user.NormalizedDisplayName, cancellationToken);
+            if (loginOwner is not null || displayNameOwner is not null)
+            {
+                return UserErrors.Duplicates(loginOwner?.Login.Value, displayNameOwner?.DisplayName);
             }
         }
 

@@ -46,4 +46,87 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
 
         user.Version.ShouldNotBe(firstVersion);
     }
+
+    // #130-T01
+    [Fact]
+    public async Task Creating_a_user_with_a_login_just_saved_is_refused() // USR-06, API-13
+    {
+        await SaveNewAsync(NewUser("karla.dias", "Karla Dias"));
+        var second = NewUser("karla.dias", "Karla Duarte");
+
+        var result = await SaveThroughUnitOfWorkAsync(db => db.Users.Add(second));
+
+        ShouldRefuseFields(result, ("login", "Já existe um usuário com o login “karla.dias”. Escolha outro."));
+        (await ExistsAsync<User>(second.Id)).ShouldBeFalse();
+    }
+
+    // #130-T02
+    [Fact]
+    public async Task Creating_a_user_with_a_display_name_just_saved_is_refused() // USR-03, CNV-09
+    {
+        await SaveNewAsync(NewUser("lucia.prado", "Lúcia Prado"));
+        var second = NewUser("lucia.paes", "LUCIA PRADO");
+
+        var result = await SaveThroughUnitOfWorkAsync(db => db.Users.Add(second));
+
+        ShouldRefuseFields(result, ("displayName",
+            "Já existe um usuário chamado “Lúcia Prado”. Use um nome diferente, por exemplo acrescentando o sobrenome ou o setor."));
+        (await ExistsAsync<User>(second.Id)).ShouldBeFalse();
+    }
+
+    // #130-T03
+    [Fact]
+    public async Task Both_fields_are_refused_when_login_and_display_name_were_just_saved() // USR-03, USR-06
+    {
+        await SaveNewAsync(NewUser("marcos.leal", "Marcos Leal"), NewUser("marcos.vidal", "Marcos Vidal"));
+        var second = NewUser("marcos.leal", "Marcos Vidal");
+
+        var result = await SaveThroughUnitOfWorkAsync(db => db.Users.Add(second));
+
+        ShouldRefuseFields(result,
+            ("login", "Já existe um usuário com o login “marcos.leal”. Escolha outro."),
+            ("displayName",
+                "Já existe um usuário chamado “Marcos Vidal”. Use um nome diferente, por exemplo acrescentando o sobrenome ou o setor."));
+        (await ExistsAsync<User>(second.Id)).ShouldBeFalse();
+    }
+
+    private static User NewUser(string login, string displayName) => User.Create(
+        Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, displayName);
+
+    private async Task SaveNewAsync(params AuditedAggregate[] records)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.AddRange(records);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Saves without the handler's duplicate check, which is what happens when two saves cross.
+    private async Task<Result> SaveThroughUnitOfWorkAsync(Action<AppDbContext> change)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        return await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<bool> ExistsAsync<TAggregate>(Guid id)
+        where TAggregate : AuditedAggregate
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.FindAsync<TAggregate>([id], TestContext.Current.CancellationToken) is not null;
+    }
+
+    private static void ShouldRefuseFields(Result result, params (string Field, string Message)[] expected)
+    {
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("validation_failed");
+        result.Error.Message.ShouldBe("Alguns campos precisam ser corrigidos.");
+        var fields = result.Error.Fields.ShouldNotBeNull();
+        fields.Keys.ShouldBe(expected.Select(entry => entry.Field), ignoreOrder: true);
+        foreach (var (field, message) in expected)
+        {
+            fields[field].ShouldBe([message]);
+        }
+    }
 }
