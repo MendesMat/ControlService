@@ -128,13 +128,18 @@ Se o pull request já foi mesclado quando a revisão rodou, o relatório fica no
 
 ## Modelos e cota
 
-| Comando | Modelo indicado | Motivo |
-|---|---|---|
-| `/levantar-issue` | O mais forte | Exige julgamento: achar lacunas e medir o escopo |
-| `/executar-issue` | O intermediário | É trabalho guiado por uma lista de testes detalhada |
-| `/revisar-issue` | O mais forte, em conversa nova | Exige julgamento, com olhos frescos |
-| `/triar-issues` | O intermediário | Cada issue já descreve o problema; o trabalho é conferir e recomendar, e a decisão é sua |
-| `/concluir-issue` | O intermediário | Segue uma lista fixa de conferências |
+| Comando | Modelo | Esforço | Motivo |
+|---|---|---|---|
+| `/levantar-issue` | Opus | Alto | Exige julgamento: um erro no escopo passa para todas as etapas seguintes |
+| `/executar-issue` | Sonnet | Médio | É trabalho guiado por uma lista de testes detalhada |
+| `/revisar-issue` | Opus, em conversa nova | Alto | É a última barreira antes da `main`, com olhos frescos |
+| `/triar-issues` | Opus | Médio | Exige análise, mas cada issue já descreve o problema e a decisão é sua |
+| `/concluir-issue` | Sonnet | Médio | Segue uma lista fixa de conferências, mas o merge é difícil de desfazer |
+
+O **esforço** é quanto o modelo pensa antes de responder: mais esforço gasta mais cota. O modelo e o esforço ficam fixados no cabeçalho de cada `SKILL.md`, então você não precisa escolher nada ao digitar o comando. Dois limites:
+
+- **Vale só até o fim da resposta.** Na mensagem seguinte, como a aprovação do rascunho no `/levantar-issue`, volta a valer o que está selecionado na conversa.
+- **Não vale para o comando pedido por voz ou com outras palavras em volta,** porque o agente só lê o arquivo. Quando você pede para rodar numa sessão nova, o agente passa o modelo e o esforço da tabela ao abri-la, mas pode não conseguir um esforço maior que o da conversa atual: para o levantamento e a revisão, deixe-a em esforço alto.
 
 Se a execução travar numa decisão de desenho, troque para o modelo mais forte na mesma conversa, só para aquele passo.
 

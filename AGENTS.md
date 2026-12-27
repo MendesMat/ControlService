@@ -72,6 +72,16 @@ All work on issues goes through these commands and no others. Each one is a skil
 | `/triar-issues [n...]` | For each `triage` issue (all of them, or the ones named), checks on `main` whether the problem still exists, looks for a duplicate and recommends a destination; **waits for the owner**, then applies each destination approved | The summary of the destinations in the conversation; the queue check ends with `queue ok` |
 | `/concluir-issue <n>` | Checks the approved pull request, squash merges it, deletes its branch, removes the issue from the queue and proposes a new order only if the current one no longer holds | The issue closed and merged, the queue check run, and the next step in the conversation |
 
+**Model and effort of each command**, set in the header of its `SKILL.md`:
+
+| Command | Model | Effort |
+|---|---|---|
+| `/levantar-issue`, `/revisar-issue` | `opus` | `high` |
+| `/triar-issues` | `opus` | `medium` |
+| `/executar-issue`, `/concluir-issue` | `sonnet` | `medium` |
+
+Claude Code applies the header only to a typed command, and only until the end of that turn. A session that starts another one for a command passes this model and effort to it; when it cannot (a session may be unable to start one with more effort than its own), it tells the owner before starting.
+
 Without a number, `/levantar-issue` and `/executar-issue` take the first issue of the [queue](docs/agents/workflows/issue-queue.md#taking-an-issue-without-a-number) in their entry state, `/revisar-issue` takes the one in `status:in-review` (with more than one, it asks which), and `/concluir-issue` takes the approved one, only when there is exactly one. `/levantar-issue`, `/executar-issue` and `/triar-issues` run the queue check before starting, and stop on `problem` or `error`.
 
 **Agents open pull requests; the owner decides each merge.** Typing `/concluir-issue` is the owner's explicit request to merge one pull request: that of the issue named or, without a number, of the only approved issue in the queue. Delivery follows [git and pull requests](docs/agents/workflows/git-and-pull-requests.md).

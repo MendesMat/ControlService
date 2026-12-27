@@ -3,6 +3,8 @@ name: levantar-issue
 description: Survey a Control Service issue before any code is written - read the documentation and the code, define scope, dependencies, risks, the numbered test list and the acceptance criteria, and write them to the issue body on GitHub after the owner approves the draft. Runs only when the owner asks for /levantar-issue by name, typed or on a voice call; if the owner asks for it without that name, reply with the command to type instead of starting it.
 argument-hint: "[issue number, or the description of a new issue]"
 disable-model-invocation: true
+model: opus
+effort: high
 ---
 
 # /levantar-issue
