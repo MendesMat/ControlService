@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session (AUTH-35, #120), except for the password change in the known limitation under [Credentials](#credentials) (#123). The screens come with the front-end.
+**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). The screens come with the front-end.
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 
@@ -85,13 +85,13 @@ When a session ends, the sign-in screen appears **over** the system without clos
 | AUTH-19 | Passwords and the lockout counter are **not part of the user record**. They are stored separately, only hashed, and never returned by any operation. |
 | AUTH-20 | Passwords travel only in the request body and the refresh token only in its cookie: never in the URL, and neither is ever written to logs. |
 | AUTH-21 | Deactivating a user ends every session of that person. After that, a refresh finds no session and is answered as `session_expired`; a request with an access token still valid is answered as `account_inactive` (AUTH-18). |
-| AUTH-35 | A sign-in or a password change that was in progress when the password was replaced or reset leaves no session open. The sign-in is refused as `invalid_credentials`, and the password change as `session_expired`. |
+| AUTH-35 | A sign-in or a password change that was in progress when the password was replaced or reset leaves no session open. The sign-in is refused as `invalid_credentials`, and the password change as `session_expired`. A password change crossed by a reset never replaces the temporary password that the reset set. |
 | AUTH-34 | Changing the password requires a session that still exists: with an access token of a session that ended, it is refused as `session_expired`. Other operations accept that token until it expires, at most 15 minutes. |
 | AUTH-22 | Every duration and limit in this document is an initial value, adjustable in the server configuration. |
 | AUTH-23 | *Retired: activation links are postponed (decision 21). It refused activating a user who was not pending, as an invalid link.* |
 | AUTH-28 | Messages that state a duration or a limit show the configured value (AUTH-22): with the defaults, the texts below are exact; with 30 minutes of lockout, the message says "Aguarde 30 minutos". |
 
-**Known limitation.** A password change crossed by a reset before the new password is saved is not covered yet: it can replace the new temporary password and leave a session open, or answer 500 (#123).
+**Known limitation.** A reset ends the sessions before and after it saves the temporary password, and a short window remains between the two: a sign-in with the old password after the first end and before the save, followed by a password change from that session before the second end, still replaces the temporary password. The risk is accepted: closing it would need a transaction with a lock on the credential.
 
 ## Messages
 
