@@ -9,7 +9,7 @@ using Npgsql;
 
 namespace ControlService.Infrastructure.Persistence;
 
-public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
+public sealed class UnitOfWork(AppDbContext dbContext, IUserRepository users) : IUnitOfWork
 {
     public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -26,12 +26,24 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
                 refusal = await FindDuplicateAsync(cancellationToken);
             }
 
-            if (refusal is null)
+            if (refusal is null && exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.RestrictViolation })
             {
-                throw;
+                refusal = await FindProfileInUseAsync(cancellationToken);
             }
 
-            return Result.Failure(refusal);
+            if (refusal is not null)
+            {
+                return Result.Failure(refusal);
+            }
+
+            // Ends, because it only saves again after dropping at least one profile.
+            if (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation }
+                && await DiscardDeletedProfilesAsync(cancellationToken))
+            {
+                return await SaveChangesAsync(cancellationToken);
+            }
+
+            throw;
         }
     }
 
@@ -98,6 +110,49 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
         }
 
         return null;
+    }
+
+    // The handler checks that nobody has the profile before deleting it, but a save that assigns it may cross,
+    // and the foreign key refuses the delete (PERM-20).
+    private async Task<Error?> FindProfileInUseAsync(CancellationToken cancellationToken)
+    {
+        var deletedProfiles = dbContext.ChangeTracker.Entries<PermissionProfile>()
+            .Where(entry => entry.State == EntityState.Deleted)
+            .Select(entry => entry.Entity.Id)
+            .ToList();
+
+        foreach (var profileId in deletedProfiles)
+        {
+            var userNames = await users.ListDisplayNamesByProfileAsync(profileId, cancellationToken);
+            if (userNames.Count > 0)
+            {
+                return PermissionProfileErrors.InUse(userNames);
+            }
+        }
+
+        return null;
+    }
+
+    // A profile may be deleted between the handler reading it and the save. Its id is then one that does not exist,
+    // and those are discarded (USR-13). The foreign key that refused may be another one, so the missing profile is
+    // looked up instead of assumed.
+    private async Task<bool> DiscardDeletedProfilesAsync(CancellationToken cancellationToken)
+    {
+        var discarded = false;
+        foreach (var user in SavedRecords<User>())
+        {
+            var assigned = user.ProfileIds;
+            var existing = await dbContext.PermissionProfiles.AsNoTracking()
+                .Where(profile => assigned.Contains(profile.Id))
+                .Select(profile => profile.Id)
+                .ToListAsync(cancellationToken);
+            if (existing.Count < assigned.Count)
+            {
+                discarded |= user.AssignProfiles(existing).IsSuccess;
+            }
+        }
+
+        return discarded;
     }
 
     private List<TAggregate> SavedRecords<TAggregate>()

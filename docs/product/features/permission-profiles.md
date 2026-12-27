@@ -204,5 +204,5 @@ The effective level of the signed-in person on every screen comes from `me()` ([
 | 403 | `forbidden` | Operation above the person's level, with the message of PERM-26; the front-end refreshes the menu (PERM-14) |
 | 404 | `not_found` | Unknown profile id, or a profile deleted by someone else while the save was running (API-16) |
 | 409 | `concurrency_conflict` | CNV-13, also when `If-Match` is missing |
-| 409 | `profile_in_use` | PERM-20; `details.userNames` lists who has it, in alphabetical order |
+| 409 | `profile_in_use` | PERM-20, also when someone assigns the profile while the deletion is running; `details.userNames` lists who has it, in alphabetical order |
 | 409 | `system_record` | Changing or deleting the Gerenciador profile (PERM-22, PERM-25), checked before `profile_in_use` |

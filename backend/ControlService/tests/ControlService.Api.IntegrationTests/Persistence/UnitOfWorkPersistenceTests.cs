@@ -5,6 +5,7 @@ using ControlService.Domain.Users;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace ControlService.Api.IntegrationTests.Persistence;
 
@@ -140,6 +141,96 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         saved.Name.ShouldBe("Recepção");
     }
 
+    // #129-T01
+    [Fact]
+    public async Task Deleting_a_profile_just_assigned_is_refused_naming_who_has_it() // PERM-20, CNV-09
+    {
+        var profile = PermissionProfile.Create("Perfil recém-atribuído", string.Empty);
+        await SaveNewAsync(profile);
+        var breno = NewUser("breno.castro", "Breno Castro");
+        var alvaro = NewUser("alvaro.pinto", "Álvaro Pinto");
+        breno.AssignProfiles([profile.Id]);
+        alvaro.AssignProfiles([profile.Id]);
+        await SaveNewAsync(breno, alvaro);
+
+        var result = await SaveThroughUnitOfWorkAsync(db =>
+            db.PermissionProfiles.Remove(db.PermissionProfiles.Single(stored => stored.Id == profile.Id)));
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("profile_in_use");
+        result.Error.Message.ShouldBe(
+            "Álvaro Pinto, Breno Castro usa(m) este perfil. Tire o perfil dessa(s) pessoa(s) na tela Usuários e depois volte para excluir.");
+        var details = result.Error.Details.ShouldNotBeNull();
+        details["userNames"].ShouldBeAssignableTo<IReadOnlyList<string>>().ShouldBe(["Álvaro Pinto", "Breno Castro"]);
+        (await ExistsAsync<PermissionProfile>(profile.Id)).ShouldBeTrue();
+    }
+
+    // #129-T02
+    [Fact]
+    public async Task Creating_a_user_drops_a_profile_just_deleted() // USR-13
+    {
+        var kept = PermissionProfile.Create("Perfil que fica no cadastro", string.Empty);
+        await SaveNewAsync(kept);
+        var deletedProfileId = Guid.CreateVersion7();
+        var user = NewUser("paula.nunes", "Paula Nunes");
+        user.AssignProfiles([kept.Id, deletedProfileId]);
+
+        var result = await SaveThroughUnitOfWorkAsync(db => db.Users.Add(user));
+
+        result.IsSuccess.ShouldBeTrue();
+        user.ProfileIds.ShouldBe([kept.Id]);
+        (await StoredUserAsync(user.Id)).ProfileIds.ShouldBe([kept.Id]);
+    }
+
+    // #129-T03
+    [Fact]
+    public async Task Changing_a_user_drops_a_profile_just_deleted() // USR-13
+    {
+        var current = PermissionProfile.Create("Perfil que a pessoa já tem", string.Empty);
+        var added = PermissionProfile.Create("Perfil novo na alteração", string.Empty);
+        await SaveNewAsync(current, added);
+        var rafael = NewUser("rafael.moura", "Rafael Moura");
+        rafael.AssignProfiles([current.Id]);
+        await SaveNewAsync(rafael);
+        var deletedProfileId = Guid.CreateVersion7();
+
+        var result = await SaveThroughUnitOfWorkAsync(db =>
+        {
+            var read = db.Users.Single(user => user.Id == rafael.Id);
+            read.ChangeRecord(read.Login, read.Email, read.DisplayName, "Rafael Moura Lima", read.PersonalData);
+            read.AssignProfiles([current.Id, added.Id, deletedProfileId]);
+        });
+
+        result.IsSuccess.ShouldBeTrue();
+        var stored = await StoredUserAsync(rafael.Id);
+        stored.FullName.ShouldBe("Rafael Moura Lima");
+        stored.ProfileIds.ShouldBe([current.Id, added.Id], ignoreOrder: true);
+    }
+
+    // #129-T04
+    [Fact]
+    public async Task A_foreign_key_refusal_that_is_not_about_a_deleted_profile_stays_unexpected() // API-14
+    {
+        var profile = PermissionProfile.Create("Perfil que continua existindo", string.Empty);
+        await SaveNewAsync(profile);
+        var user = NewUser("sonia.braga", "Sônia Braga");
+        user.AssignProfiles([profile.Id]);
+        // The author does not exist, so another foreign key refuses the save.
+        factory.CurrentUser.UserId = Guid.CreateVersion7();
+
+        try
+        {
+            var exception = await Should.ThrowAsync<DbUpdateException>(() => SaveThroughUnitOfWorkAsync(db => db.Users.Add(user)));
+
+            exception.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23503");
+            (await ExistsAsync<User>(user.Id)).ShouldBeFalse();
+        }
+        finally
+        {
+            factory.CurrentUser.UserId = SystemIds.AdminUser;
+        }
+    }
+
     private static User NewUser(string login, string displayName) => User.Create(
         Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, displayName);
 
@@ -157,6 +248,13 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         await using var scope = factory.Services.CreateAsyncScope();
         change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         return await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<User> StoredUserAsync(Guid id)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Users.SingleAsync(user => user.Id == id, TestContext.Current.CancellationToken);
     }
 
     private async Task<bool> ExistsAsync<TAggregate>(Guid id)
