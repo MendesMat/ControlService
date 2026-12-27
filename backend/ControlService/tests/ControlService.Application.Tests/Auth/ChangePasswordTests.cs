@@ -148,6 +148,28 @@ public class ChangePasswordTests
         (await bed.Credentials.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeTrue();
     }
 
+    // #121-T02
+    [Fact]
+    public async Task Previous_sessions_end_when_the_change_is_cancelled_right_after_saving_the_password() // changePassword
+    {
+        var bed = new AuthTestBed();
+        var user = bed.AddUserWithTemporaryPassword("bruno.lima", "senha-temporaria");
+        var session = await bed.Sessions.StartAsync(user.Id, TestContext.Current.CancellationToken);
+        var other = await bed.Sessions.StartAsync(user.Id, TestContext.Current.CancellationToken);
+        using var request = new CancellationTokenSource();
+        bed.Credentials.AfterSave = request.Cancel;
+
+        // Nobody receives the answer of a cancelled request: what counts is what stayed stored.
+        await Record.ExceptionAsync(() => bed.CreateChangePasswordHandler().Handle(
+            new ChangePasswordCommand(user.Id, session.SessionId, "nova-senha-1", "nova-senha-1"), request.Token));
+
+        (await bed.Credentials.IsCurrentPasswordAsync(user.Id, "nova-senha-1", TestContext.Current.CancellationToken))
+            .ShouldBeTrue();
+        (await bed.Credentials.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await bed.Sessions.ExistsAsync(session.SessionId, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await bed.Sessions.ExistsAsync(other.SessionId, TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
+
     /// <summary>Asks for the change from a session of the user, as the endpoint does (AUTH-34).</summary>
     private static async Task<Result<SessionGrant>> ChangePasswordAsync(
         AuthTestBed bed, Guid userId, string password, string passwordConfirmation)

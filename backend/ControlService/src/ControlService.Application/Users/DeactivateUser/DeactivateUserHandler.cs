@@ -24,7 +24,9 @@ public sealed class DeactivateUserHandler(
             return Result<UserResponse>.Failure(deactivated.Error);
         }
 
-        var saved = await unitOfWork.SaveChangesAsync(cancellationToken);
+        // No cancellation from the save on: a client that gives up must not leave the user deactivated and the sessions
+        // open (AUTH-21, USR-17).
+        var saved = await unitOfWork.SaveChangesAsync(CancellationToken.None);
         if (saved.IsFailure)
         {
             return Result<UserResponse>.Failure(saved.Error);
@@ -32,7 +34,7 @@ public sealed class DeactivateUserHandler(
 
         // Ending the sessions is immediate, outside the save above, so it comes after it: a refusal for an old version
         // must not disconnect someone who is still active (AUTH-21).
-        await sessions.EndAllAsync(user.Id, cancellationToken);
+        await sessions.EndAllAsync(user.Id, CancellationToken.None);
 
         var displayNames = await users.GetDisplayNamesAsync(user.AuthorIds(), cancellationToken);
         return Result<UserResponse>.Success(user.ToResponse(displayNames));

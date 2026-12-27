@@ -11,9 +11,14 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 
     public Error? FailWith { get; set; }
 
+    /// <summary>What happens right after a save, such as the client giving up on the request.</summary>
+    public Action? AfterSave { get; set; }
+
     public Task<Result> SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveCount++;
+        AfterSave?.Invoke();
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(FailWith is null ? Result.Success() : Result.Failure(FailWith));
     }
 }

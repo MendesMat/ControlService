@@ -39,6 +39,7 @@ internal sealed class InMemorySessionStore : ISessionStore
 
     public Task EndAllAsync(Guid userId, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         _sessions.RemoveAll(session => session.UserId == userId);
         return Task.CompletedTask;
     }
