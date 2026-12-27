@@ -11,6 +11,9 @@ internal sealed class FakeCredentialStore : ICredentialStore
     private readonly HashSet<Guid> _mustChange = [];
     private readonly Dictionary<Guid, string> _securityStamps = [];
 
+    /// <summary>What happens right after a password is written, such as the client giving up on the request.</summary>
+    public Action? AfterSave { get; set; }
+
     public void SetPassword(Guid userId, string password)
     {
         _passwords[userId] = password;
@@ -50,6 +53,8 @@ internal sealed class FakeCredentialStore : ICredentialStore
     {
         AddWithTemporaryPassword(userId, temporaryPassword);
         _lockouts.Remove(userId);
+        AfterSave?.Invoke();
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.CompletedTask;
     }
 

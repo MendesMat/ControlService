@@ -23,10 +23,12 @@ public sealed class ResetUserPasswordHandler(
             return Result<Unit>.Failure(systemCheck.Error);
         }
 
-        await credentials.ResetPasswordAsync(user.Id, command.TemporaryPassword, cancellationToken);
+        // No cancellation from the first write on: a client that gives up must not leave the password reset and the
+        // sessions open (AUTH-29).
+        await credentials.ResetPasswordAsync(user.Id, command.TemporaryPassword, CancellationToken.None);
 
         // After the password: in the opposite order, the person could sign in again with the old one in between.
-        await sessions.EndAllAsync(user.Id, cancellationToken);
+        await sessions.EndAllAsync(user.Id, CancellationToken.None);
         return Result<Unit>.Success(default);
     }
 }
