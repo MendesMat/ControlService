@@ -3,6 +3,7 @@ using ControlService.Domain.Access;
 using ControlService.Domain.Common;
 using ControlService.Domain.PermissionProfiles;
 using ControlService.Domain.Users;
+using ControlService.Infrastructure.Auth;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -296,24 +297,24 @@ public sealed class ConcurrencyPersistenceTests(PersistenceApiFactory factory) :
     [Fact]
     public async Task A_refusal_without_a_version_change_stays_an_unexpected_error() // API-14
     {
-        var takenLogin = Login.Create("iris.campos").Value;
-        var iris = User.Create(takenLogin, EmailAddress.Create("iris.campos@example.com").Value, "Iris Campos", "Iris Campos");
         var joel = User.Create(
             Login.Create("joel.matos").Value, EmailAddress.Create("joel.matos@example.com").Value, "Joel Matos", "Joel Matos");
-        await SaveNewAsync(iris, joel);
+        await SaveNewAsync(joel);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var read = await db.Users.SingleAsync(user => user.Id == joel.Id, TestContext.Current.CancellationToken);
-        read.ChangeRecord(takenLogin, read.Email, read.DisplayName, read.FullName, read.PersonalData);
+        read.ChangeRecord(read.Login, read.Email, read.DisplayName, "Joel Matos da Silva", read.PersonalData);
+        // The Admin already has a credential, so a second one is a refusal the unit of work does not know.
+        db.Add(new UserCredential { Id = SystemIds.AdminUser });
 
         var exception = await Should.ThrowAsync<DbUpdateException>(
             () => unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var postgresException = exception.InnerException.ShouldBeOfType<PostgresException>();
         postgresException.SqlState.ShouldBe("23505");
-        postgresException.ConstraintName.ShouldBe("ix_users_login");
+        postgresException.ConstraintName.ShouldBe("pk_user_credentials");
     }
 
     private async Task SaveNewAsync(params AuditedAggregate[] records)

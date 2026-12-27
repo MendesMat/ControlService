@@ -127,7 +127,7 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
     [Fact]
     public async Task Renaming_a_profile_to_a_name_just_saved_is_refused() // PERM-17, API-13
     {
-        var profile = PermissionProfile.Create("Almoxarifado", string.Empty);
+        var profile = PermissionProfile.Create("Recepção", string.Empty);
         await SaveNewAsync(PermissionProfile.Create("Faturamento", string.Empty), profile);
 
         var result = await SaveThroughUnitOfWorkAsync(db =>
@@ -137,7 +137,7 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         await using var scope = factory.Services.CreateAsyncScope();
         var verifyDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var saved = await verifyDb.PermissionProfiles.SingleAsync(stored => stored.Id == profile.Id, TestContext.Current.CancellationToken);
-        saved.Name.ShouldBe("Almoxarifado");
+        saved.Name.ShouldBe("Recepção");
     }
 
     private static User NewUser(string login, string displayName) => User.Create(

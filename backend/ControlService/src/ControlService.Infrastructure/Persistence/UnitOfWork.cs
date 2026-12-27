@@ -62,36 +62,35 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
         return null;
     }
 
-    private async Task<Error?> FindDuplicateAsync(CancellationToken cancellationToken)
-    {
-        var savedUsers = dbContext.ChangeTracker.Entries<User>()
-            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
-            .Select(entry => entry.Entity)
-            .ToList();
+    // The handlers check for duplicates before saving, but two saves that cross both pass that check, and the unique
+    // index refuses the second (USR-03, USR-06, PERM-17). The record that holds the value is looked up, since the
+    // message needs it and the database names only the first index violated.
+    private async Task<Error?> FindDuplicateAsync(CancellationToken cancellationToken) =>
+        await FindDuplicateUserAsync(cancellationToken) ?? await FindDuplicateProfileAsync(cancellationToken);
 
-        foreach (var user in savedUsers)
+    private async Task<Error?> FindDuplicateUserAsync(CancellationToken cancellationToken)
+    {
+        foreach (var user in SavedRecords<User>())
         {
-            var loginOwner = await dbContext.Users.AsNoTracking()
-                .SingleOrDefaultAsync(other => other.Id != user.Id && other.Login == user.Login, cancellationToken);
-            var displayNameOwner = await dbContext.Users.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    other => other.Id != user.Id && other.NormalizedDisplayName == user.NormalizedDisplayName, cancellationToken);
+            var others = dbContext.Users.AsNoTracking().Where(other => other.Id != user.Id);
+            var loginOwner = await others.SingleOrDefaultAsync(other => other.Login == user.Login, cancellationToken);
+            var displayNameOwner = await others.SingleOrDefaultAsync(
+                other => other.NormalizedDisplayName == user.NormalizedDisplayName, cancellationToken);
             if (loginOwner is not null || displayNameOwner is not null)
             {
                 return UserErrors.Duplicates(loginOwner?.Login.Value, displayNameOwner?.DisplayName);
             }
         }
 
-        var savedProfiles = dbContext.ChangeTracker.Entries<PermissionProfile>()
-            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
-            .Select(entry => entry.Entity)
-            .ToList();
+        return null;
+    }
 
-        foreach (var profile in savedProfiles)
+    private async Task<Error?> FindDuplicateProfileAsync(CancellationToken cancellationToken)
+    {
+        foreach (var profile in SavedRecords<PermissionProfile>())
         {
-            var nameOwner = await dbContext.PermissionProfiles.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    other => other.Id != profile.Id && other.NormalizedName == profile.NormalizedName, cancellationToken);
+            var nameOwner = await dbContext.PermissionProfiles.AsNoTracking().SingleOrDefaultAsync(
+                other => other.Id != profile.Id && other.NormalizedName == profile.NormalizedName, cancellationToken);
             if (nameOwner is not null)
             {
                 return PermissionProfileErrors.NameTaken(nameOwner.Name);
@@ -100,6 +99,13 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
 
         return null;
     }
+
+    private List<TAggregate> SavedRecords<TAggregate>()
+        where TAggregate : AuditedAggregate =>
+        dbContext.ChangeTracker.Entries<TAggregate>()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
+            .Select(entry => entry.Entity)
+            .ToList();
 
     private async Task<Error> ConcurrencyConflictAsync(Guid updatedBy, CancellationToken cancellationToken)
     {
