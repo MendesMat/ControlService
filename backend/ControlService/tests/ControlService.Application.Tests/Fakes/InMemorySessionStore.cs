@@ -18,6 +18,9 @@ internal sealed class InMemorySessionStore : ISessionStore
     /// <summary>What another request does right before the next session is stored. It runs once.</summary>
     public Func<Task>? BeforeNextStart { get; set; }
 
+    /// <summary>What another request does right after a session is found to exist. It runs once.</summary>
+    public Func<Task>? AfterNextExistsCheck { get; set; }
+
     public async Task<SessionTokens> StartAsync(Guid userId, CancellationToken cancellationToken)
     {
         if (BeforeNextStart is { } concurrentRequest)
@@ -44,8 +47,17 @@ internal sealed class InMemorySessionStore : ISessionStore
         return Task.CompletedTask;
     }
 
-    public Task<bool> ExistsAsync(Guid sessionId, CancellationToken cancellationToken) =>
-        Task.FromResult(_sessions.Exists(session => session.Id == sessionId));
+    public async Task<bool> ExistsAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var exists = _sessions.Exists(session => session.Id == sessionId);
+        if (AfterNextExistsCheck is { } concurrentRequest)
+        {
+            AfterNextExistsCheck = null;
+            await concurrentRequest();
+        }
+
+        return exists;
+    }
 
     public Task<RotatedSession?> RotateAsync(string refreshToken, CancellationToken cancellationToken)
     {

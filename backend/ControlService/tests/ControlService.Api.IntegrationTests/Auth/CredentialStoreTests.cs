@@ -86,8 +86,8 @@ public sealed class CredentialStoreTests(AuthApiFactory factory) : IClassFixture
         var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
         var check = await store.CheckPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken);
 
-        await InAnotherRequestAsync(other =>
-            other.ReplacePasswordAsync(user.Id, "senha-nova-123", TestContext.Current.CancellationToken));
+        await InAnotherRequestAsync(other => other.ReplacePasswordAsync(
+            user.Id, "senha-nova-123", check.SecurityStamp!, TestContext.Current.CancellationToken));
 
         (await store.IsCurrentSecurityStampAsync(user.Id, check.SecurityStamp!, TestContext.Current.CancellationToken))
             .ShouldBeFalse();
@@ -130,6 +130,90 @@ public sealed class CredentialStoreTests(AuthApiFactory factory) : IClassFixture
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         (await db.Set<UserSession>().AnyAsync(session => session.UserId == user.Id, TestContext.Current.CancellationToken))
             .ShouldBeFalse();
+    }
+
+    // #123-T03
+    [Fact]
+    public async Task New_password_is_not_saved_when_another_request_reset_the_password_after_the_read() // AUTH-35
+    {
+        var user = await CreateUserWithTemporaryPasswordAsync();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
+        var stamp = await store.GetSecurityStampAsync(user.Id, TestContext.Current.CancellationToken);
+        // Leaves the credential tracked by this context, as the password change does before it saves.
+        await store.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken);
+        await InAnotherRequestAsync(other =>
+            other.ResetPasswordAsync(user.Id, "senha-temporaria-2", TestContext.Current.CancellationToken));
+
+        var newStamp = await store.ReplacePasswordAsync(
+            user.Id, "senha-nova-123", stamp!, TestContext.Current.CancellationToken);
+
+        newStamp.ShouldBeNull();
+        await InAnotherRequestAsync(async other =>
+        {
+            (await other.IsCurrentPasswordAsync(user.Id, "senha-temporaria-2", TestContext.Current.CancellationToken))
+                .ShouldBeTrue();
+            (await other.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        });
+    }
+
+    // #123-T04
+    [Fact]
+    public async Task New_password_is_saved_even_when_another_request_got_the_password_wrong_after_the_read() // AUTH-14
+    {
+        var user = await CreateUserWithTemporaryPasswordAsync();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
+        var stamp = await store.GetSecurityStampAsync(user.Id, TestContext.Current.CancellationToken);
+        await store.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken);
+        await InAnotherRequestAsync(other => FailAsync(other, user.Id, 1));
+
+        var newStamp = await store.ReplacePasswordAsync(
+            user.Id, "senha-nova-123", stamp!, TestContext.Current.CancellationToken);
+
+        newStamp.ShouldNotBeNull();
+        newStamp.ShouldNotBe(stamp);
+        await InAnotherRequestAsync(async other =>
+        {
+            (await other.GetSecurityStampAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBe(newStamp);
+            (await other.IsCurrentPasswordAsync(user.Id, "senha-nova-123", TestContext.Current.CancellationToken))
+                .ShouldBeTrue();
+            (await other.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        });
+    }
+
+    // #123-T05
+    [Fact]
+    public async Task Sign_in_in_progress_that_fails_after_the_change_keeps_the_new_password() // AUTH-14
+    {
+        var user = await CreateUserWithTemporaryPasswordAsync();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var signIn = scope.ServiceProvider.GetRequiredService<ICredentialStore>();
+        // The sign-in in progress read the credential, old password included, before the change.
+        await signIn.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken);
+        await InAnotherRequestAsync(async other =>
+        {
+            var stamp = await other.GetSecurityStampAsync(user.Id, TestContext.Current.CancellationToken);
+            await other.ReplacePasswordAsync(user.Id, "senha-nova-123", stamp!, TestContext.Current.CancellationToken);
+        });
+
+        await FailAsync(signIn, user.Id, 1);
+
+        await InAnotherRequestAsync(async other =>
+        {
+            (await other.IsCurrentPasswordAsync(user.Id, "senha-nova-123", TestContext.Current.CancellationToken))
+                .ShouldBeTrue();
+            (await other.IsCurrentPasswordAsync(user.Id, user.Password, TestContext.Current.CancellationToken))
+                .ShouldBeFalse();
+            (await other.MustChangePasswordAsync(user.Id, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        });
+    }
+
+    private async Task<TestUser> CreateUserWithTemporaryPasswordAsync()
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
+        return user;
     }
 
     private async Task InAnotherRequestAsync(Func<ICredentialStore, Task> action)

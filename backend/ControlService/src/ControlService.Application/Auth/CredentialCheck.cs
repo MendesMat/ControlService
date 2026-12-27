@@ -9,7 +9,8 @@ public enum CredentialCheckOutcome
 
 /// <summary>The result of checking a password against the person's credential, lockout included
 /// (AUTH-08). A login with no credential fails like a wrong password. A success carries the security stamp of the password
-/// that was verified, which changes only when the password does.</summary>
+/// that was verified, which changes when the password does and also when Identity saves a new hash of the same
+/// password.</summary>
 public sealed record CredentialCheck(
     CredentialCheckOutcome Outcome, DateTimeOffset? LockoutEnd = null, string? SecurityStamp = null)
 {
