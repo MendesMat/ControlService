@@ -26,8 +26,7 @@ public sealed class DeleteProfileHandler(
         var userNames = await users.ListDisplayNamesByProfileAsync(profile.Id, cancellationToken);
         if (userNames.Count > 0)
         {
-            var alphabetical = userNames.OrderBy(TextNormalization.Normalize, StringComparer.Ordinal).ToArray();
-            return Result<Unit>.Failure(PermissionProfileErrors.InUse(alphabetical));
+            return Result<Unit>.Failure(PermissionProfileErrors.InUse(userNames));
         }
 
         profiles.Remove(profile);

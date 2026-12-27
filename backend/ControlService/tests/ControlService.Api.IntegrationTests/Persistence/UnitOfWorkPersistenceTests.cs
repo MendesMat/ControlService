@@ -140,6 +140,30 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         saved.Name.ShouldBe("Recepção");
     }
 
+    // #129-T01
+    [Fact]
+    public async Task Deleting_a_profile_just_assigned_is_refused_naming_who_has_it() // PERM-20, CNV-09
+    {
+        var profile = PermissionProfile.Create("Perfil recém-atribuído", string.Empty);
+        await SaveNewAsync(profile);
+        var breno = NewUser("breno.castro", "Breno Castro");
+        var alvaro = NewUser("alvaro.pinto", "Álvaro Pinto");
+        breno.AssignProfiles([profile.Id]);
+        alvaro.AssignProfiles([profile.Id]);
+        await SaveNewAsync(breno, alvaro);
+
+        var result = await SaveThroughUnitOfWorkAsync(db =>
+            db.PermissionProfiles.Remove(db.PermissionProfiles.Single(stored => stored.Id == profile.Id)));
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("profile_in_use");
+        result.Error.Message.ShouldBe(
+            "Álvaro Pinto, Breno Castro usa(m) este perfil. Tire o perfil dessa(s) pessoa(s) na tela Usuários e depois volte para excluir.");
+        var details = result.Error.Details.ShouldNotBeNull();
+        details["userNames"].ShouldBeAssignableTo<IReadOnlyList<string>>().ShouldBe(["Álvaro Pinto", "Breno Castro"]);
+        (await ExistsAsync<PermissionProfile>(profile.Id)).ShouldBeTrue();
+    }
+
     private static User NewUser(string login, string displayName) => User.Create(
         Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, displayName);
 
