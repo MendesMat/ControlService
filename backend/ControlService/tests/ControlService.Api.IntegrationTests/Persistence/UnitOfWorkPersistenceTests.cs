@@ -5,6 +5,7 @@ using ControlService.Domain.Users;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace ControlService.Api.IntegrationTests.Persistence;
 
@@ -179,6 +180,55 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         result.IsSuccess.ShouldBeTrue();
         user.ProfileIds.ShouldBe([kept.Id]);
         (await StoredUserAsync(user.Id)).ProfileIds.ShouldBe([kept.Id]);
+    }
+
+    // #129-T03
+    [Fact]
+    public async Task Changing_a_user_drops_a_profile_just_deleted() // USR-13
+    {
+        var current = PermissionProfile.Create("Perfil que a pessoa já tem", string.Empty);
+        var added = PermissionProfile.Create("Perfil novo na alteração", string.Empty);
+        await SaveNewAsync(current, added);
+        var rafael = NewUser("rafael.moura", "Rafael Moura");
+        rafael.AssignProfiles([current.Id]);
+        await SaveNewAsync(rafael);
+        var deletedProfileId = Guid.CreateVersion7();
+
+        var result = await SaveThroughUnitOfWorkAsync(db =>
+        {
+            var read = db.Users.Single(user => user.Id == rafael.Id);
+            read.ChangeRecord(read.Login, read.Email, read.DisplayName, "Rafael Moura Lima", read.PersonalData);
+            read.AssignProfiles([current.Id, added.Id, deletedProfileId]);
+        });
+
+        result.IsSuccess.ShouldBeTrue();
+        var stored = await StoredUserAsync(rafael.Id);
+        stored.FullName.ShouldBe("Rafael Moura Lima");
+        stored.ProfileIds.ShouldBe([current.Id, added.Id], ignoreOrder: true);
+    }
+
+    // #129-T04
+    [Fact]
+    public async Task A_foreign_key_refusal_that_is_not_about_a_deleted_profile_stays_unexpected() // API-14
+    {
+        var profile = PermissionProfile.Create("Perfil que continua existindo", string.Empty);
+        await SaveNewAsync(profile);
+        var user = NewUser("sonia.braga", "Sônia Braga");
+        user.AssignProfiles([profile.Id]);
+        // The author does not exist, so another foreign key refuses the save.
+        factory.CurrentUser.UserId = Guid.CreateVersion7();
+
+        try
+        {
+            var exception = await Should.ThrowAsync<DbUpdateException>(() => SaveThroughUnitOfWorkAsync(db => db.Users.Add(user)));
+
+            exception.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23503");
+            (await ExistsAsync<User>(user.Id)).ShouldBeFalse();
+        }
+        finally
+        {
+            factory.CurrentUser.UserId = SystemIds.AdminUser;
+        }
     }
 
     private static User NewUser(string login, string displayName) => User.Create(
