@@ -1,7 +1,7 @@
 ---
 name: revisar-issue
 description: Review the implementation of a Control Service issue before the merge - compare the pull request with the issue, the acceptance criteria, the numbered tests, the business rules and the project decisions, and report the problems by severity, explained for a junior developer, as a pull request comment. It changes no code. Runs only when the owner asks for /revisar-issue by name, typed or on a voice call, preferably in a new conversation; if the owner asks for it without that name, reply with the command to type instead of starting it.
-argument-hint: "<issue number>"
+argument-hint: "[issue number]"
 disable-model-invocation: true
 ---
 
@@ -12,6 +12,11 @@ Third of the five commands (`AGENTS.md`, "Workflow: five commands"). It works be
 **The review only reports.** It changes no code, makes no commit and pushes nothing. The fixes the owner chooses are made by `/executar-issue`, in re-execution, in a new conversation, and then reviewed again. Recording an out-of-scope finding as a GitHub issue (below) does not change this rule.
 
 Issue: `$ARGUMENTS`
+
+- No argument: take the open issue in `status:in-review` (`gh issue list --state open --label status:in-review --json number,title`).
+  - **Exactly one:** say its number and title, and go on without asking.
+  - **More than one:** list them and ask the owner which one to review.
+  - **None:** say so and stop. A pull request that is already merged is reviewed only with the number of its issue.
 
 Talk to the owner in Brazilian Portuguese. The review report is written in Brazilian Portuguese, from the template below.
 
