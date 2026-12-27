@@ -30,7 +30,7 @@ Access by e-mail (activation links, "Esqueci minha senha") is postponed until th
 | ID | Rule |
 |---|---|
 | AUTH-07 | People sign in with **login and password**. The e-mail is not used to sign in: it is optional, and several people may share it. |
-| AUTH-08 | After **5 consecutive failed attempts**, that login is locked for **15 minutes**. The sign-in screen never reveals whether the login or the password was wrong. The **5th** wrong password already answers as locked; while locked, even the right password is refused and those attempts are not counted; a successful sign-in resets the count. |
+| AUTH-08 | After **5 consecutive failed attempts**, that login is locked for **15 minutes**. The sign-in screen never reveals whether the login or the password was wrong. The **5th** wrong password already answers as locked; while locked, even the right password is refused and those attempts are not counted; a successful sign-in resets the count. The Admin is the exception (AUTH-36). |
 | AUTH-09 | A deactivated account cannot sign in, even with the correct password. |
 | AUTH-26 | Too many sign-in or refresh requests from the same address are refused (429 `locked_out`, with `Retry-After`) with *"Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo."* This is not the lockout of AUTH-08, whose message states the 15 minutes. |
 
