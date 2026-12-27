@@ -58,7 +58,11 @@ In this order. Read the pull request with `gh pr view <pr> --json headRefOid,tit
 gh pr merge <pr> --squash --match-head-commit <sha>
 ```
 
-`<sha>` is the head that passed the checks. **Never use `--admin` or `--auto`.** If a new commit arrived, the command refuses: start the checks again. Then confirm `MERGED` (`gh pr view <pr> --json state`) and `CLOSED` (`gh issue view <n> --json state`); GitHub may take a moment to close the issue, so look again before going on.
+`<sha>` is the head that passed the checks. **Never use `--admin` or `--auto`.** If a new commit arrived, the command refuses: start the checks again.
+
+**Run this command alone in its tool call, exactly as above:** nothing joined to it (`;`, `&&`, `|`, a line before or after). The owner's permission rule covers only this command, so anything joined to it can make the automatic check refuse the merge.
+
+Then, in another call, confirm `MERGED` (`gh pr view <pr> --json state`) and `CLOSED` (`gh issue view <n> --json state`); GitHub may take a moment to close the issue, so look again before going on.
 
 **Conflict or red CI** (from any step above): do not merge and do not fix code. Explain the cause and, **only with the owner's approval**, comment on the pull request what to fix (`gh pr comment <pr> --body-file <file>`) and run `gh issue edit <n> --remove-label status:approved --add-label status:changes-requested`, the entry of `/executar-issue`. Then stop.
 
