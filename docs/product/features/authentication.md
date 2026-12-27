@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). The screens come with the front-end.
+**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63), and it is never locked out (AUTH-36, #97). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). The screens come with the front-end.
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 
@@ -59,6 +59,7 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 |---|---|
 | AUTH-13 | While the project is a portfolio, the Admin is the **demo account**: the login `admin` and the password `admin123` are fixed and shown on the sign-in screen, so any visitor can explore the whole system (decision 21). |
 | AUTH-15 | The Admin never has a mandatory password change and cannot change its password: AUTH-24 refuses it like any account without a mandatory change, and its password cannot be reset (AUTH-29). |
+| AUTH-36 | The Admin is never locked out by failed attempts (AUTH-08): a wrong password is always answered as `invalid_credentials`. The per-address limit (AUTH-26) still applies. |
 
 ## Passwords
 

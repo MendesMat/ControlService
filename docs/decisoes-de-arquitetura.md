@@ -481,14 +481,14 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
          : next(context);
      ```
 
-   - **Admin.** Nesta fase de portfólio, o Admin é a conta de demonstração: o login `admin` e a senha `admin123` são fixos e ficam à mostra na tela de entrada, para qualquer visitante explorar o sistema inteiro. Por isso o Admin **não** passa pela troca obrigatória e não troca a senha.
+   - **Admin.** Nesta fase de portfólio, o Admin é a conta de demonstração: o login `admin` e a senha `admin123` são fixos e ficam à mostra na tela de entrada, para qualquer visitante explorar o sistema inteiro. Por isso o Admin **não** passa pela troca obrigatória, não troca a senha e não é bloqueado por tentativas (decisão 22).
 2. **Que problema resolve.** Quem cadastrou conhece a senha temporária, então ela não pode continuar valendo. E um avaliador precisa entrar no sistema sem pedir acesso a ninguém.
 3. **O que acontece sem isso.** O primeiro acesso dependeria de um link enviado por e-mail: servidor de e-mail, tokens de ativação e mais telas, antes de o produto ter um ciclo completo.
 4. **Quanto custa.** A senha temporária é passada por fora do sistema. Não existe "Esqueci minha senha": quem esquece a senha pede a alguém com o nível Gerenciador na tela Usuários que defina outra senha temporária (regra AUTH-29). E uma conta com todas as permissões é pública: um visitante pode excluir perfis e desativar usuários. O dono aceita isso enquanto o sistema for um portfólio; o que nunca se perde são o Admin e o perfil Gerenciador, que o domínio protege (decisão 16).
 5. **Alternativas mais simples.** Esta já é a mais simples. A mais completa é o link de ativação por e-mail, adiado até o ciclo do produto estar fechado.
 6. **Por que escolhemos assim.** O objetivo agora é um produto que possa ser testado do início ao fim. O que precisa mudar antes de um uso real está em [Antes de ir para o mundo real](#antes-de-ir-para-o-mundo-real).
 
-**O que já segue o desenho.** Tudo: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). O Admin é a conta de demonstração: o seeder cria a credencial com `admin123` e sem a troca obrigatória, e a troca de senha o recusa como a qualquer conta sem troca obrigatória (issue #63). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid`, o e-mail obrigatório e a configuração `Admin:InitialPassword`. Redefinir a senha de alguém grava outra senha temporária, religa a troca obrigatória, limpa o bloqueio e encerra as sessões da pessoa (issue #62). As regras estão em [product/](product/) (AUTH-13 a AUTH-15, AUTH-29, AUTH-31 a AUTH-34, USR-07 e USR-35).
+**O que já segue o desenho.** Tudo: quem cadastra um usuário define a senha temporária, e a pessoa nasce ativa, com a troca obrigatória (a credencial é gravada no mesmo salvamento do usuário, na issue #11). O Admin é a conta de demonstração: o seeder cria a credencial com `admin123` e sem a troca obrigatória, e a troca de senha o recusa como a qualquer conta sem troca obrigatória (issue #63). Saíram do código o status `pending`, o campo `ActivatedAt`, `User.Activate` com o erro `link_invalid`, o e-mail obrigatório e a configuração `Admin:InitialPassword`. Redefinir a senha de alguém grava outra senha temporária, religa a troca obrigatória, limpa o bloqueio e encerra as sessões da pessoa (issue #62). As regras estão em [product/](product/) (AUTH-13 a AUTH-15, AUTH-29, AUTH-31 a AUTH-34, AUTH-36, USR-07 e USR-35).
 
 - **Onde ver no código:** [PasswordChangeRequiredFilter.cs](../backend/ControlService/src/ControlService.API/Auth/PasswordChangeRequiredFilter.cs), [ApiV1Group.cs](../backend/ControlService/src/ControlService.API/Common/ApiV1Group.cs), [ChangePasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Auth/ChangePassword/ChangePasswordHandler.cs), [ResetUserPasswordHandler.cs](../backend/ControlService/src/ControlService.Application/Users/ResetUserPassword/ResetUserPasswordHandler.cs).
 - **Em uma frase:** a primeira senha é de quem cadastrou, então o sistema obriga a trocá-la antes de liberar qualquer tela.
@@ -496,7 +496,12 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 ### 22. Bloqueio por tentativas e limite de requisições só no login
 
 1. **O que é.** Duas proteções diferentes:
-   - **Bloqueio por conta.** Cinco senhas erradas seguidas travam aquele login por 15 minutos. Quem conta é o Identity (decisão 18).
+   - **Bloqueio por conta.** Cinco senhas erradas seguidas travam aquele login por 15 minutos. Quem conta é o Identity (decisão 18). A exceção é o Admin, a conta de demonstração (decisão 21): como a senha dele é pública, o bloqueio não protegeria nada e deixaria qualquer visitante derrubar a demonstração. Por isso, para o id fixo dele, o sistema não consulta o bloqueio nem conta a falha (regra AUTH-36):
+
+     ```csharp
+     var isDemoAccount = userId == SystemIds.AdminUser;
+     if (!isDemoAccount && await users.IsLockedOutAsync(credential))
+     ```
    - **Limite por endereço** (*rate limit*). Cada endereço IP pode fazer 20 logins e 60 renovações por minuto. Acima disso, a resposta é 429, com o cabeçalho `Retry-After` dizendo quanto esperar. Quem faz é o middleware que já vem no ASP.NET:
 
      ```csharp
@@ -511,8 +516,8 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 5. **Alternativas mais simples.** Só o bloqueio por conta.
 6. **Por que escolhemos assim.** As duas rotas limitadas são as únicas que aceitam requisição sem login. O limite global, para o resto da API, foi descartado: as outras rotas já exigem um token válido.
 
-- **Onde ver no código:** [AuthRateLimiting.cs](../backend/ControlService/src/ControlService.API/Auth/AuthRateLimiting.cs), [CredentialUserManager.cs](../backend/ControlService/src/ControlService.Infrastructure/Auth/CredentialUserManager.cs).
-- **Em uma frase:** errar a senha cinco vezes trava a conta; insistir demais no login trava o endereço.
+- **Onde ver no código:** [AuthRateLimiting.cs](../backend/ControlService/src/ControlService.API/Auth/AuthRateLimiting.cs), [CredentialUserManager.cs](../backend/ControlService/src/ControlService.Infrastructure/Auth/CredentialUserManager.cs), [CredentialStore.cs](../backend/ControlService/src/ControlService.Infrastructure/Auth/CredentialStore.cs).
+- **Em uma frase:** errar a senha cinco vezes trava a conta, menos a do Admin; insistir demais no login trava o endereço.
 
 ### 23. Permissão por tela, em quatro níveis, pelo maior nível entre os perfis
 
@@ -843,7 +848,7 @@ O sistema é, por enquanto, um portfólio: precisa ser fácil de visitar e ter o
 
 | Hoje, no portfólio | Antes de um uso real |
 |---|---|
-| O login `admin` e a senha `admin123` são fixos e ficam à mostra na tela de entrada, e o Admin não troca a senha (decisão 21) | Tirar a senha fixa do código e da tela, e permitir que o Admin troque a própria senha. O Admin e o perfil Gerenciador continuam: são a garantia de que sempre existe alguém com todas as permissões |
+| O login `admin` e a senha `admin123` são fixos e ficam à mostra na tela de entrada, e o Admin não troca a senha (decisão 21) nem é bloqueado por tentativas (decisão 22) | Tirar a senha fixa do código e da tela, permitir que o Admin troque a própria senha e retirar a exceção do bloqueio, para ele voltar a ser bloqueado como qualquer conta. O Admin e o perfil Gerenciador continuam: são a garantia de que sempre existe alguém com todas as permissões |
 | Não existe "Esqueci minha senha" | Links de ativação e de redefinição por e-mail |
 | A senha temporária é passada por fora do sistema | O mesmo link de ativação |
 | As migrations só são aplicadas sozinhas em desenvolvimento (decisão 11) | Um passo da publicação que aplique as migrations antes de a versão nova subir |
