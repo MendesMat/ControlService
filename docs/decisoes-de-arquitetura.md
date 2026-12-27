@@ -304,9 +304,11 @@ As sete primeiras também são o que permite testar um handler com um repositór
    builder.Property(user => user.Version).IsRowVersion();
    ```
 
-   Quando as versões não batem, o EF Core lança `DbUpdateConcurrencyException`, e a unidade de trabalho a transforma num `Result` de falha com a mensagem "Este cadastro foi alterado por {nome} enquanto você editava. Recarregue para ver a versão atual." Na API, a versão vai no cabeçalho `ETag`, entre aspas, e volta no `If-Match`. Sem `If-Match` (ou com um valor ilegível), a resposta é a mesma de uma versão antiga: 409 `concurrency_conflict`.
+   Quando as versões não batem, o banco recusa o salvamento, o EF Core lança uma exceção, e a unidade de trabalho a transforma num `Result` de falha com a mensagem "Este cadastro foi alterado por {nome} enquanto você editava. Recarregue para ver a versão atual." Na API, a versão vai no cabeçalho `ETag`, entre aspas, e volta no `If-Match`. Sem `If-Match` (ou com um valor ilegível), a resposta é a mesma de uma versão antiga: 409 `concurrency_conflict`.
 
    Quem informa a versão ao EF Core é o repositório: `GetForUpdateAsync(id, versão)` carrega o registro, diz ao EF Core qual versão a tela leu e marca o registro como alterado. A marca é necessária porque um salvamento que não muda nenhum campo não gera `UPDATE`, e sem `UPDATE` o banco não confere a versão. Assim todo salvamento é conferido pelo banco, pelo mesmo caminho da unidade de trabalho, e o handler não tem nenhum código de concorrência. Se o registro foi excluído por outra pessoa no meio do salvamento, a unidade de trabalho responde 404 `not_found`.
+
+   Nem toda recusa chega como erro de versão. Os níveis de um perfil e os perfis de um usuário ficam em tabelas próprias; quando duas pessoas mexem na mesma lista, o banco pode reclamar primeiro da linha da lista (repetida, sem dono ou já apagada), que não tem versão nem autor. Por isso, em qualquer recusa (`DbUpdateException`), a unidade de trabalho olha para o registro dono da lista e compara a versão que está no banco com a versão lida. Se mudou, é conflito; se o registro não existe mais, é 404; se a versão é a mesma, o erro é outro e segue adiante como inesperado (500).
 2. **Que problema resolve.** Duas pessoas abrem o mesmo cadastro. Sem controle, a segunda a salvar apaga o trabalho da primeira sem perceber.
 3. **O que acontece sem isso.** Vale o último que salvou, em silêncio.
 4. **Quanto custa.** A tela precisa guardar a versão, reenviá-la e tratar o erro 409.
