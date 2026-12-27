@@ -164,6 +164,23 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         (await ExistsAsync<PermissionProfile>(profile.Id)).ShouldBeTrue();
     }
 
+    // #129-T02
+    [Fact]
+    public async Task Creating_a_user_drops_a_profile_just_deleted() // USR-13
+    {
+        var kept = PermissionProfile.Create("Perfil que fica no cadastro", string.Empty);
+        await SaveNewAsync(kept);
+        var deletedProfileId = Guid.CreateVersion7();
+        var user = NewUser("paula.nunes", "Paula Nunes");
+        user.AssignProfiles([kept.Id, deletedProfileId]);
+
+        var result = await SaveThroughUnitOfWorkAsync(db => db.Users.Add(user));
+
+        result.IsSuccess.ShouldBeTrue();
+        user.ProfileIds.ShouldBe([kept.Id]);
+        (await StoredUserAsync(user.Id)).ProfileIds.ShouldBe([kept.Id]);
+    }
+
     private static User NewUser(string login, string displayName) => User.Create(
         Login.Create(login).Value, EmailAddress.Create($"{login}@example.com").Value, displayName, displayName);
 
@@ -181,6 +198,13 @@ public sealed class UnitOfWorkPersistenceTests(PersistenceApiFactory factory) : 
         await using var scope = factory.Services.CreateAsyncScope();
         change(scope.ServiceProvider.GetRequiredService<AppDbContext>());
         return await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<User> StoredUserAsync(Guid id)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Users.SingleAsync(user => user.Id == id, TestContext.Current.CancellationToken);
     }
 
     private async Task<bool> ExistsAsync<TAggregate>(Guid id)

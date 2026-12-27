@@ -31,12 +31,19 @@ public sealed class UnitOfWork(AppDbContext dbContext, IUserRepository users) : 
                 refusal = await FindProfileInUseAsync(cancellationToken);
             }
 
-            if (refusal is null)
+            if (refusal is not null)
             {
-                throw;
+                return Result.Failure(refusal);
             }
 
-            return Result.Failure(refusal);
+            // Ends, because it only saves again after dropping at least one profile.
+            if (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation }
+                && await DiscardDeletedProfilesAsync(cancellationToken))
+            {
+                return await SaveChangesAsync(cancellationToken);
+            }
+
+            throw;
         }
     }
 
@@ -124,6 +131,28 @@ public sealed class UnitOfWork(AppDbContext dbContext, IUserRepository users) : 
         }
 
         return null;
+    }
+
+    // A profile may be deleted between the handler reading it and the save. Its id is then one that does not exist,
+    // and those are discarded (USR-13). The foreign key that refused may be another one, so the missing profile is
+    // looked up instead of assumed.
+    private async Task<bool> DiscardDeletedProfilesAsync(CancellationToken cancellationToken)
+    {
+        var discarded = false;
+        foreach (var user in SavedRecords<User>())
+        {
+            var assigned = user.ProfileIds;
+            var existing = await dbContext.PermissionProfiles.AsNoTracking()
+                .Where(profile => assigned.Contains(profile.Id))
+                .Select(profile => profile.Id)
+                .ToListAsync(cancellationToken);
+            if (existing.Count < assigned.Count)
+            {
+                discarded |= user.AssignProfiles(existing).IsSuccess;
+            }
+        }
+
+        return discarded;
     }
 
     private List<TAggregate> SavedRecords<TAggregate>()
