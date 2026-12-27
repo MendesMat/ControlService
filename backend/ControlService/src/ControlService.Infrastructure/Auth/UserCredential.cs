@@ -10,8 +10,9 @@ public sealed class UserCredential : IdentityUser<Guid>
     /// <summary>True while the account still has a temporary password (AUTH-14).</summary>
     public bool MustChangePassword { get; set; }
 
-    /// <summary>A credential with a password that must be replaced at the first sign-in (AUTH-14): the
-    /// temporary password of a new user. Not saved; the caller adds it to the context.</summary>
+    /// <summary>A credential with a password that must be replaced at the first sign-in (AUTH-14): the temporary
+    /// password of a new user, or the one a reset sets, whose values are copied to the stored credential (AUTH-29).
+    /// Not saved by this method.</summary>
     public static UserCredential CreateWithTemporaryPassword(Guid userId, string password, IPasswordHasher<UserCredential> hasher)
     {
         var credential = CreateWithPassword(userId, password, hasher);
@@ -19,8 +20,9 @@ public sealed class UserCredential : IdentityUser<Guid>
         return credential;
     }
 
-    /// <summary>A credential with no mandatory change: the Admin's fixed demo password (AUTH-13, AUTH-15).
-    /// Not saved; the caller adds it to the context.</summary>
+    /// <summary>A credential with no mandatory change: the Admin's fixed demo password (AUTH-13, AUTH-15), or the
+    /// password a person chose, whose values the password change copies to the stored credential (AUTH-14).
+    /// Not saved by this method.</summary>
     public static UserCredential CreateWithPassword(Guid userId, string password, IPasswordHasher<UserCredential> hasher)
     {
         var id = userId.ToString();
