@@ -21,7 +21,7 @@ Este documento substitui os 33 ADRs (registros de decisão de arquitetura) que e
 
 ### O caminho de uma requisição
 
-Antes das decisões, o mapa. Este é o caminho real de "trocar a senha" (`POST /api/v1/auth/change-password`); todas as outras operações seguem o mesmo desenho.
+Antes das decisões, o mapa. O desenho mostra o caminho completo de uma requisição, que todas as operações seguem. Os passos abaixo usam como exemplo "trocar a senha" (`POST /api/v1/auth/change-password`), que só não passa pelo domínio (passo 4).
 
 ```
 Requisição
