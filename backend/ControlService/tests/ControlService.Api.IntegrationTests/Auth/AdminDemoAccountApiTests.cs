@@ -1,4 +1,5 @@
 using System.Net;
+using ControlService.Domain.Common;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace ControlService.Api.IntegrationTests.Auth;
@@ -52,6 +53,34 @@ public sealed class AdminDemoAccountApiTests(AuthApiFactory factory) : IClassFix
             HttpStatusCode.Forbidden, "forbidden", "Sua senha já foi criada. Para trocá-la, fale com o responsável pelo sistema.");
         using var signIn = await client.SignInAsync("admin", AuthTestSupport.AdminPassword);
         signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    // #97-T01
+    [Fact]
+    public async Task Admin_stays_accessible_after_five_wrong_passwords() // AUTH-36
+    {
+        using var client = factory.CreateHttpsClient();
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            using var failure = await client.SignInAsync("admin", "senha-errada-123");
+            await failure.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "invalid_credentials", "Login ou senha incorretos.");
+        }
+
+        using var response = await client.SignInAsync("admin", AuthTestSupport.AdminPassword);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    // #97-T02
+    [Fact]
+    public async Task Admin_signs_in_despite_a_lockout_already_stored() // AUTH-36
+    {
+        await AuthTestSupport.LockOutAsync(factory.Services, SystemIds.AdminUser, factory.Clock.GetUtcNow().AddMinutes(15));
+        using var client = factory.CreateHttpsClient();
+
+        using var response = await client.SignInAsync("admin", AuthTestSupport.AdminPassword);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     private static async Task<string> SignInAsAdminAsync(HttpClient client)
