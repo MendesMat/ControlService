@@ -13,28 +13,52 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
             await dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DbUpdateConcurrencyException exception)
+        catch (DbUpdateException)
         {
-            return await ConcurrencyConflict(exception, cancellationToken);
+            var conflict = await FindConflictAsync(cancellationToken);
+            if (conflict is null)
+            {
+                throw;
+            }
+
+            return Result.Failure(conflict);
         }
     }
 
-    // GetDatabaseValuesAsync returns null when the row was deleted meanwhile: there is no latest editor to name.
-    private async Task<Result> ConcurrencyConflict(DbUpdateConcurrencyException exception, CancellationToken cancellationToken)
+    // The refused row may belong to an owned list, which has neither version nor author, so the conflict is
+    // recognized by the record itself: its version in the database is no longer the one that was read (CNV-13).
+    private async Task<Error?> FindConflictAsync(CancellationToken cancellationToken)
     {
-        var entry = exception.Entries.Single();
-        var databaseValues = await entry.GetDatabaseValuesAsync(cancellationToken);
-        if (databaseValues is null)
+        var changedRecords = dbContext.ChangeTracker.Entries<AuditedAggregate>()
+            .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted)
+            .ToList();
+
+        foreach (var record in changedRecords)
         {
-            return Result.Failure(CommonErrors.NotFound);
+            var databaseValues = await record.GetDatabaseValuesAsync(cancellationToken);
+            if (databaseValues is null)
+            {
+                return CommonErrors.NotFound;
+            }
+
+            var currentVersion = databaseValues.GetValue<uint>(nameof(AuditedAggregate.Version));
+            if (currentVersion != record.Property(aggregate => aggregate.Version).OriginalValue)
+            {
+                var updatedBy = databaseValues.GetValue<Guid>(nameof(AuditedAggregate.UpdatedBy));
+                return await ConcurrencyConflictAsync(updatedBy, cancellationToken);
+            }
         }
 
-        var updatedBy = (Guid)databaseValues[nameof(AuditedAggregate.UpdatedBy)]!;
+        return null;
+    }
+
+    private async Task<Error> ConcurrencyConflictAsync(Guid updatedBy, CancellationToken cancellationToken)
+    {
         var updatedByUser = await dbContext.Users.AsNoTracking().SingleAsync(user => user.Id == updatedBy, cancellationToken);
 
-        return Result.Failure(new Error(
+        return new Error(
             "concurrency_conflict",
             $"Este cadastro foi alterado por {updatedByUser.DisplayName} enquanto você editava. Recarregue para ver a versão atual.",
-            Details: new Dictionary<string, object?> { ["updatedByName"] = updatedByUser.DisplayName }));
+            Details: new Dictionary<string, object?> { ["updatedByName"] = updatedByUser.DisplayName });
     }
 }

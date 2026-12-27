@@ -6,6 +6,7 @@ using ControlService.Domain.Users;
 using ControlService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace ControlService.Api.IntegrationTests.Persistence;
 
@@ -172,6 +173,211 @@ public sealed class ConcurrencyPersistenceTests(PersistenceApiFactory factory) :
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("not_found");
         result.Error.Message.ShouldBe("Registro não encontrado.");
+    }
+
+    // #117-T01
+    [Fact]
+    public async Task Adding_a_level_someone_else_just_added_returns_concurrency_conflict() // CNV-13
+    {
+        var users = ScreenKey.Create(ScreenKeys.Users).Value;
+        var profile = PermissionProfile.Create("Nível acrescentado pelos dois", string.Empty);
+        await SaveNewAsync(profile);
+
+        var result = await SaveAfterBrunoAsync<PermissionProfile>(
+            profile.Id,
+            brunoChange: (_, read) => read.SetLevel(users, AccessLevel.Editor),
+            adminChange: (_, read) => read.SetLevel(users, AccessLevel.Editor));
+
+        ShouldBeConflictWithBruno(result);
+        var saved = await ReadAsync<PermissionProfile>(profile.Id);
+        saved.ShouldNotBeNull();
+        saved.GetLevel(users).ShouldBe(AccessLevel.Editor);
+        await ShouldBeLastSavedByBrunoAsync(saved);
+    }
+
+    // #117-T02
+    [Fact]
+    public async Task Removing_a_level_someone_else_just_removed_returns_concurrency_conflict() // CNV-13
+    {
+        var users = ScreenKey.Create(ScreenKeys.Users).Value;
+        var profile = PermissionProfile.Create("Nível tirado pelos dois", string.Empty);
+        profile.SetLevel(users, AccessLevel.Editor);
+        await SaveNewAsync(profile);
+
+        var result = await SaveAfterBrunoAsync<PermissionProfile>(
+            profile.Id,
+            brunoChange: (_, read) => read.SetLevel(users, AccessLevel.Denied),
+            adminChange: (_, read) => read.SetLevel(users, AccessLevel.Denied));
+
+        ShouldBeConflictWithBruno(result);
+        var saved = await ReadAsync<PermissionProfile>(profile.Id);
+        saved.ShouldNotBeNull();
+        saved.Levels.ShouldBeEmpty();
+        await ShouldBeLastSavedByBrunoAsync(saved);
+    }
+
+    // #117-T03
+    [Fact]
+    public async Task Swapping_a_profile_someone_else_just_swapped_returns_concurrency_conflict() // CNV-13
+    {
+        var oldProfile = PermissionProfile.Create("Perfil trocado pelos dois", string.Empty);
+        var newProfile = PermissionProfile.Create("Perfil escolhido pelos dois", string.Empty);
+        var noemi = User.Create(
+            Login.Create("noemi.falcao").Value, EmailAddress.Create("noemi.falcao@example.com").Value, "Noemi Falcao", "Noemi Falcao");
+        noemi.AssignProfiles([oldProfile.Id]);
+        await SaveNewAsync(oldProfile, newProfile, noemi);
+
+        var result = await SaveAfterBrunoAsync<User>(
+            noemi.Id,
+            brunoChange: (_, read) => read.AssignProfiles([newProfile.Id]),
+            adminChange: (_, read) => read.AssignProfiles([newProfile.Id]));
+
+        ShouldBeConflictWithBruno(result);
+        var saved = await ReadAsync<User>(noemi.Id);
+        saved.ShouldNotBeNull();
+        saved.ProfileIds.ShouldBe([newProfile.Id]);
+        await ShouldBeLastSavedByBrunoAsync(saved);
+    }
+
+    // #117-T04
+    [Fact]
+    public async Task Deleting_a_profile_that_just_lost_a_level_returns_concurrency_conflict() // CNV-13
+    {
+        var users = ScreenKey.Create(ScreenKeys.Users).Value;
+        var profile = PermissionProfile.Create("Alterado antes da exclusão", string.Empty);
+        profile.SetLevel(users, AccessLevel.Editor);
+        await SaveNewAsync(profile);
+
+        var result = await SaveAfterBrunoAsync<PermissionProfile>(
+            profile.Id,
+            brunoChange: (_, read) => read.SetLevel(users, AccessLevel.Denied),
+            adminChange: (db, read) => db.Remove(read));
+
+        ShouldBeConflictWithBruno(result);
+        var saved = await ReadAsync<PermissionProfile>(profile.Id);
+        saved.ShouldNotBeNull();
+        saved.Levels.ShouldBeEmpty();
+        await ShouldBeLastSavedByBrunoAsync(saved);
+    }
+
+    // #117-T05
+    [Fact]
+    public async Task Adding_a_level_to_a_profile_someone_else_just_deleted_returns_not_found() // API-16
+    {
+        var users = ScreenKey.Create(ScreenKeys.Users).Value;
+        var profile = PermissionProfile.Create("Excluído antes do novo nível", string.Empty);
+        await SaveNewAsync(profile);
+
+        var result = await SaveAfterBrunoAsync<PermissionProfile>(
+            profile.Id,
+            brunoChange: (db, read) => db.Remove(read),
+            adminChange: (_, read) => read.SetLevel(users, AccessLevel.Editor));
+
+        ShouldBeNotFound(result);
+    }
+
+    // #117-T06
+    [Fact]
+    public async Task Deleting_a_profile_with_levels_someone_else_just_deleted_returns_not_found() // API-16
+    {
+        var profile = PermissionProfile.Create("Excluído pelos dois", string.Empty);
+        profile.SetLevel(ScreenKey.Create(ScreenKeys.Users).Value, AccessLevel.Editor);
+        await SaveNewAsync(profile);
+
+        var result = await SaveAfterBrunoAsync<PermissionProfile>(
+            profile.Id,
+            brunoChange: (db, read) => db.Remove(read),
+            adminChange: (db, read) => db.Remove(read));
+
+        ShouldBeNotFound(result);
+    }
+
+    // #117-T07
+    [Fact]
+    public async Task A_refusal_without_a_version_change_stays_an_unexpected_error() // API-14
+    {
+        var takenLogin = Login.Create("iris.campos").Value;
+        var iris = User.Create(takenLogin, EmailAddress.Create("iris.campos@example.com").Value, "Iris Campos", "Iris Campos");
+        var joel = User.Create(
+            Login.Create("joel.matos").Value, EmailAddress.Create("joel.matos@example.com").Value, "Joel Matos", "Joel Matos");
+        await SaveNewAsync(iris, joel);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var read = await db.Users.SingleAsync(user => user.Id == joel.Id, TestContext.Current.CancellationToken);
+        read.ChangeRecord(takenLogin, read.Email, read.DisplayName, read.FullName, read.PersonalData);
+
+        var exception = await Should.ThrowAsync<DbUpdateException>(
+            () => unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken));
+
+        var postgresException = exception.InnerException.ShouldBeOfType<PostgresException>();
+        postgresException.SqlState.ShouldBe("23505");
+        postgresException.ConstraintName.ShouldBe("ix_users_login");
+    }
+
+    private async Task SaveNewAsync(params AuditedAggregate[] records)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.AddRange(records);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Both read the record before either saves. Bruno saves first; the result is the one of the Admin's save.
+    private async Task<Result> SaveAfterBrunoAsync<TAggregate>(
+        Guid id, Action<AppDbContext, TAggregate> brunoChange, Action<AppDbContext, TAggregate> adminChange)
+        where TAggregate : AuditedAggregate
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var brunoScope = factory.Services.CreateAsyncScope();
+        await using var adminScope = factory.Services.CreateAsyncScope();
+        var brunoDb = brunoScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var adminDb = adminScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var bruno = await GetOrCreateBrunoAsync(brunoDb, cancellationToken);
+        var readByBruno = await brunoDb.FindAsync<TAggregate>([id], cancellationToken);
+        var readByAdmin = await adminDb.FindAsync<TAggregate>([id], cancellationToken);
+
+        factory.CurrentUser.UserId = bruno.Id;
+        brunoChange(brunoDb, readByBruno.ShouldNotBeNull());
+        await brunoDb.SaveChangesAsync(cancellationToken);
+
+        factory.CurrentUser.UserId = SystemIds.AdminUser;
+        adminChange(adminDb, readByAdmin.ShouldNotBeNull());
+        return await adminScope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<TAggregate?> ReadAsync<TAggregate>(Guid id)
+        where TAggregate : AuditedAggregate
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.FindAsync<TAggregate>([id], TestContext.Current.CancellationToken);
+    }
+
+    private static void ShouldBeConflictWithBruno(Result result)
+    {
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("concurrency_conflict");
+        result.Error.Message.ShouldBe(
+            "Este cadastro foi alterado por Bruno Lima enquanto você editava. Recarregue para ver a versão atual.");
+        result.Error.Details.ShouldNotBeNull();
+        result.Error.Details["updatedByName"].ShouldBe("Bruno Lima");
+    }
+
+    private static void ShouldBeNotFound(Result result)
+    {
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("not_found");
+        result.Error.Message.ShouldBe("Registro não encontrado.");
+    }
+
+    private async Task ShouldBeLastSavedByBrunoAsync(AuditedAggregate saved)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var bruno = await GetOrCreateBrunoAsync(db, TestContext.Current.CancellationToken);
+        saved.UpdatedBy.ShouldBe(bruno.Id);
     }
 
     // Bruno Lima is the conflict's actor, and must exist in `users` because the authorship columns are
