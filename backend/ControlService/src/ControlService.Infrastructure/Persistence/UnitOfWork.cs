@@ -1,6 +1,11 @@
 using ControlService.Application.Common;
+using ControlService.Application.PermissionProfiles;
+using ControlService.Application.Users;
 using ControlService.Domain.Common;
+using ControlService.Domain.PermissionProfiles;
+using ControlService.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ControlService.Infrastructure.Persistence;
 
@@ -13,15 +18,20 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
             await dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
-            var conflict = await FindConflictAsync(cancellationToken);
-            if (conflict is null)
+            var refusal = await FindConflictAsync(cancellationToken);
+            if (refusal is null && exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                refusal = await FindDuplicateAsync(cancellationToken);
+            }
+
+            if (refusal is null)
             {
                 throw;
             }
 
-            return Result.Failure(conflict);
+            return Result.Failure(refusal);
         }
     }
 
@@ -51,6 +61,51 @@ public sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
 
         return null;
     }
+
+    // The handlers check for duplicates before saving, but two saves that cross both pass that check, and the unique
+    // index refuses the second (USR-03, USR-06, PERM-17). The record that holds the value is looked up, since the
+    // message needs it and the database names only the first index violated.
+    private async Task<Error?> FindDuplicateAsync(CancellationToken cancellationToken) =>
+        await FindDuplicateUserAsync(cancellationToken) ?? await FindDuplicateProfileAsync(cancellationToken);
+
+    private async Task<Error?> FindDuplicateUserAsync(CancellationToken cancellationToken)
+    {
+        foreach (var user in SavedRecords<User>())
+        {
+            var others = dbContext.Users.AsNoTracking().Where(other => other.Id != user.Id);
+            var loginOwner = await others.SingleOrDefaultAsync(other => other.Login == user.Login, cancellationToken);
+            var displayNameOwner = await others.SingleOrDefaultAsync(
+                other => other.NormalizedDisplayName == user.NormalizedDisplayName, cancellationToken);
+            if (loginOwner is not null || displayNameOwner is not null)
+            {
+                return UserErrors.Duplicates(loginOwner?.Login.Value, displayNameOwner?.DisplayName);
+            }
+        }
+
+        return null;
+    }
+
+    private async Task<Error?> FindDuplicateProfileAsync(CancellationToken cancellationToken)
+    {
+        foreach (var profile in SavedRecords<PermissionProfile>())
+        {
+            var nameOwner = await dbContext.PermissionProfiles.AsNoTracking().SingleOrDefaultAsync(
+                other => other.Id != profile.Id && other.NormalizedName == profile.NormalizedName, cancellationToken);
+            if (nameOwner is not null)
+            {
+                return PermissionProfileErrors.NameTaken(nameOwner.Name);
+            }
+        }
+
+        return null;
+    }
+
+    private List<TAggregate> SavedRecords<TAggregate>()
+        where TAggregate : AuditedAggregate =>
+        dbContext.ChangeTracker.Entries<TAggregate>()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified)
+            .Select(entry => entry.Entity)
+            .ToList();
 
     private async Task<Error> ConcurrencyConflictAsync(Guid updatedBy, CancellationToken cancellationToken)
     {
