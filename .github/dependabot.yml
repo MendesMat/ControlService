@@ -17,6 +17,7 @@ updates:
       testing:
         patterns: ["xunit*", "Shouldly", "NetArchTest.*", "Testcontainers*"]
     # The project stays on .NET 10, the LTS version (decision 1). The major version of these packages follows .NET.
+    # When the project gets a new package whose major version follows .NET, add its name here.
     # Remove this when the project moves to another .NET version.
     ignore:
       - dependency-name: "Microsoft.AspNetCore.*"
