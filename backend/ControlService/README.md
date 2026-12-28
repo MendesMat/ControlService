@@ -18,7 +18,7 @@ Depois, para subir o sistema:
 dotnet run --project src/ControlService.AppHost
 ```
 
-O Aspire sobe o PostgreSQL e a API. O console mostra o link de login do **painel do Aspire** (`https://localhost:17150/login?t=...`), com os endereços, logs e situação de cada parte. No Visual Studio, basta escolher `ControlService.AppHost` como projeto de inicialização e apertar F5.
+Na primeira vez, o build baixa o programa de linha de comando do Aspire (cerca de 180 MB) e demora mais. O Aspire sobe o PostgreSQL e a API. O console mostra o link de login do **painel do Aspire** (`https://localhost:17150/login?t=...`), com os endereços, logs e situação de cada parte. No Visual Studio, basta escolher `ControlService.AppHost` como projeto de inicialização e apertar F5.
 
 | O quê | Endereço |
 |---|---|

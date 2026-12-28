@@ -64,7 +64,7 @@ cd backend/ControlService
 dotnet run --project src/ControlService.AppHost
 ```
 
-The console prints the Aspire dashboard login link. The interactive API reference is at `https://localhost:7243/scalar`.
+The first build downloads the Aspire CLI from NuGet (about 180 MB), so it takes longer. The console prints the Aspire dashboard login link. The interactive API reference is at `https://localhost:7243/scalar`.
 
 Run the tests:
 

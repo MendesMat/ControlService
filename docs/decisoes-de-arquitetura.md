@@ -606,7 +606,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
    As ferramentas são o xUnit v3, que é o framework de testes, e o Shouldly, que escreve as conferências (`result.IsSuccess.ShouldBeTrue()`). Os testes de integração sobem a API inteira em memória (`WebApplicationFactory`) contra um PostgreSQL real, num contêiner que o próprio teste liga e desliga (Testcontainers). Há um contêiner só para todos os testes:
 
    ```csharp
-   private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.3").Build();
+   private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6").Build();
    ```
 
    Cada comportamento é testado em **uma camada só**, a mais barata que o prova: a regra de um Value Object, no domínio; uma operação, pelo endpoint.
@@ -761,9 +761,9 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
    Um comando (`dotnet run --project src/ControlService.AppHost`) sobe o PostgreSQL num contêiner, entrega a *connection string* à API, inicia a API e abre um painel com os logs e os tempos de cada requisição. Um segundo projeto, o `ServiceDefaults`, é o modelo do Aspire para a telemetria e os *health checks* (decisão 32).
 2. **Que problema resolve.** Quem clona o repositório roda o sistema inteiro só com o Docker e o SDK do .NET, sem instalar o PostgreSQL nem editar uma connection string.
 3. **O que acontece sem isso.** Um `docker-compose.yml`, mais a connection string copiada à mão para a configuração.
-4. **Quanto custa.** Dois projetos a mais na solução, e uma ferramenta nova, que muda rápido. Serve só ao desenvolvimento: a publicação usa a imagem da decisão 33.
+4. **Quanto custa.** Dois projetos a mais na solução, e uma ferramenta nova, que muda rápido: a Microsoft só dá suporte à versão mais recente, então cada versão nova pede uma atualização. Desde a versão 17, o build também depende do *Aspire CLI* (o programa de linha de comando do Aspire), que ele baixa sozinho do NuGet na primeira vez (cerca de 180 MB); se o download falhar, o build para com o erro `ASPIRE009`. Serve só ao desenvolvimento: a publicação usa a imagem da decisão 33.
 5. **Alternativas mais simples.** O Docker Compose, que é mais conhecido. Ou o PostgreSQL instalado na máquina.
-6. **Por que escolhemos assim.** Já está construído, e o painel entrega a observabilidade local sem nenhuma configuração.
+6. **Por que escolhemos assim.** Já está construído, e o painel entrega a observabilidade local sem nenhuma configuração. Reavaliada em 2026-12-28 (issue #161): o projeto passou do Aspire 13.6, já sem suporte, para o 17. O `AppHost` usa o SDK comum do .NET, inicia a API pelo caminho do projeto (`AddDotnetProject`) e define `ASPIRE_NON_INTERACTIVE`, para o CLI não mexer na confiança do certificado, que é uma configuração de segurança da máquina.
 
 - **Onde ver no código:** [AppHost.cs](../backend/ControlService/src/ControlService.AppHost/AppHost.cs), [Extensions.cs](../backend/ControlService/src/ControlService.ServiceDefaults/Extensions.cs), e a linha `builder.AddServiceDefaults()` do [Program.cs](../backend/ControlService/src/ControlService.API/Program.cs).
 - **Em uma frase:** um comando sobe o banco e a API já ligados um ao outro, e abre um painel para ver o que acontece.

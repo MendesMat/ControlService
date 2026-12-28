@@ -12,6 +12,8 @@ dotnet run --project src/ControlService.AppHost
 
 Aspire starts PostgreSQL and the API. The console prints the dashboard login link.
 
+The first build after a clone or an Aspire update downloads the Aspire CLI from NuGet (about 180 MB, with a 120-second limit). If it fails, the build stops with `ASPIRE009`, and the message gives the diagnostic command. Do not install the CLI by hand: the build fetches the version that matches the packages.
+
 | Resource | Address |
 |---|---|
 | Aspire dashboard | `https://localhost:17150` (login link with `?t=` in the console) |
@@ -113,7 +115,7 @@ dotnet dev-certs https --check --trust
 
 For automated checks against an untrusted certificate, use `curl.exe -k`; do not install or trust certificates.
 
-The AppHost keeps `ASPIRE010` suppressed: the Aspire CLI bundle tries to trust the development certificate on start (see the comment in `ControlService.AppHost.csproj`).
+The Aspire CLI tries to trust the development certificate on start. Both profiles of the AppHost `launchSettings.json` set `ASPIRE_NON_INTERACTIVE=true` to stop it: keep it, also in any new profile, and set it in the shell before running the AppHost without a launch profile.
 
 ## Line endings and generated code
 
