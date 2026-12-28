@@ -2,12 +2,13 @@
 
 Detailed instructions for AI coding agents. The entry point, with the non-negotiable rules, is [AGENTS.md](../../AGENTS.md) at the repository root. The business rules themselves are in [docs/product](../product/); the map of all documentation is the [docs index](../README.md).
 
-## The five commands
+## The commands
 
-Work on issues goes through five commands, each one a skill in `.claude/skills/`. They run only when the owner asks for them by name, typed or on a voice call ([AGENTS.md](../../AGENTS.md#workflow-five-commands)). Their skills set `disable-model-invocation: true`: Claude Code loads one when its name is typed; in any other case, the agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
+Work on issues and milestones goes through these commands, each one a skill in `.claude/skills/`. They run only when the owner asks for them by name, typed or on a voice call ([AGENTS.md](../../AGENTS.md#workflow-the-commands)). Their skills set `disable-model-invocation: true`: Claude Code loads one when its name is typed; in any other case, the agent reads the file. What they produce for the owner (issue bodies, final reports, review reports and triage summaries) is in Portuguese.
 
 | Command | Skill | Ends with |
 |---|---|---|
+| `/abrir-milestone` | [abrir-milestone](../../.claude/skills/abrir-milestone/SKILL.md) | The finished milestone closed and the next one open, with draft issues, their dependencies and the queue; the queue check ends with `queue ok` |
 | `/levantar-issue <n>` | [levantar-issue](../../.claude/skills/levantar-issue/SKILL.md) | The issue rewritten on GitHub: scope, numbered tests, acceptance criteria; label `status:ready` |
 | `/executar-issue <n>` | [executar-issue](../../.claude/skills/executar-issue/SKILL.md) | The pull request open with CI green, and the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | [revisar-issue](../../.claude/skills/revisar-issue/SKILL.md) | Findings by severity, as a pull request comment, for the owner to decide; label `status:approved` or `status:changes-requested`. It changes no code |
@@ -16,7 +17,7 @@ Work on issues goes through five commands, each one a skill in `.claude/skills/`
 
 Without a number, `/levantar-issue` and `/executar-issue` take the next issue of the [queue](workflows/issue-queue.md), `/revisar-issue` takes the one waiting for review (with more than one, it asks which), and `/concluir-issue` takes the approved one, if it is the only one. A problem any command sees outside the scope of its issue becomes a `triage` issue ([recording an out-of-scope finding](workflows/issue-queue.md#recording-an-out-of-scope-finding)), and `/triar-issues` decides where it goes.
 
-Each command checks the issue's `status:*` label before starting and changes it at the end, except `/concluir-issue`, which closes the issue with the label `status:approved` it already has. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
+Each command that works on one issue checks its `status:*` label before starting and changes it at the end, except `/concluir-issue`, which closes the issue with the label `status:approved` it already has. The labels, the entry state of each command and the one-issue-at-a-time rule are in [AGENTS.md, "Issue states"](../../AGENTS.md#issue-states).
 
 ## Guides
 
@@ -41,7 +42,7 @@ Each command checks the issue's `status:*` label before starting and changes it 
 
 ## For the owner
 
-[trabalhando-com-agentes.md](trabalhando-com-agentes.md) (Portuguese): how to use the five commands, read the final report and decide on review findings.
+[trabalhando-com-agentes.md](trabalhando-com-agentes.md) (Portuguese): how to use the commands, read the final report and decide on review findings.
 
 ## Enforced rules
 

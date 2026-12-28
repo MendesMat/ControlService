@@ -9,7 +9,7 @@ effort: high
 
 # /revisar-issue
 
-Third of the five commands (`AGENTS.md`, "Workflow: five commands"). It works best in a **new conversation**: whoever wrote the code tends to defend it.
+One of the workflow commands (`AGENTS.md`, "Workflow: the commands"). It works best in a **new conversation**: whoever wrote the code tends to defend it.
 
 **The review only reports.** It changes no code, makes no commit and pushes nothing. The fixes the owner chooses are made by `/executar-issue`, in re-execution, in a new conversation, and then reviewed again. Recording an out-of-scope finding as a GitHub issue (below) does not change this rule.
 

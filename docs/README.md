@@ -8,7 +8,7 @@ Everything about Control Service that is not code: what the system does, how the
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Understand the product                  | [product/overview.md](product/overview.md), then [product/glossary.md](product/glossary.md)                                                            |
 | Implement or change a feature           | Its file in [product/features/](product/features/), plus [product/conventions.md](product/conventions.md) and [api/conventions.md](api/conventions.md) |
-| Add a new screen                        | [product/features/template.md](product/features/template.md), then the `/levantar-issue` command ([agents/](agents/README.md#the-five-commands))   |
+| Add a new screen                        | [product/features/template.md](product/features/template.md), then the `/levantar-issue` command ([agents/](agents/README.md#the-commands))   |
 | Know why the system is built this way   | [decisoes-de-arquitetura.md](decisoes-de-arquitetura.md) (Portuguese)                                                                                                                                  |
 | Check what is still undecided           | [product/open-questions.md](product/open-questions.md)                                                                                                 |
 | Work on the front-end                   | [frontend/](frontend/README.md)                                                                                                                        |
@@ -63,7 +63,7 @@ Every rule has a stable ID, so that tests, pull requests and conversations can c
 
 ## Writing conventions
 
-- **English** for everything, except user-facing messages (Portuguese, verbatim, CNV-16), wire values (`negado`, `gerenciamento/usuarios`) the owner's personal guide ([agents/trabalhando-com-agentes.md](agents/trabalhando-com-agentes.md)), and what the five commands produce for the owner: issue bodies, reports and comments.
+- **English** for everything, except user-facing messages (Portuguese, verbatim, CNV-16), wire values (`negado`, `gerenciamento/usuarios`) the owner's personal guide ([agents/trabalhando-com-agentes.md](agents/trabalhando-com-agentes.md)), and what the workflow commands produce for the owner: issue bodies, reports and comments.
 - **One topic per file**, named in kebab-case. Link instead of copying: each fact lives in one place.
 - **Relative links** between documents, so they work on GitHub, in the IDE and in Obsidian.
 - **Documentation changes with the code**, in the same pull request ([documentation guide](agents/guides/documentation.md)).
