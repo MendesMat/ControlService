@@ -51,7 +51,7 @@ A problem a command sees outside the scope of its issue is recorded on GitHub, n
    gh issue create --title "<title in English>" --body-file <file> --label triage
    ```
 
-   Add the "Dependências" section to the body, and the "Blocked by" relations if there are any ([Dependencies](#dependencies)).
+   Fill in the "Dependências" section of the template, and record the "Blocked by" relations if there are any ([Dependencies](#dependencies)).
 
 4. **A similar open issue:** comment on it where the problem appeared again: `gh issue comment <m> --body-file <file>`.
 5. **A similar issue closed as not planned:** neither create nor comment; the owner already discarded the problem. Only cite its number in the report.
