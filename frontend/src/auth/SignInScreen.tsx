@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from "react";
-import { Notice } from "../common/Notice";
+import { Notice, type NoticeProps } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { signIn } from "./authApi";
@@ -13,11 +13,15 @@ function findBlankFields(login: string, password: string): FieldErrors {
   };
 }
 
-export function SignInScreen({ onSignIn }: { onSignIn: (accessToken: string) => void }) {
+type SignInScreenProps = { farewell: string; onSignIn: (accessToken: string) => void };
+
+export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
 
-  const [refusal, setRefusal] = useState("");
+  const [notice, setNotice] = useState<NoticeProps | null>(
+    farewell ? { tone: "info", message: farewell } : null,
+  );
 
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -33,13 +37,13 @@ export function SignInScreen({ onSignIn }: { onSignIn: (accessToken: string) => 
     if (found.login) return loginField.current?.focus();
     if (found.password) return passwordField.current?.focus();
 
-    setRefusal("");
+    setNotice(null);
     setIsSending(true);
     try {
       const session = await signIn(trimmedLogin, password);
       onSignIn(session.accessToken);
     } catch (error) {
-      setRefusal((error as Error).message);
+      setNotice({ tone: "error", message: (error as Error).message });
       setIsSending(false);
     }
   }
@@ -48,7 +52,7 @@ export function SignInScreen({ onSignIn }: { onSignIn: (accessToken: string) => 
     <main>
       <PageTitle>Entrar</PageTitle>
       <p>Use o seu login e a sua senha.</p>
-      {refusal && <Notice tone="error" message={refusal} />}
+      {notice && <Notice {...notice} />}
       <form onSubmit={submit}>
         <TextField
           label="Login"

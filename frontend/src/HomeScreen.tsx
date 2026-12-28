@@ -1,13 +1,35 @@
+import { useState } from "react";
+import { signOut } from "./auth/authApi";
 import { ApiError } from "./common/ApiError";
 import { Notice } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
 
-export function HomeScreen() {
+function isSessionOver(error: unknown) {
+  return error instanceof ApiError && error.status === 401;
+}
+
+type HomeScreenProps = { accessToken: string; onSignOut: () => void };
+
+export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
+  const [failure, setFailure] = useState("");
+
+  async function leave() {
+    setFailure("");
+    try {
+      await signOut(accessToken);
+    } catch (error) {
+      if (!isSessionOver(error)) return setFailure((error as Error).message);
+    }
+    onSignOut();
+  }
+
   return (
     <>
       <TopBar>
-        <button type="button">Sair</button>
+        <button type="button" onClick={leave}>
+          Sair
+        </button>
       </TopBar>
       <main>
         {failure && <Notice tone="error" message={failure} />}

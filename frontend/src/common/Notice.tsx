@@ -1,4 +1,4 @@
-type NoticeProps = { tone: "error" | "info"; message: string };
+export type NoticeProps = { tone: "error" | "info"; message: string };
 
 export function Notice({ tone, message }: NoticeProps) {
   return (
