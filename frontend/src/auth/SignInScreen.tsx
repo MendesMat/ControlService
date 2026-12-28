@@ -64,6 +64,8 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
           <TextField
             label="Login"
             type="text"
+            autoComplete="username"
+            autoCapitalize="off"
             ref={loginField}
             value={login}
             error={errors.login}
@@ -76,6 +78,7 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
           <TextField
             label="Senha"
             type="password"
+            autoComplete="current-password"
             ref={passwordField}
             value={password}
             error={errors.password}

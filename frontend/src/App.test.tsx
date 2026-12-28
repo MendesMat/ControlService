@@ -363,3 +363,14 @@ test("removes the previous notice when a field is left blank", async () => {
   expect(screen.queryByText("Login ou senha incorretos.")).toBeNull();
   expect(fieldError("Senha")).toBe("Informe a senha.");
 });
+
+// #143-T25
+test("identifies the fields to the browser", () => {
+  render(<App />);
+  const login = screen.getByLabelText("Login");
+  const password = screen.getByLabelText("Senha");
+
+  expect(login.getAttribute("autocomplete")).toBe("username");
+  expect(login.getAttribute("autocapitalize")).toBe("off");
+  expect(password.getAttribute("autocomplete")).toBe("current-password");
+});
