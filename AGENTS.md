@@ -121,7 +121,7 @@ Details: [testing guide](docs/agents/guides/testing.md).
 
 ## Commands
 
-Run from `backend/ControlService`, except the queue check, which runs from the repository root. Each one was verified on this machine.
+Run from `backend/ControlService`, except the queue check, which runs from the repository root, and the front-end check, which runs from `frontend/`. Each one was verified on this machine.
 
 | Purpose | Command |
 |---|---|
@@ -130,6 +130,7 @@ Run from `backend/ControlService`, except the queue check, which runs from the r
 | All tests (the integration tests need Docker Desktop running) | `dotnet test --solution ControlService.slnx` |
 | Tests of one project, filtered | `dotnet test --project tests/ControlService.Domain.Tests --filter-method '*Cpf*'` |
 | Style and formatting check | `dotnet format ControlService.slnx --verify-no-changes` |
+| Format, lint, test and build the front-end; required when `frontend/` changed, besides `check.ps1` | `npm run check`, from `frontend/` (after `npm ci`) |
 | Run the system (needs Docker Desktop) | `dotnet run --project src/ControlService.AppHost` |
 | Check the issue queue against GitHub (from the repository root) | `powershell.exe -NoProfile -File scripts/check-issue-queue.ps1` |
 | Add an EF Core migration after a model change (needs `dotnet tool restore` once per clone) | `dotnet ef migrations add <Name> --project src/ControlService.Infrastructure --startup-project src/ControlService.Infrastructure --output-dir Persistence/Migrations` |
