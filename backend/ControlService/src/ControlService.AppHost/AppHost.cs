@@ -14,7 +14,7 @@ var postgres = builder.AddPostgres("postgres")
 
 var database = postgres.AddDatabase("controlservice");
 
-builder.AddProject<Projects.ControlService_API>("api", launchProfileName: "https")
+builder.AddDotnetProject("api", "../ControlService.API/ControlService.API.csproj", options => options.LaunchProfileName = "https")
     .WithReference(database)
     .WaitFor(database);
 
