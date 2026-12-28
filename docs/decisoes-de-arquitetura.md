@@ -890,7 +890,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 ### 37. Front-end com uma pasta por funcionalidade
 
-1. **O que é.** Em `frontend/src/`, cada funcionalidade tem a sua pasta, com o mesmo nome que ela tem no back-end (`auth/` é a primeira). O que todas usam fica em `common/`: o cliente HTTP, o erro da API, o campo, o botão, o aviso, as cores e as medidas. O `App.tsx` monta o sistema, como o `Program.cs` no back-end, e pode importar tudo. As dependências têm uma direção só: `common/` não importa nenhuma funcionalidade, e uma funcionalidade não importa outra.
+1. **O que é.** Em `frontend/src/`, cada funcionalidade tem a sua pasta, com o mesmo nome que ela tem no back-end (`auth/` é a primeira). O que todas usam fica em `common/`: o cliente HTTP, o erro da API, o campo, o botão, o aviso, as cores e as medidas. O `App.tsx` monta o sistema, como o `Program.cs` no back-end, e pode importar tudo. A página mostrada depois da entrada (`HomeScreen.tsx`) fica ao lado dele e faz parte dessa montagem. As dependências têm uma direção só: `common/` não importa nenhuma funcionalidade, e uma funcionalidade não importa outra.
 2. **Que problema resolve.** Com 20 telas, é preciso saber onde cada coisa está e o que pode ser mudado sem quebrar o resto.
 3. **O que acontece sem isso.** Uma pasta por tipo de arquivo (todos os componentes juntos, todas as chamadas juntas) espalha cada funcionalidade, e telas passam a depender umas das outras.
 4. **Quanto custa.** Algo que duas funcionalidades usam precisa ir para `common/`. Por enquanto, a direção das importações é conferida na revisão.

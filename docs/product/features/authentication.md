@@ -68,6 +68,8 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 |---|---|
 | AUTH-38 | **Sair** ends the session on the server and shows the sign-in screen with *"Você saiu do sistema."*. A 401 answer has the same result, since there is no session left to end. On any other failure the person stays signed in and sees why: the system never says that someone left while the session may still be open. |
 
+**Known limitation.** The access token lasts 15 minutes and the session 8 hours (AUTH-17). After the first 15 minutes, **Sair** receives a 401 while the session is still open on the server. Nothing resumes a session yet, so this has no effect today. [Issue 144](https://github.com/MendesMat/ControlService/issues/144), which resumes the session when the page opens, renews the token before signing out.
+
 ## Passwords
 
 | ID | Rule |

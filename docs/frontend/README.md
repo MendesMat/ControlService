@@ -9,8 +9,9 @@ Back-end work does not need this document: the contract between both sides is in
 | Path | Content |
 |---|---|
 | `frontend/src/App.tsx` | Puts the system together, as `Program.cs` does in the back-end, and may import everything |
+| `frontend/src/HomeScreen.tsx` | The plain page shown after sign-in, with **Sair**. It is part of putting the system together, like `App.tsx` |
 | `frontend/src/auth/` | The sign-in screen and the calls `signIn` and `signOut` |
-| `frontend/src/common/` | What any feature uses: HTTP client, `ApiError`, field, button, notice, title, top bar, colors and measures |
+| `frontend/src/common/` | What any feature uses: HTTP client, `ApiError`, error message, field, button, notice, title, top bar, colors and measures |
 | `frontend/src/testing/` | The hand-written substitute of `fetch` used by the tests |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
