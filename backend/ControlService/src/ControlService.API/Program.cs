@@ -51,6 +51,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// The front-end build in wwwroot, served without signing in (decision 36). Without the folder, nothing is served.
+app.UseFileServer();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

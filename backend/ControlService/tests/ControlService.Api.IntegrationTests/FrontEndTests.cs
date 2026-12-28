@@ -1,0 +1,21 @@
+using System.Net;
+using ControlService.Api.IntegrationTests.Common;
+
+namespace ControlService.Api.IntegrationTests;
+
+public sealed class FrontEndTests(FrontEndFactory factory) : IClassFixture<FrontEndFactory>
+{
+    // #142-T01
+    [Fact]
+    public async Task The_start_page_is_served_at_the_root_without_signing_in() // decision 36
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .ShouldBe(FrontEndFactory.IndexHtml);
+    }
+}
