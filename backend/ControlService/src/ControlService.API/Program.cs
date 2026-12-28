@@ -51,6 +51,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// The front-end build in wwwroot, served without signing in (decision 36). Without the folder, nothing is served.
+// no-cache makes the browser check for a new version, so an old page never asks for files that no longer exist.
+var frontEnd = new FileServerOptions();
+frontEnd.StaticFileOptions.OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache";
+app.UseFileServer(frontEnd);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

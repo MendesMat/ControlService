@@ -49,7 +49,7 @@ Tudo o que o projeto cria no Docker começa com **`controlservice-`**, para ser 
 |---|---|---|---|
 | `controlservice-postgres` | Container | Banco de dados PostgreSQL | Aspire, ao rodar o AppHost |
 | `controlservice-postgres-data` | Volume | Os arquivos do banco. É aqui que os dados ficam guardados. | Aspire, ao rodar o AppHost |
-| `controlservice-api:dev` | Imagem | A API empacotada para rodar em container (usada na publicação) | Você, com `docker build` (abaixo) |
+| `controlservice-api:dev` | Imagem | A API e o front-end empacotados para rodar em container (usada na publicação) | Você, com `docker build` (abaixo) |
 
 **Por que o container continua ligado depois que paro o sistema?** Ele é *persistente*: o Aspire reaproveita o mesmo container no próximo início, o que deixa a subida mais rápida e evita conflito de nomes. Ao terminar o dia, pare-o no Docker Desktop (botão ■). Da próxima vez, o Aspire o liga de novo sozinho.
 
@@ -59,17 +59,17 @@ Tudo o que o projeto cria no Docker começa com **`controlservice-`**, para ser 
 
 ### Gerar e testar a imagem da API
 
-Rode na pasta `backend/ControlService`:
+Rode na **raiz do repositório**, porque a imagem inclui o back-end e o front-end:
 
-```bash
-docker build -f src/ControlService.API/Dockerfile -t controlservice-api:dev .
+```powershell
+docker build -f backend/ControlService/src/ControlService.API/Dockerfile -t controlservice-api:dev .
 ```
 
-```bash
-docker run --rm --name controlservice-api -p 127.0.0.1:8080:8080 -e ASPNETCORE_ENVIRONMENT=Development controlservice-api:dev
+```powershell
+docker run --rm --name controlservice-api -p 127.0.0.1:8080:8080 -e Admin__Email=admin@example.com -e "Auth__SigningKey=$([guid]::NewGuid().ToString('N'))$([guid]::NewGuid().ToString('N'))" controlservice-api:dev
 ```
 
-Depois abra `http://localhost:8080/health`. Publique sempre as portas em `127.0.0.1` (como acima): assim o container só é acessível do seu computador, e o `localhost` funciona. Nesta máquina, publicar sem o `127.0.0.1` faz `localhost` travar, por causa do encaminhamento IPv6 do Docker Desktop.
+Depois abra `http://localhost:8080`. O comando é para PowerShell e passa as duas configurações que a API exige para iniciar: o e-mail do Admin e a chave que assina os tokens, gerada na hora. Ele não liga a um banco de dados: serve para conferir que a imagem inicia e entrega as páginas, e as operações de `/api` que usam o banco falham. Para o sistema completo, rode o AppHost. Publique sempre as portas em `127.0.0.1` (como acima): assim o container só é acessível do seu computador, e o `localhost` funciona. Nesta máquina, publicar sem o `127.0.0.1` faz `localhost` travar, por causa do encaminhamento IPv6 do Docker Desktop.
 
 ## Projetos e o que cada um pode enxergar
 

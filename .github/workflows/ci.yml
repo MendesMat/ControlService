@@ -107,4 +107,6 @@ jobs:
 
       # Validates the Dockerfile only: the image is built here but never published.
       - name: Build image
-        run: docker build --file src/ControlService.API/Dockerfile --tag controlservice-api:ci .
+        run: docker build --file backend/ControlService/src/ControlService.API/Dockerfile --tag controlservice-api:ci .
+        # The image takes the back-end and the front-end, so the build starts at the repository root.
+        working-directory: .
