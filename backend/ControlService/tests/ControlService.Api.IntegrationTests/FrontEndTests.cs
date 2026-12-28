@@ -32,4 +32,15 @@ public sealed class FrontEndTests(FrontEndFactory factory) : IClassFixture<Front
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
             .ShouldBe(FrontEndFactory.Script);
     }
+
+    // #142-T03
+    [Fact]
+    public async Task The_browser_is_asked_to_check_whether_the_page_changed() // decision 36
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
+
+        response.Headers.CacheControl.ShouldNotBeNull().NoCache.ShouldBeTrue();
+    }
 }
