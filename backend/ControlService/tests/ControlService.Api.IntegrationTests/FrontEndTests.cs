@@ -18,4 +18,18 @@ public sealed class FrontEndTests(FrontEndFactory factory) : IClassFixture<Front
         (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
             .ShouldBe(FrontEndFactory.IndexHtml);
     }
+
+    // #142-T02
+    [Fact]
+    public async Task The_files_the_page_uses_are_served() // decision 36
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/assets/app.js", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("text/javascript");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .ShouldBe(FrontEndFactory.Script);
+    }
 }
