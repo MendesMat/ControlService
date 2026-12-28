@@ -15,7 +15,7 @@ namespace ControlService.Api.IntegrationTests.Common;
 /// shares it instead of starting its own, since Program now needs a database to start.</summary>
 public sealed class PostgresContainerFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.3").Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6").Build();
 
     public string ConnectionString => _container.GetConnectionString();
 
