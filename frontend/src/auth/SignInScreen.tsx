@@ -40,10 +40,10 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
     const trimmedLogin = login.trim();
     const found = findBlankFields(trimmedLogin, password);
     setErrors(found);
+    setNotice(null);
     if (found.login) return loginField.current?.focus();
     if (found.password) return passwordField.current?.focus();
 
-    setNotice(null);
     setIsSending(true);
     try {
       const session = await signIn(trimmedLogin, password);

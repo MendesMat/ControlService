@@ -345,3 +345,21 @@ test("shows the generic message when an unexpected error happens", async () => {
 
   expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
 });
+
+// #143-T24
+test("removes the previous notice when a field is left blank", async () => {
+  fakeApi(
+    json(401, {
+      code: "invalid_credentials",
+      message: "Login ou senha incorretos.",
+    }),
+  );
+  const user = await submitSignIn();
+  await screen.findByRole("alert");
+
+  await user.clear(screen.getByLabelText("Senha"));
+  await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+  expect(screen.queryByText("Login ou senha incorretos.")).toBeNull();
+  expect(fieldError("Senha")).toBe("Informe a senha.");
+});
