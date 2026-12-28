@@ -854,11 +854,11 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ## Bloco E — Front-end
 
-As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem o projeto e a página inicial. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
+As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada e a saída. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
-**O projeto está criado, com a página inicial; as telas ainda não estão construídas.**
+**Já existem a tela de entrada e a saída; as demais telas ainda não estão construídas.**
 
 1. **O que é.** Três ferramentas. O *React* é uma biblioteca que monta a tela em *componentes*, pedaços reutilizáveis como um campo, uma tabela ou uma aba. O *TypeScript* é o JavaScript com tipos, conferidos antes de o programa rodar, como o compilador faz no C#. O *Vite* serve a página enquanto se desenvolve e gera o *build*: os arquivos finais que o navegador baixa.
 2. **Que problema resolve.** O protótipo é um arquivo único de 5.278 linhas, difícil de testar e de crescer para 20 telas.
@@ -887,6 +887,18 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 - **Onde ver no código:** [Program.cs](../backend/ControlService/src/ControlService.API/Program.cs), [Dockerfile](../backend/ControlService/src/ControlService.API/Dockerfile), [FrontEndTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/FrontEndTests.cs).
 - **Em uma frase:** a mesma API entrega as telas e os dados, então o cookie funciona sem CORS.
+
+### 37. Front-end com uma pasta por funcionalidade
+
+1. **O que é.** Em `frontend/src/`, cada funcionalidade tem a sua pasta, com o mesmo nome que ela tem no back-end (`auth/` é a primeira). O que todas usam fica em `common/`: o cliente HTTP, o erro da API, o campo, o botão, o aviso, as cores e as medidas. O `App.tsx` monta o sistema, como o `Program.cs` no back-end, e pode importar tudo. As dependências têm uma direção só: `common/` não importa nenhuma funcionalidade, e uma funcionalidade não importa outra.
+2. **Que problema resolve.** Com 20 telas, é preciso saber onde cada coisa está e o que pode ser mudado sem quebrar o resto.
+3. **O que acontece sem isso.** Uma pasta por tipo de arquivo (todos os componentes juntos, todas as chamadas juntas) espalha cada funcionalidade, e telas passam a depender umas das outras.
+4. **Quanto custa.** Algo que duas funcionalidades usam precisa ir para `common/`. Por enquanto, a direção das importações é conferida na revisão.
+5. **Alternativas mais simples.** Uma pasta só com todos os arquivos, que serve para poucas telas. Ou copiar as quatro camadas do back-end, que seria mais complexo sem ganho: as regras de negócio ficam só nele (CNV-01).
+6. **Por que escolhemos assim.** Quem conhece um lado do projeto se acha no outro.
+
+- **Onde ver no código:** [App.tsx](../frontend/src/App.tsx), [auth](../frontend/src/auth/) e [common](../frontend/src/common/).
+- **Em uma frase:** organizo o front-end por funcionalidade, como o back-end, e o que é comum não depende de nenhuma.
 
 ## Antes de ir para o mundo real
 

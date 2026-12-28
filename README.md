@@ -6,7 +6,7 @@
 
 An ERP for service companies: users and permissions, service catalog, clients and routes, accounts payable and receivable, and reports. It is built for people with little familiarity with technology, so every message, label and error is written in plain Portuguese.
 
-> **Status:** work in progress. The back-end of **sign-in, user management and per-screen permissions** is ready. The front-end in **React and TypeScript** has its project and start page; its screens are the next step.
+> **Status:** work in progress. The back-end of **sign-in, user management and per-screen permissions** is ready. The front-end in **React and TypeScript** signs in and out on the real API; its other screens are the next step.
 
 ## Highlights
 
@@ -28,7 +28,7 @@ An ERP for service companies: users and permissions, service catalog, clients an
 | Architecture | Clean Architecture, tactical DDD, CQRS without MediatR, Result pattern with Problem Details |
 | Data | PostgreSQL, EF Core |
 | Security | ASP.NET Core Identity, JWT with rotating refresh tokens, rate limiting |
-| Front-end (screens not built yet) | React, TypeScript, Vite, Vitest |
+| Front-end (sign-in screen so far) | React, TypeScript, Vite, Vitest |
 | Local environment | .NET Aspire (PostgreSQL in Docker, dashboard with logs and traces) |
 | Tests | xUnit v3, Shouldly, NetArchTest, WebApplicationFactory, Testcontainers |
 | Quality | Warnings as errors, analyzers, central package management, GitHub Actions, Dependabot |

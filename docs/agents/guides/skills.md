@@ -1,6 +1,6 @@
 # Skills guide
 
-The agent's environment may have general skills installed that apply to this code: `clean-code`, `test-driven-development`, `clean-architecture`, `domain-driven-design`, `code-review` and `security-review`. They are not the workflow commands of `.claude/skills/`: they are written for any project, so they sometimes recommend what this project decided against. This guide says when to use each one and what wins when a skill and the project disagree.
+The agent's environment may have general skills installed that apply to this code: `clean-code`, `test-driven-development`, `clean-architecture`, `domain-driven-design`, `code-review`, `security-review`, `design-critique` and `accessibility-review`. They are not the workflow commands of `.claude/skills/`: they are written for any project, so they sometimes recommend what this project decided against. This guide says when to use each one and what wins when a skill and the project disagree.
 
 ## Precedence
 
@@ -17,8 +17,8 @@ If you think a project decision is wrong, say so to the owner, in the six points
 
 | Skill | When | How |
 |---|---|---|
-| `clean-code` | Before writing, changing or reviewing C# | Naming, small functions, early returns, cohesive classes. Where it disagrees with [coding-conventions.md](coding-conventions.md), the conventions win |
-| `test-driven-development` | In `/executar-issue` | In autonomous mode. The test rules of `/executar-issue` win over the skill's: one test method per ID, the comment `// #<n>-Txx` on the line above it, no artificial Red, and the execution runs without pauses |
+| `clean-code` | Before writing, changing or reviewing C# or the front-end code | Naming, small functions, early returns, cohesive classes. Where it disagrees with [coding-conventions.md](coding-conventions.md), the conventions win |
+| `test-driven-development` | In `/executar-issue`, for the back-end and the front-end | In autonomous mode. The test rules of `/executar-issue` win over the skill's: one test method per ID, the comment `// #<n>-Txx` on the line above it, no artificial Red, and the execution runs without pauses |
 
 ## By situation
 
@@ -27,6 +27,7 @@ If you think a project decision is wrong, say so to the owner, in the six points
 | `clean-architecture` | As a reference for what the project already adopted: the four layers and the dependency rule ([architecture.md](architecture.md)) | Not a reason to add a layer, an interface or a pattern |
 | `domain-driven-design` | As a reference for what the project already adopted: aggregates, value objects, `Result` | Not a reason to add a domain building block the project does not use |
 | `code-review` | As support in `/revisar-issue` | The review still follows its `SKILL.md`: findings against the issue, the rules and `AGENTS.md`, and it changes no code |
+| `design-critique` and `accessibility-review` | In `/levantar-issue` of a new screen, to evaluate it | Their findings follow the precedence above; what is accepted goes into the issue |
 | `security-review` | In an issue that touches sign-in, permissions or personal data | Its findings follow the precedence above, like any other |
 
 ## Where the project decides differently

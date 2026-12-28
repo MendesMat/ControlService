@@ -2,7 +2,7 @@
 
 What every endpoint of the back-end has in common: addresses, paging, versions, errors and the session mechanism the front-end relies on. The operations of each feature are in its document in [product/features](../product/features/). Decisions cited by number are in the [decisions document](../decisoes-de-arquitetura.md).
 
-The front-end calls the API only through its HTTP client: an `api` object with the method names of the "Front-end method" column of each feature, which turns an error response into an `ApiError` ([errors](#errors)). The [front-end document](../frontend/README.md) describes the screens that use it.
+The front-end calls the API only through its HTTP client, a request function that turns an error response into an `ApiError` ([errors](#errors)). Each feature has its own calls over it, named as in its "Front-end method" column. The [front-end document](../frontend/README.md) describes the screens that use it.
 
 ## Addresses and format
 
@@ -33,7 +33,7 @@ The front-end calls the API only through its HTTP client: an `api` object with t
 
 | ID | Rule |
 |---|---|
-| API-10 | Authenticated requests send the access token as `Authorization: Bearer <token>`. The refresh token travels only in its `HttpOnly` cookie, so requests must be sent with credentials (`credentials: 'include'`) from `localhost` or the API's own site (AUTH-17). |
+| API-10 | Authenticated requests send the access token as `Authorization: Bearer <token>`. The refresh token travels only in its `HttpOnly` cookie. The front-end and the API share one address (decision 36), so the browser sends the cookie by default (AUTH-17). |
 | API-11 | Every endpoint declares the screen and minimum level it requires (PERM-03). Requests above the person's level get 403 `forbidden`. |
 
 ## Errors
@@ -46,6 +46,7 @@ The front-end calls the API only through its HTTP client: an `api` object with t
 | API-15 | The `message` of a `validation_failed` response is **"Alguns campos precisam ser corrigidos."**; the message of each field is under `errors`. |
 | API-16 | A record that does not exist, or that someone else deleted while the save was running, is answered with 404 `not_found` and the message **"Registro não encontrado."** An id that is not a GUID and an address that does not exist get the same answer. |
 | API-18 | A body that is missing (the JSON `null` counts as missing), is not JSON, is malformed or has a value of the wrong type (a malformed id included) is answered with 400 `invalid_request` and the message **"Não foi possível ler os dados enviados. Atualize a página e tente de novo."**, without `errors`, since there is no field to point at. A missing or invalid access token is refused first, with 401. The body is read before the account and the level are checked, so an unreadable body gets this answer even from someone who would get 403, which reveals nothing; with a missing body, those checks come first. |
+| API-19 | When there is no answer, or the answer is not in the format of the API, the front-end shows **"Não foi possível concluir agora. Verifique a internet e tente de novo."** and keeps what the person typed. |
 
 ```json
 {
@@ -89,7 +90,7 @@ The front-end calls the API only through its HTTP client: an `api` object with t
 | 429 | `locked_out` | Lockout or rate limit, with `Retry-After` and `details.retryAfterSeconds` | Shows the wait message |
 | 500 | `unexpected_error` | Unexpected failure (API-14) | Shows a generic message and keeps what the person typed |
 
-Any other failure shows a generic message and keeps what the person typed.
+Any other failure shows the message of API-19 and keeps what the person typed.
 
 ## OpenAPI
 
