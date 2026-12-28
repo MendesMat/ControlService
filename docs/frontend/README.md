@@ -1,8 +1,30 @@
 # Front-end
 
-The front-end will be written in React with TypeScript, live in this repository and be served by the API (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **It is not built yet:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds it.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and will be served by the API (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **Only the project and its start page exist so far:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the screens.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
+
+## Project and commands
+
+| Path | Content |
+|---|---|
+| `frontend/src/` | Components, each test next to the component it covers (`App.test.tsx`) |
+| `frontend/index.html` | The page the browser loads |
+| `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
+| `frontend/package.json` | Packages, their versions and the commands |
+
+The project needs Node.js 24. Run the commands from `frontend/`, after `npm ci`:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves the page at `http://localhost:5173` and forwards `/api` to `https://localhost:7243` |
+| `npm run check` | Formats, lints, tests and builds; run it before a pull request |
+| `npm test` | Runs the tests (Vitest and Testing Library) |
+| `npm run lint` | Lints with oxlint; a warning fails |
+| `npm run format` / `npm run format:check` | Formats with Prettier, or only checks |
+| `npm run build` | Checks the types and writes the final files to `dist/` |
+
+The AppHost also starts the front-end ([local environment](../agents/guides/local-environment.md#running-the-system)).
 
 ## The prototype
 

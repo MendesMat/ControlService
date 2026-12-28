@@ -6,7 +6,7 @@
 
 An ERP for service companies: users and permissions, service catalog, clients and routes, accounts payable and receivable, and reports. It is built for people with little familiarity with technology, so every message, label and error is written in plain Portuguese.
 
-> **Status:** work in progress. The back-end of **sign-in, user management and per-screen permissions** is ready. The next step is the front-end in **React and TypeScript**, which is not built yet.
+> **Status:** work in progress. The back-end of **sign-in, user management and per-screen permissions** is ready. The front-end in **React and TypeScript** has its project and start page; its screens are the next step.
 
 ## Highlights
 
@@ -28,7 +28,7 @@ An ERP for service companies: users and permissions, service catalog, clients an
 | Architecture | Clean Architecture, tactical DDD, CQRS without MediatR, Result pattern with Problem Details |
 | Data | PostgreSQL, EF Core |
 | Security | ASP.NET Core Identity, JWT with rotating refresh tokens, rate limiting |
-| Front-end (next step, not built yet) | React, TypeScript, Vite |
+| Front-end (screens not built yet) | React, TypeScript, Vite, Vitest |
 | Local environment | .NET Aspire (PostgreSQL in Docker, dashboard with logs and traces) |
 | Tests | xUnit v3, Shouldly, NetArchTest, WebApplicationFactory, Testcontainers |
 | Quality | Warnings as errors, analyzers, central package management, GitHub Actions, Dependabot |
@@ -49,7 +49,7 @@ Dependencies point inward only: `API → Application → Domain`, with `Infrastr
 
 ## Getting started
 
-**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](https://nodejs.org/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 Trust the HTTPS development certificate once per machine:
 
@@ -57,19 +57,26 @@ Trust the HTTPS development certificate once per machine:
 dotnet dev-certs https --trust
 ```
 
-Start PostgreSQL and the API with one command:
+Start PostgreSQL, the API and the front-end with one command:
 
 ```bash
 cd backend/ControlService
 dotnet run --project src/ControlService.AppHost
 ```
 
-The first build downloads the Aspire CLI from NuGet (about 180 MB), so it takes longer. The console prints the Aspire dashboard login link. The interactive API reference is at `https://localhost:7243/scalar`.
+The first build downloads the Aspire CLI from NuGet (about 180 MB), so it takes longer. The console prints the Aspire dashboard login link. The front-end is at `http://localhost:5173`, and the interactive API reference at `https://localhost:7243/scalar`.
 
 Run the tests:
 
 ```bash
 dotnet test --solution ControlService.slnx
+```
+
+The front-end has its own check, run from `frontend/`:
+
+```bash
+npm ci
+npm run check
 ```
 
 ## Documentation

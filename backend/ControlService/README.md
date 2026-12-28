@@ -4,7 +4,7 @@ API em C# com .NET 10, organizada em Clean Architecture com Minimal APIs (as dec
 
 ## Como rodar
 
-Pré-requisitos: .NET SDK 10 e Docker Desktop aberto.
+Pré-requisitos: .NET SDK 10, Node.js 24 e Docker Desktop aberto.
 
 **Uma vez por máquina**, marque o certificado de desenvolvimento do .NET como confiável, para o navegador aceitar o `https://localhost`. O Windows pede confirmação:
 
@@ -18,11 +18,12 @@ Depois, para subir o sistema:
 dotnet run --project src/ControlService.AppHost
 ```
 
-Na primeira vez, o build baixa o programa de linha de comando do Aspire (cerca de 180 MB) e demora mais. O Aspire sobe o PostgreSQL e a API. O console mostra o link de login do **painel do Aspire** (`https://localhost:17150/login?t=...`), com os endereços, logs e situação de cada parte. No Visual Studio, basta escolher `ControlService.AppHost` como projeto de inicialização e apertar F5.
+Na primeira vez, o build baixa o programa de linha de comando do Aspire (cerca de 180 MB) e demora mais. O Aspire sobe o PostgreSQL, a API e o front-end (a pasta [`frontend/`](../../frontend/), cujos pacotes ele instala antes). O console mostra o link de login do **painel do Aspire** (`https://localhost:17150/login?t=...`), com os endereços, logs e situação de cada parte. No Visual Studio, basta escolher `ControlService.AppHost` como projeto de inicialização e apertar F5.
 
 | O quê | Endereço |
 |---|---|
 | Painel do Aspire | `https://localhost:17150` (use o link com `?t=` que aparece no console) |
+| Front-end | `http://localhost:5173` |
 | API | `https://localhost:7243` |
 | Documentação interativa da API (Scalar) | `https://localhost:7243/scalar` |
 
@@ -104,7 +105,7 @@ Pastas previstas para a primeira etapa: `Access` (níveis, chaves das telas, ace
 ## Configurações comuns
 
 - `Directory.Build.props`: .NET 10, nullable, avisos tratados como erros e analisadores (decisão 29 em [`docs/decisoes-de-arquitetura.md`](../../docs/decisoes-de-arquitetura.md)).
-- `Directory.Packages.props`: **todas as versões de pacotes ficam aqui**. No `.csproj`, use `<PackageReference Include="Nome" />` sem versão.
+- `Directory.Packages.props`: **todas as versões dos pacotes do .NET ficam aqui** (as do front-end ficam em [`frontend/package.json`](../../frontend/package.json)). No `.csproj`, use `<PackageReference Include="Nome" />` sem versão.
 - `tests/Directory.Build.props`: xUnit v3 e Shouldly para todos os projetos de teste.
 
 ## Ordem de implementação

@@ -14,8 +14,17 @@ var postgres = builder.AddPostgres("postgres")
 
 var database = postgres.AddDatabase("controlservice");
 
-builder.AddDotnetProject("api", "../ControlService.API/ControlService.API.csproj", options => options.LaunchProfileName = "https")
+var api = builder.AddDotnetProject("api", "../ControlService.API/ControlService.API.csproj", options => options.LaunchProfileName = "https")
     .WithReference(database)
     .WaitFor(database);
+
+// Without the Aspire proxy, Vite itself listens on its fixed port, the address the docs point to.
+builder.AddViteApp("frontend", "../../../../frontend")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.Port = 5173;
+        endpoint.IsProxied = false;
+    })
+    .WaitFor(api);
 
 builder.Build().Run();

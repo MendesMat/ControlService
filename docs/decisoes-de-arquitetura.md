@@ -616,7 +616,9 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 5. **Alternativas mais simples.** O banco em memória ou o SQLite. Ou só testes de unidade.
 6. **Por que escolhemos assim.** As regras de negócio são o centro do projeto, e várias delas só existem de verdade dentro do PostgreSQL.
 
-- **Onde ver no código:** [CpfTests.cs](../backend/ControlService/tests/ControlService.Domain.Tests/Users/CpfTests.cs), [SignInApiTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Auth/SignInApiTests.cs), [PostgresContainerFixture.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Common/PostgresContainerFixture.cs), [tests/Directory.Build.props](../backend/ControlService/tests/Directory.Build.props).
+**O front-end** é testado com o *Vitest*, que roda os testes usando a configuração do Vite, e com a *Testing Library*, que confere o que a pessoa vê na tela (um título, um botão) em vez de detalhes internos dos componentes. Eles ficam ao lado do componente (`App.test.tsx`) e rodam com `npm test`, na pasta `frontend/`.
+
+- **Onde ver no código:** [App.test.tsx](../frontend/src/App.test.tsx), [CpfTests.cs](../backend/ControlService/tests/ControlService.Domain.Tests/Users/CpfTests.cs), [SignInApiTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Auth/SignInApiTests.cs), [PostgresContainerFixture.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Common/PostgresContainerFixture.cs), [tests/Directory.Build.props](../backend/ControlService/tests/Directory.Build.props).
 - **Em uma frase:** a regra de negócio eu testo sem banco, e o que depende do banco eu testo num PostgreSQL de verdade, e não numa imitação.
 
 ### 27. Teste antes do código, com lista numerada e fakes em memória
@@ -714,7 +716,9 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 **O CI confere a formatação.** O trabalho **Build and test** roda `dotnet format ControlService.slnx --verify-no-changes --no-restore` antes de compilar: o comando confere sem alterar, e um arquivo fora do padrão reprova o pull request. O `check.ps1` continua corrigindo a formatação na máquina de quem desenvolve e, em seguida, roda a mesma conferência do CI: algumas regras não têm correção automática (um nome fora da regra de nomes, IDE1006, por exemplo), e só a conferência as acusa.
 
-- **Onde ver no código:** [Directory.Build.props](../backend/ControlService/Directory.Build.props), [.editorconfig](../backend/ControlService/.editorconfig), [check.ps1](../backend/ControlService/check.ps1).
+**No front-end**, três comandos fazem o mesmo papel: o `tsc` confere os tipos (dentro de `npm run build`), o *oxlint* aponta erros comuns e reprova até um aviso, e o *Prettier* cuida da formatação. O CI roda os três. O ESLint é mais conhecido, mas o complemento dele para TypeScript ainda não aceita o TypeScript 7.
+
+- **Onde ver no código:** [package.json](../frontend/package.json), [Directory.Build.props](../backend/ControlService/Directory.Build.props), [.editorconfig](../backend/ControlService/.editorconfig), [check.ps1](../backend/ControlService/check.ps1).
 - **Em uma frase:** as regras de qualidade ficam num arquivo só, valem para todos os projetos, e um aviso quebra o build.
 
 ### 30. As versões dos pacotes num arquivo só, com auditoria e atualização automática
@@ -736,7 +740,9 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 3. **O que acontece sem isso.** As versões ficariam espalhadas em dez arquivos `.csproj` e divergiriam com o tempo.
 4. **Quanto custa.** Uma vulnerabilidade recém-publicada pode quebrar o build de um dia para o outro, sem ninguém ter mexido no código. E os pull requests do Dependabot precisam de revisão.
 5. **Alternativas mais simples.** A versão em cada `.csproj`, atualizada à mão.
-6. **Por que escolhemos assim.** É uma opção do próprio .NET, sem pacote extra. Regra do projeto: nenhuma versão é declarada fora desse arquivo.
+6. **Por que escolhemos assim.** É uma opção do próprio .NET, sem pacote extra. Regra do projeto: nenhuma versão de pacote do .NET é declarada fora desse arquivo.
+
+**Pacotes do front-end.** São do *npm*, e não do NuGet, então as versões ficam em `frontend/package.json`, e o `package-lock.json` fixa a versão exata que foi instalada. O Dependabot também os atualiza toda semana.
 
 **Regra de manutenção.** Uma versão só é declarada quando um projeto a usa. `MailKit` (envio de e-mail), `Microsoft.Extensions.Caching.Hybrid` (cache de permissões) e `FluentValidation.DependencyInjectionExtensions` foram removidos por falta de uso. O último pode voltar se houver justificativa, por exemplo registrar os validadores automaticamente. Um pacote novo cuja versão principal acompanha a do .NET também entra na lista `ignore` do `dependabot.yml`, para o Dependabot não sugerir a versão de outro .NET (decisão 1).
 
@@ -758,15 +764,15 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
    var database = postgres.AddDatabase("controlservice");
    ```
 
-   Um comando (`dotnet run --project src/ControlService.AppHost`) sobe o PostgreSQL num contêiner, entrega a *connection string* à API, inicia a API e abre um painel com os logs e os tempos de cada requisição. Um segundo projeto, o `ServiceDefaults`, é o modelo do Aspire para a telemetria e os *health checks* (decisão 32).
-2. **Que problema resolve.** Quem clona o repositório roda o sistema inteiro só com o Docker e o SDK do .NET, sem instalar o PostgreSQL nem editar uma connection string.
+   Um comando (`dotnet run --project src/ControlService.AppHost`) sobe o PostgreSQL num contêiner, entrega a *connection string* à API, inicia a API e o front-end (pelo Vite, em `http://localhost:5173`, com o pacote `Aspire.Hosting.JavaScript`) e abre um painel com os logs e os tempos de cada requisição. Um segundo projeto, o `ServiceDefaults`, é o modelo do Aspire para a telemetria e os *health checks* (decisão 32).
+2. **Que problema resolve.** Quem clona o repositório roda o sistema inteiro só com o Docker, o SDK do .NET e o Node.js 24, sem instalar o PostgreSQL nem editar uma connection string.
 3. **O que acontece sem isso.** Um `docker-compose.yml`, mais a connection string copiada à mão para a configuração.
 4. **Quanto custa.** Dois projetos a mais na solução, e uma ferramenta nova, que muda rápido: a Microsoft só dá suporte à versão mais recente, então cada versão nova pede uma atualização. Desde a versão 17, o build também depende do *Aspire CLI* (o programa de linha de comando do Aspire), que ele baixa sozinho do NuGet na primeira vez (cerca de 180 MB); se o download falhar, o build para com o erro `ASPIRE009`. Serve só ao desenvolvimento: a publicação usa a imagem da decisão 33.
 5. **Alternativas mais simples.** O Docker Compose, que é mais conhecido. Ou o PostgreSQL instalado na máquina.
 6. **Por que escolhemos assim.** Já está construído, e o painel entrega a observabilidade local sem nenhuma configuração. Reavaliada em 2026-12-28 (issue #161): o projeto passou do Aspire 13.6, já sem suporte, para o 17. O `AppHost` usa o SDK comum do .NET, inicia a API pelo caminho do projeto (`AddDotnetProject`) e define `ASPIRE_NON_INTERACTIVE`, para o CLI não mexer na confiança do certificado, que é uma configuração de segurança da máquina.
 
 - **Onde ver no código:** [AppHost.cs](../backend/ControlService/src/ControlService.AppHost/AppHost.cs), [Extensions.cs](../backend/ControlService/src/ControlService.ServiceDefaults/Extensions.cs), e a linha `builder.AddServiceDefaults()` do [Program.cs](../backend/ControlService/src/ControlService.API/Program.cs).
-- **Em uma frase:** um comando sobe o banco e a API já ligados um ao outro, e abre um painel para ver o que acontece.
+- **Em uma frase:** um comando sobe o banco, a API e o front-end já ligados uns aos outros, e abre um painel para ver o que acontece.
 
 ### 32. Observabilidade com o `ILogger` do .NET e o OpenTelemetry
 
@@ -825,7 +831,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 ### 34. Integração contínua no GitHub Actions; a publicação é manual
 
 1. **O que é.** A integração contínua (CI) roda no GitHub a cada pull request e a cada mudança na `main`, em dois trabalhos:
-   - **Build and test:** restaura os pacotes, confere a formatação (decisão 29), compila em `Release` (um aviso é um erro) e roda todos os testes, com o PostgreSQL de verdade. A cobertura de código é guardada como anexo da execução.
+   - **Build and test:** restaura os pacotes, confere a formatação (decisão 29), compila em `Release` (um aviso é um erro) e roda todos os testes, com o PostgreSQL de verdade. A cobertura de código é guardada como anexo da execução. No mesmo trabalho, prepara o Node.js 24 e confere o front-end: instala os pacotes (`npm ci`), confere a formatação e o estilo, testa e gera o build.
    - **Build API image:** monta a imagem do Dockerfile, sem publicá-la.
 
    A `main` é protegida por uma regra do repositório: só recebe mudanças por pull request, e só com os dois trabalhos verdes. O fluxo usa um token só de leitura:
@@ -848,11 +854,11 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ## Bloco E — Front-end
 
-As decisões deste bloco foram tomadas em 2026-12-27. **Ainda não estão construídas:** o código chega no marco [M2](https://github.com/MendesMat/ControlService/milestone/2). Até lá, a única tela é o [protótipo](frontend/README.md), que serve de modelo de visual, textos e comportamentos.
+As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem o projeto e a página inicial. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
-**Ainda não está construído.**
+**O projeto está criado, com a página inicial; as telas ainda não estão construídas.**
 
 1. **O que é.** Três ferramentas. O *React* é uma biblioteca que monta a tela em *componentes*, pedaços reutilizáveis como um campo, uma tabela ou uma aba. O *TypeScript* é o JavaScript com tipos, conferidos antes de o programa rodar, como o compilador faz no C#. O *Vite* serve a página enquanto se desenvolve e gera o *build*: os arquivos finais que o navegador baixa.
 2. **Que problema resolve.** O protótipo é um arquivo único de 5.278 linhas, difícil de testar e de crescer para 20 telas.
@@ -861,7 +867,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **Ainda não estão constr
 5. **Alternativas mais simples.** Continuar no HTML sem build. Ou o *Blazor*, que faz a tela em C#, sem uma segunda linguagem.
 6. **Por que escolhemos assim.** O dono quer se apresentar como *full stack* (quem faz o front-end e o back-end), e React com TypeScript é o que mostra isso.
 
-- **Onde ver no código:** o código chega com as issues [141](https://github.com/MendesMat/ControlService/issues/141) e [142](https://github.com/MendesMat/ControlService/issues/142).
+- **Onde ver no código:** a pasta [frontend](../frontend/), com [App.tsx](../frontend/src/App.tsx) e [vite.config.ts](../frontend/vite.config.ts). Em desenvolvimento, o Vite repassa as chamadas `/api` para a API.
 - **Em uma frase:** uso React com TypeScript para dividir a tela em peças pequenas e achar erros de tipo antes de rodar.
 
 ### 36. A API entrega o front-end, no mesmo endereço
@@ -875,7 +881,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **Ainda não estão constr
 5. **Alternativas mais simples.** Hospedar o front-end à parte, num serviço de arquivos estáticos, com CORS e o cookie entre dois endereços.
 6. **Por que escolhemos assim.** O dono trabalha sozinho e quer uma publicação só.
 
-- **Onde ver no código:** o código chega com as issues [141](https://github.com/MendesMat/ControlService/issues/141) e [142](https://github.com/MendesMat/ControlService/issues/142).
+- **Onde ver no código:** o código chega com a issue [142](https://github.com/MendesMat/ControlService/issues/142).
 - **Em uma frase:** a mesma API entrega as telas e os dados, então o cookie funciona sem CORS.
 
 ## Antes de ir para o mundo real

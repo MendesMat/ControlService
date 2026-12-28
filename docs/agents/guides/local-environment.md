@@ -1,6 +1,6 @@
 # Local environment guide
 
-The development machine runs **Windows 11** with **Windows PowerShell 5.1**, .NET SDK 10, Docker Desktop, git and the GitHub CLI (`gh`, signed in as `MendesMat`).
+The development machine runs **Windows 11** with **Windows PowerShell 5.1**, .NET SDK 10, Docker Desktop, Node.js 24 with npm, git and the GitHub CLI (`gh`, signed in as `MendesMat`).
 
 ## Running the system
 
@@ -10,13 +10,14 @@ From `backend/ControlService`:
 dotnet run --project src/ControlService.AppHost
 ```
 
-Aspire starts PostgreSQL and the API. The console prints the dashboard login link.
+Aspire starts PostgreSQL, the API and the front-end (installing its npm packages first). The console prints the dashboard login link.
 
 The first build after a clone or an Aspire update downloads the Aspire CLI from NuGet (about 180 MB, with a 120-second limit). If it fails, the build stops with `ASPIRE009`, and the message gives the diagnostic command. Do not install the CLI by hand: the build fetches the version that matches the packages.
 
 | Resource | Address |
 |---|---|
 | Aspire dashboard | `https://localhost:17150` (login link with `?t=` in the console) |
+| Front-end (Vite) | `http://localhost:5173`, a fixed port: with it taken, Vite stops with an error |
 | API | `https://localhost:7243` (HTTP: `http://localhost:5283`) |
 | API reference (Scalar) | `https://localhost:7243/scalar` |
 

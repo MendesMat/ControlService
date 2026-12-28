@@ -40,7 +40,7 @@ Translate business terms exactly as in the [domain glossary](../../product/gloss
 
 ## Packages
 
-- Versions exist only in `backend/ControlService/Directory.Packages.props`. In a `.csproj`, write `<PackageReference Include="Name" />`.
+- Versions of .NET packages exist only in `backend/ControlService/Directory.Packages.props`. In a `.csproj`, write `<PackageReference Include="Name" />`. The front-end declares its versions in `frontend/package.json`, and `package-lock.json` is committed.
 - Before adding a package, check whether the [decisions document](../../decisoes-de-arquitetura.md) already chose one for that purpose. A new dependency with architectural impact needs the owner's approval.
 - Never add packages to `ControlService.Domain`.
 - Avoid libraries with commercial licenses for this project, such as MediatR 13+, FluentAssertions 8+ and AutoMapper, which have had commercial editions since 2025 (decisions 5 and 8).

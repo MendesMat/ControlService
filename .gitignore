@@ -20,3 +20,7 @@ docs/.obsidian/workspace.json
 # Local secrets and environment files
 *.env
 appsettings.*.local.json
+
+# Front-end
+node_modules/
+dist/
