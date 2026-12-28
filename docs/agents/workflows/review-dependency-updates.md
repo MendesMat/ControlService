@@ -51,5 +51,5 @@ Dependabot opens pull requests every Monday for NuGet packages (grouped as `aspi
 - Never pin a package to an older version or ignore an update without telling the owner why.
 - A license change to a commercial model (as happened with MediatR, AutoMapper and FluentAssertions) is a blocker: do not merge; raise it with the owner.
 - If `global.json` or the .NET SDK major version changes, treat it as a decision (decision 1) and ask the owner.
-- The project stays on .NET 10, the LTS version (decision 1). Recommend closing a pull request that moves a .NET package (`Microsoft.*`, `System.*`) to version 11, even with CI green, and asking Dependabot to ignore that major version: `@dependabot ignore <package> major version`.
+- The project stays on .NET 10, the LTS version (decision 1), so `.github/dependabot.yml` ignores major versions of the packages and images that follow .NET. If a pull request still moves one of them to version 11, recommend closing it, even with CI green, and adding the missing name to the `ignore` list.
 - If every pull request and `main` fail at once with `NU1902`/`NU1903` on restore, a vulnerability was just published for a package, often a transitive one. The pull requests are not the cause: fix it first in a separate pull request, as decision 30 describes, then merge the others.

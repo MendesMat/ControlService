@@ -16,6 +16,22 @@ updates:
         patterns: ["Microsoft.*"]
       testing:
         patterns: ["xunit*", "Shouldly", "NetArchTest.*", "Testcontainers*"]
+    # The project stays on .NET 10, the LTS version (decision 1). The major version of these packages follows .NET.
+    # When the project gets a new package whose major version follows .NET, add its name here.
+    # Remove this when the project moves to another .NET version.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "EFCore.NamingConventions"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -31,3 +47,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # The project stays on .NET 10, the LTS version (decision 1). The tag of these images is the .NET version.
+    # Remove this when the project moves to another .NET version.
+    ignore:
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
