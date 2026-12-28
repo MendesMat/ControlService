@@ -81,7 +81,7 @@ Cada issue tem uma lista numerada: `T01`, `T02`, ... Fora da issue, o teste 3 da
 
 ## Como ler o relatório de execução
 
-O relatório chega na conversa e fica publicado como comentário no pull request. Ele tem sempre as mesmas cinco partes:
+O relatório chega na conversa e fica publicado como comentário no pull request. Ele tem sempre as mesmas cinco partes, e uma sexta nas issues que alteram o front-end:
 
 | Parte | O que conferir |
 |---|---|
@@ -89,6 +89,7 @@ O relatório chega na conversa e fica publicado como comentário no pull request
 | **Testes** | Cada ID aparece com PASSOU, FALHOU ou PULADO. Leia os motivos das falhas e de qualquer teste alterado, adicionado ou pulado |
 | **Regressões** | Algum teste antigo precisou mudar? Por quê? |
 | **Arquitetura** | Surgiu alguma classe, interface, camada ou padrão novo? A justificativa convence? |
+| **Conceitos de React** | Só nas issues de front-end: cada conceito que aparece pela primeira vez, para que serve e onde está no código, ou "nenhum conceito novo". Abra o arquivo e confira se você consegue explicar o conceito |
 | **Observações** | Problemas fora do escopo, cada um com o número da issue `triage` criada, comentada ou já descartada. O destino delas você decide no `/triar-issues` |
 
 Para conferir um teste, abra o método indicado na tabela e compare o que ele afirma com o "Resultado esperado" da issue.

@@ -1,6 +1,6 @@
 # Documentation
 
-Everything about Control Service that is not code: what the system does, how the front-end and the back-end talk, why the back-end is built the way it is, and how AI agents work on it. Written in English for both people and AI agents; user-facing messages stay in Portuguese, verbatim.
+Everything about Control Service that is not code: what the system does, how the front-end and the back-end talk, why the system is built the way it is, and how AI agents work on it. Written in English for both people and AI agents; user-facing messages stay in Portuguese, verbatim.
 
 ## Start here
 
@@ -9,9 +9,9 @@ Everything about Control Service that is not code: what the system does, how the
 | Understand the product                  | [product/overview.md](product/overview.md), then [product/glossary.md](product/glossary.md)                                                            |
 | Implement or change a feature           | Its file in [product/features/](product/features/), plus [product/conventions.md](product/conventions.md) and [api/conventions.md](api/conventions.md) |
 | Add a new screen                        | [product/features/template.md](product/features/template.md), then the `/levantar-issue` command ([agents/](agents/README.md#the-five-commands))   |
-| Know why the back-end is built this way | [decisoes-de-arquitetura.md](decisoes-de-arquitetura.md) (Portuguese)                                                                                                                                  |
+| Know why the system is built this way   | [decisoes-de-arquitetura.md](decisoes-de-arquitetura.md) (Portuguese)                                                                                                                                  |
 | Check what is still undecided           | [product/open-questions.md](product/open-questions.md)                                                                                                 |
-| Work on the front-end prototype         | [frontend/](frontend/README.md)                                                                                                                        |
+| Work on the front-end                   | [frontend/](frontend/README.md)                                                                                                                        |
 | Work as an AI agent                     | [AGENTS.md](../AGENTS.md), then [agents/](agents/README.md)                                                                                            |
 | Run the system                          | [backend/ControlService/README.md](../backend/ControlService/README.md)                                                                                |
 
@@ -33,8 +33,9 @@ docs/
 │       └── permission-profiles.md (PERM)
 ├── api/
 │   └── conventions.md        What every endpoint shares: routes, paging, versions, errors (API)
-├── decisoes-de-arquitetura.md  How the back-end is built and why: the architecture decisions (Portuguese)
-├── frontend/                 The front-end prototype and its simulated server
+├── decisoes-de-arquitetura.md  How the system is built and why: the architecture decisions (Portuguese)
+├── frontend/                 The front-end: navigation rules (NAV)
+│   └── prototype/            The temporary prototype: model of look, texts and behavior
 └── agents/                   Rules, guides and workflows for AI coding agents
 ```
 
@@ -51,6 +52,7 @@ Every rule has a stable ID, so that tests, pull requests and conversations can c
 | `USR` | [product/features/users.md](product/features/users.md) |
 | `PERM` | [product/features/permission-profiles.md](product/features/permission-profiles.md) |
 | `API` | [api/conventions.md](api/conventions.md) |
+| `NAV` | [frontend/README.md](frontend/README.md) |
 | `OQ` | [product/open-questions.md](product/open-questions.md) (questions, not rules) |
 
 - **Format:** `PREFIX-nn`, numbered in order of appearance in the document.
