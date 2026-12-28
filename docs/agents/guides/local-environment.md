@@ -21,6 +21,8 @@ The first build after a clone or an Aspire update downloads the Aspire CLI from 
 | API | `https://localhost:7243` (HTTP: `http://localhost:5283`) |
 | API reference (Scalar) | `https://localhost:7243/scalar` |
 
+The API logs `The WebRootPath was not found` when it starts. This is expected: locally, Vite serves the pages, and only the Docker image has the `wwwroot` folder (decision 36).
+
 When you start the AppHost for verification, run it in the background, check what you need, and stop the whole process tree afterwards. Do not leave it running.
 
 ## Docker resources
