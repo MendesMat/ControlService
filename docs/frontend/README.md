@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and will be served by the API (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **Only the project and its start page exist so far:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the screens.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **Only the project and its start page exist so far:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the screens.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -23,6 +23,8 @@ The project needs Node.js 24. Run the commands from `frontend/`, after `npm ci`:
 | `npm run lint` | Lints with oxlint; a warning fails |
 | `npm run format` / `npm run format:check` | Formats with Prettier, or only checks |
 | `npm run build` | Checks the types and writes the final files to `dist/` |
+
+Locally, Vite serves the pages; the API serves them only when its `wwwroot` folder has the build, which the Docker image does ([how to build it](../../backend/ControlService/README.md#gerar-e-testar-a-imagem-da-api)). Unknown addresses answer 404 instead of the start page, so the screen routes go after the `#`.
 
 The AppHost also starts the front-end ([local environment](../agents/guides/local-environment.md#running-the-system)).
 

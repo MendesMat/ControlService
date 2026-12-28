@@ -51,4 +51,4 @@ Decisions cited by number are in the [decisions document](../decisoes-de-arquite
 | Demo access in the public environment (OQ-05) | The Admin is the demo account, with a fixed login and password shown on the sign-in screen | [authentication](features/authentication.md#the-admin-demo-account) (AUTH-13), decision 21 |
 | Where to store the signature (OQ-01) | In a column of the user's own record, as the prototype does; only the single-record response returns it. It stays out of the first back-end slice | [users](features/users.md#signature) (USR-36), "O que ficou de fora" in the decisions document |
 | Documentation language and structure | English by default, organized by feature, with stable rule IDs | [docs index](../README.md) |
-| Where the front-end is served (OQ-07) | Served by the API, at the same address, so no CORS is needed. Not built yet | [decision 36](../decisoes-de-arquitetura.md#36-a-api-entrega-o-front-end-no-mesmo-endereço) |
+| Where the front-end is served (OQ-07) | Served by the API, at the same address, so no CORS is needed | [decision 36](../decisoes-de-arquitetura.md#36-a-api-entrega-o-front-end-no-mesmo-endereço) |

@@ -452,7 +452,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ### 20. Sessão com refresh token no banco, trocado a cada uso
 
-1. **O que é.** Junto do JWT vai um *refresh token*: 32 bytes aleatórios que servem só para pedir um JWT novo. No banco fica apenas o hash dele, na tabela `UserSession`. Ele viaja num cookie `HttpOnly` (que o JavaScript da página não consegue ler), enviado só para a rota de renovação. A cada uso ele é trocado por outro, que vale por mais 8 horas:
+1. **O que é.** Junto do JWT vai um *refresh token*: 32 bytes aleatórios que servem só para pedir um JWT novo. No banco fica apenas o hash dele, na tabela `UserSession`. Ele viaja num cookie `HttpOnly` (que o JavaScript da página não consegue ler), enviado só para a rota de renovação. Ele é marcado como `SameSite=Strict`, e por isso o navegador só o envia em requisições que partem do próprio site. A cada uso ele é trocado por outro, que vale por mais 8 horas:
 
    ```csharp
    // Um UPDATE só: duas renovações com o mesmo token nunca passam as duas.
@@ -812,7 +812,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ### 33. Imagem de contêiner por Dockerfile
 
-1. **O que é.** Uma imagem de contêiner é um pacote com a API e tudo de que ela precisa para rodar. Quem a descreve é o `Dockerfile`, em etapas: uma compila, usando a imagem do SDK; a final tem só o necessário para executar, e roda a API com um usuário sem privilégios.
+1. **O que é.** Uma imagem de contêiner é um pacote com a API e tudo de que ela precisa para rodar. Quem a descreve é o `Dockerfile`, em etapas: uma compila o front-end, com o Node.js 24; outra compila a API, usando a imagem do SDK; a final tem só o necessário para executar, com o build do front-end em `wwwroot`, e roda a API com um usuário sem privilégios. A imagem é montada a partir da raiz do repositório, que tem o back-end e o front-end.
 
    ```dockerfile
    FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
@@ -821,18 +821,18 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 2. **Que problema resolve.** A API roda do mesmo jeito em qualquer hospedagem que aceite contêineres.
 3. **O que acontece sem isso.** Publicar exigiria instalar o .NET no servidor e copiar os arquivos.
-4. **Quanto custa.** Um arquivo para manter: cada projeto novo de que a API dependa precisa de uma linha `COPY`. Hoje a imagem não é usada em lugar nenhum; o CI só confere que ela é montada (decisão 34).
+4. **Quanto custa.** Um arquivo para manter: cada projeto novo de que a API dependa precisa de uma linha `COPY`, e montar a imagem também compila o front-end. Hoje a imagem não é usada em lugar nenhum; o CI só confere que ela é montada (decisão 34).
 5. **Alternativas mais simples.** Deixar o SDK do .NET gerar a imagem, sem Dockerfile (`dotnet publish /t:PublishContainer`), que era o plano original. Ou não ter imagem até existir onde publicá-la.
 6. **Por que escolhemos assim.** O Dockerfile já existe, o CI o valida, e é o formato que qualquer pessoa da área reconhece.
 
-- **Onde ver no código:** [Dockerfile](../backend/ControlService/src/ControlService.API/Dockerfile), [.dockerignore](../backend/ControlService/.dockerignore).
+- **Onde ver no código:** [Dockerfile](../backend/ControlService/src/ControlService.API/Dockerfile), [.dockerignore](../.dockerignore).
 - **Em uma frase:** a API vira uma imagem que roda igual em qualquer lugar, com um usuário sem privilégios.
 
 ### 34. Integração contínua no GitHub Actions; a publicação é manual
 
 1. **O que é.** A integração contínua (CI) roda no GitHub a cada pull request e a cada mudança na `main`, em dois trabalhos:
    - **Build and test:** restaura os pacotes, confere a formatação (decisão 29), compila em `Release` (um aviso é um erro) e roda todos os testes, com o PostgreSQL de verdade. A cobertura de código é guardada como anexo da execução. No mesmo trabalho, prepara o Node.js 24 e confere o front-end: instala os pacotes (`npm ci`), confere a formatação e o estilo, testa e gera o build.
-   - **Build API image:** monta a imagem do Dockerfile, sem publicá-la.
+   - **Build API image:** monta a imagem do Dockerfile, com a API e o front-end, sem publicá-la.
 
    A `main` é protegida por uma regra do repositório: só recebe mudanças por pull request, e só com os dois trabalhos verdes. O fluxo usa um token só de leitura:
 
@@ -872,16 +872,20 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 ### 36. A API entrega o front-end, no mesmo endereço
 
-**Ainda não está construído.**
+1. **O que é.** O front-end fica neste repositório, numa pasta própria, e a API entrega os arquivos do build, que na imagem (decisão 33) ficam em `wwwroot`. Quem acessa o sistema usa um endereço só, para as telas e para os dados. Os arquivos são entregues sem login e com `Cache-Control: no-cache`, que manda o navegador conferir se há versão nova antes de usar a cópia guardada; um endereço desconhecido responde 404, sem devolver a página inicial. No ambiente local, quem serve as telas é o Vite (decisão 35).
 
-1. **O que é.** O front-end fica neste repositório, numa pasta própria, e a API entrega os arquivos do build. Quem acessa o sistema usa um endereço só, para as telas e para os dados.
+   ```csharp
+   var frontEnd = new FileServerOptions();
+   frontEnd.StaticFileOptions.OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache";
+   app.UseFileServer(frontEnd);
+   ```
 2. **Que problema resolve.** O cookie da sessão só é enviado dentro do mesmo site (decisão 20). Com um endereço só, não é preciso configurar *CORS*, a permissão para uma página chamar uma API de outro endereço.
 3. **O que acontece sem isso.** Seriam dois endereços para publicar, com o CORS e o cookie configurados entre eles.
 4. **Quanto custa.** A imagem Docker (decisão 33) passa a compilar também o front-end, e os dois são publicados juntos, mesmo quando só um mudou.
 5. **Alternativas mais simples.** Hospedar o front-end à parte, num serviço de arquivos estáticos, com CORS e o cookie entre dois endereços.
 6. **Por que escolhemos assim.** O dono trabalha sozinho e quer uma publicação só.
 
-- **Onde ver no código:** o código chega com a issue [142](https://github.com/MendesMat/ControlService/issues/142).
+- **Onde ver no código:** [Program.cs](../backend/ControlService/src/ControlService.API/Program.cs), [Dockerfile](../backend/ControlService/src/ControlService.API/Dockerfile), [FrontEndTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/FrontEndTests.cs).
 - **Em uma frase:** a mesma API entrega as telas e os dados, então o cookie funciona sem CORS.
 
 ## Antes de ir para o mundo real
