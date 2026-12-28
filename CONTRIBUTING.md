@@ -31,6 +31,13 @@
    dotnet test --solution ControlService.slnx
    ```
 
+   When you changed `frontend/`, also run its check, from that folder:
+
+   ```bash
+   npm ci
+   npm run check
+   ```
+
 4. Push the branch and open a pull request. The template asks what changed, why and how to test it.
 
    ```bash

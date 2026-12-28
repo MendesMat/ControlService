@@ -105,7 +105,7 @@ Pastas previstas para a primeira etapa: `Access` (níveis, chaves das telas, ace
 ## Configurações comuns
 
 - `Directory.Build.props`: .NET 10, nullable, avisos tratados como erros e analisadores (decisão 29 em [`docs/decisoes-de-arquitetura.md`](../../docs/decisoes-de-arquitetura.md)).
-- `Directory.Packages.props`: **todas as versões de pacotes ficam aqui**. No `.csproj`, use `<PackageReference Include="Nome" />` sem versão.
+- `Directory.Packages.props`: **todas as versões dos pacotes do .NET ficam aqui** (as do front-end ficam em [`frontend/package.json`](../../frontend/package.json)). No `.csproj`, use `<PackageReference Include="Nome" />` sem versão.
 - `tests/Directory.Build.props`: xUnit v3 e Shouldly para todos os projetos de teste.
 
 ## Ordem de implementação

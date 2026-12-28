@@ -24,7 +24,7 @@ Control Service is an ERP for service companies and the owner's **public portfol
 | `docs/agents/` | Guides for agents, and the owner's guide |
 | `.claude/skills/` | The five workflow commands |
 | `scripts/` | The issue queue check |
-| `docs/frontend/` | Navigation rules of the front-end (`NAV`) and the temporary prototype |
+| `docs/frontend/` | Structure, commands and navigation rules (`NAV`) of the front-end, and the temporary prototype |
 
 ### Scope decisions of 2026-10-05
 

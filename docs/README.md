@@ -34,7 +34,7 @@ docs/
 ├── api/
 │   └── conventions.md        What every endpoint shares: routes, paging, versions, errors (API)
 ├── decisoes-de-arquitetura.md  How the system is built and why: the architecture decisions (Portuguese)
-├── frontend/                 The front-end: navigation rules (NAV)
+├── frontend/                 The front-end: structure, commands and navigation rules (NAV)
 │   └── prototype/            The temporary prototype: model of look, texts and behavior
 └── agents/                   Rules, guides and workflows for AI coding agents
 ```

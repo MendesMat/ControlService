@@ -1,6 +1,6 @@
 # Workflow: review dependency updates
 
-Dependabot opens pull requests every Monday for NuGet packages (grouped as `aspire`, `opentelemetry`, `microsoft`, `npgsql` and `testing`), GitHub Actions and the Docker base image. It also opens security updates at any time when a vulnerability is published. Configuration: `.github/dependabot.yml`.
+Dependabot opens pull requests every Monday for NuGet packages (grouped as `aspire`, `opentelemetry`, `microsoft`, `npgsql` and `testing`), npm packages of `frontend/` (grouped as `react`, `testing` and `tooling`; `@types/node` stays on version 24, the Node.js the project uses), GitHub Actions and the Docker base image. It also opens security updates at any time when a vulnerability is published. Configuration: `.github/dependabot.yml`.
 
 ## Steps
 
