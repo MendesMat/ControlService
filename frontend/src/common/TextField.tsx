@@ -1,6 +1,9 @@
 import { type ComponentProps, useId } from "react";
 
-type TextFieldProps = ComponentProps<"input"> & { label: string; error?: string };
+type TextFieldProps = ComponentProps<"input"> & {
+  label: string;
+  error?: string;
+};
 
 export function TextField({ label, error, ...inputProps }: TextFieldProps) {
   const id = useId();

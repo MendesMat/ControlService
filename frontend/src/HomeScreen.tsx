@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { signOut } from "./auth/authApi";
 import { ApiError } from "./common/ApiError";
+import { Button } from "./common/Button";
 import { Notice } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
@@ -27,11 +28,11 @@ export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
   return (
     <>
       <TopBar>
-        <button type="button" onClick={leave}>
+        <Button type="button" variant="secondary" onClick={leave}>
           Sair
-        </button>
+        </Button>
       </TopBar>
-      <main>
+      <main className="page">
         {failure && <Notice tone="error" message={failure} />}
         <PageTitle>Control Service</PageTitle>
       </main>

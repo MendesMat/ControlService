@@ -5,7 +5,10 @@ const noAnswerMessage =
 
 type RequestOptions = { body?: unknown; accessToken?: string };
 
-export async function post<T>(path: string, { body, accessToken }: RequestOptions = {}): Promise<T> {
+export async function post<T>(
+  path: string,
+  { body, accessToken }: RequestOptions = {},
+): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
     headers: headersFor(accessToken),
@@ -35,8 +38,12 @@ function noAnswer(status: number) {
   return new ApiError(status, "no_answer", noAnswerMessage);
 }
 
-function isProblem(content: unknown): content is { code: string; message: string } {
+function isProblem(
+  content: unknown,
+): content is { code: string; message: string } {
   const problem = content as { code?: unknown; message?: unknown } | null;
 
-  return typeof problem?.code === "string" && typeof problem.message === "string";
+  return (
+    typeof problem?.code === "string" && typeof problem.message === "string"
+  );
 }

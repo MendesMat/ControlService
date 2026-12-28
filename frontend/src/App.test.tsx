@@ -2,7 +2,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { App } from "./App";
-import { fakeApi, html, json, networkFailure, noAnswerYet, noContent } from "./testing/fakeApi";
+import {
+  fakeApi,
+  html,
+  json,
+  networkFailure,
+  noAnswerYet,
+  noContent,
+} from "./testing/fakeApi";
 
 const noAnswerMessage =
   "Não foi possível concluir agora. Verifique a internet e tente de novo.";
@@ -50,7 +57,9 @@ test("shows the sign-in screen when the system opens", () => {
 test("shows the demo account", () => {
   render(<App />);
 
-  const notice = screen.getByRole("complementary", { name: "Sobre esta demonstração" });
+  const notice = screen.getByRole("complementary", {
+    name: "Sobre esta demonstração",
+  });
 
   expect(notice.textContent).toBe(
     "Ambiente de demonstração. Entre com o login admin e a senha admin123. Qualquer visitante usa esta conta: não cadastre dados reais.",
@@ -64,7 +73,9 @@ test("signs in with the right login and password", async () => {
   await submitSignIn();
 
   expect(await screen.findByRole("button", { name: "Sair" })).toBeDefined();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Control Service");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+    "Control Service",
+  );
   expect(screen.queryByLabelText("Login")).toBeNull();
   expect(requests).toHaveLength(1);
   expect(requests[0]).toMatchObject({
@@ -77,29 +88,59 @@ test("signs in with the right login and password", async () => {
 // #143-T04
 test.each([
   [401, "invalid_credentials", "Login ou senha incorretos."],
-  [403, "account_inactive", "Este acesso está desativado. Fale com o responsável pelo sistema."],
-  [429, "locked_out", "Muitas tentativas sem sucesso. Aguarde 15 minutos e tente de novo."],
-  [429, "locked_out", "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo."],
-  [500, "unexpected_error", "Não foi possível concluir a operação. Tente de novo em alguns minutos."],
-])("shows the API message when sign-in is refused (%i %s: %s)", async (status, code, message) => {
-  fakeApi(json(status, { status, code, message }));
+  [
+    403,
+    "account_inactive",
+    "Este acesso está desativado. Fale com o responsável pelo sistema.",
+  ],
+  [
+    429,
+    "locked_out",
+    "Muitas tentativas sem sucesso. Aguarde 15 minutos e tente de novo.",
+  ],
+  [
+    429,
+    "locked_out",
+    "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo.",
+  ],
+  [
+    500,
+    "unexpected_error",
+    "Não foi possível concluir a operação. Tente de novo em alguns minutos.",
+  ],
+])(
+  "shows the API message when sign-in is refused (%i %s: %s)",
+  async (status, code, message) => {
+    fakeApi(json(status, { status, code, message }));
 
-  await submitSignIn();
+    await submitSignIn();
 
-  expect((await screen.findByRole("alert")).textContent).toBe(message);
-  expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
-});
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
+  },
+);
 
 // #143-T05
 test("keeps what was typed when sign-in is refused", async () => {
-  fakeApi(json(401, { code: "invalid_credentials", message: "Login ou senha incorretos." }));
+  fakeApi(
+    json(401, {
+      code: "invalid_credentials",
+      message: "Login ou senha incorretos.",
+    }),
+  );
 
   await submitSignIn("ana.souza", "senha-errada");
   await screen.findByRole("alert");
 
-  expect(screen.getByLabelText<HTMLInputElement>("Login").value).toBe("ana.souza");
-  expect(screen.getByLabelText<HTMLInputElement>("Senha").value).toBe("senha-errada");
-  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" }).disabled).toBe(false);
+  expect(screen.getByLabelText<HTMLInputElement>("Login").value).toBe(
+    "ana.souza",
+  );
+  expect(screen.getByLabelText<HTMLInputElement>("Senha").value).toBe(
+    "senha-errada",
+  );
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" }).disabled,
+  ).toBe(false);
 });
 
 // #143-T06
@@ -187,7 +228,9 @@ test("prevents a second submission while waiting for the answer", async () => {
   const requests = fakeApi(noAnswerYet, noAnswerYet);
 
   const user = await submitSignIn();
-  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" });
+  const button = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Entrar",
+  });
   await user.click(button);
 
   expect(button.disabled).toBe(true);
@@ -200,19 +243,31 @@ test("signs out of the system", async () => {
 
   await signInAndOut();
 
-  expect((await screen.findByRole("status")).textContent).toBe("Você saiu do sistema.");
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "Você saiu do sistema.",
+  );
   expect(screen.getByRole("button", { name: "Entrar" })).toBeDefined();
-  expect(requests[1]).toMatchObject({ url: "/api/v1/auth/sign-out", method: "POST" });
-  expect(requests[1].headers.get("Authorization")).toBe("Bearer token-de-teste");
+  expect(requests[1]).toMatchObject({
+    url: "/api/v1/auth/sign-out",
+    method: "POST",
+  });
+  expect(requests[1].headers.get("Authorization")).toBe(
+    "Bearer token-de-teste",
+  );
 });
 
 // #143-T15
 test("signs out even when the session has already ended", async () => {
-  fakeApi(signedIn, json(401, { code: "session_expired", message: "Sua sessão terminou." }));
+  fakeApi(
+    signedIn,
+    json(401, { code: "session_expired", message: "Sua sessão terminou." }),
+  );
 
   await signInAndOut();
 
-  expect((await screen.findByRole("status")).textContent).toBe("Você saiu do sistema.");
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "Você saiu do sistema.",
+  );
 });
 
 // #143-T16
