@@ -1,62 +1,49 @@
-# Front-end prototype
+# Front-end
 
-The front-end is a single-page prototype, `control-service-erp.html`, with no build step. It is **not in this repository yet**. It implements the navigation, the Users and Permissions screens and the business rules of [product](../product/), using a [simulated server](simulated-server.md) instead of the real API. Its access screens still follow the model with e-mail links, postponed on 2026-10-05: this document describes the prototype as it is, and the [differences](simulated-server.md#differences-from-the-real-back-end) list what changes.
+The front-end will be written in React with TypeScript, live in this repository and be served by the API (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **It is not built yet:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds it.
 
-Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end or when connecting it to the real API.
+Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
-## Code organization
+## The prototype
 
-One file holds the frame's HTML (side menu, top bar and tab bar), the CSS and the JavaScript. The only external dependency is the Atkinson Hyperlegible font, loaded from Google Fonts; if it fails, the browser falls back to the system font.
+[`prototype/control-service-erp.html`](prototype/control-service-erp.html) is a single-file demonstration, opened straight in the browser, that was built before the back-end. It has the navigation and the Users and Permissions screens, and it simulates the back-end inside the page.
 
-The script is split into sections marked with comments, in this order:
+- It is the **model of look, texts and behavior**. Its code is **not** reused.
+- Where it and [`docs/`](../README.md) disagree, `docs/` wins. A text that exists only in the prototype is approved when the screen is surveyed, and enters the feature document (CNV-16).
+- It is **temporary**: it leaves the repository at the end of M2, when its screens exist in the system.
 
-| Section | Responsibility |
-|---|---|
-| Screen catalog | Menu with the fixed keys, access levels, account statuses, durations, messages and page references |
-| Utilities | Icons, HTML escaping, text normalization, id generation |
-| Simulated server storage | Adapters for the Claude artifact database and for the browser |
-| Full user record | The complete shape of a user, with empty values |
-| Masks and validation | CPF, CEP and phone masks; CPF and phone validation |
-| Side menu, screen search, show/hide the sidebar | Menu behavior |
-| Light and dark theme | Theme switching and memory |
-| Navigation, tabs | Opening tabs, navigation inside a tab, Back button and history |
-| Common screen structure, lists, forms | Reusable page, table, field, error and button blocks |
-| Users screen, signature, Permissions screen | The two built screens |
-| Dialog and toasts | Confirmations and temporary notices, with an optional action ("Ver e-mail") |
-| Permissions of the signed-in person | Level of each screen, visible screens and areas, name in the top bar |
-| Display formatting | Masks, Brasília time, account status, authorship footer |
-| Server error handling | What to do with each error code ([API conventions](../api/conventions.md#error-codes)) |
-| Access screens | Sign in, first access, activate account, forgot password, new password |
-| Signing in and out | Opening the system after signing in, resuming the session, signing out |
-| Home | Welcome screen and no-access messages |
-| Paged lists | Search, status filter and paging requested from the server |
-| Test inbox | Shows the e-mails "sent" by the simulation |
-| Simulated server | Every back-end operation and rule |
-| Startup | Binds events, checks the session and opens the sign-in screen or the system |
+Its access screens follow the model with e-mail links, postponed on 2026-10-05. Do not copy them: see [differences between the prototype and the real system](#differences-between-the-prototype-and-the-real-system).
 
 ## Menu
 
-The menu is generated from the `MENU` constant, a list of areas with name, icon and screens. Each screen declares its **key** and **name** explicitly ([screen keys](../product/overview.md#screen-keys)).
+The menu is a list of areas, each with name, icon and screens. Each screen declares its **key** and **name** explicitly ([screen keys](../product/overview.md#screen-keys)).
 
-The menu shows only the screens the person can access and hides areas without any visible screen (PERM-08). The search "Buscar tela…" filters screens while the person types, ignoring accents and case; typing an area name shows all its screens, and Enter opens the first result in a new tab.
+The menu shows only the screens the person can access and hides areas without any visible screen (PERM-08). It has a screen search, "Buscar tela…" (NAV-01).
 
 ## Tabs and navigation
 
-These rules were defined with the product owner and apply to every screen.
+These rules were defined with the product owner and apply to every screen. "Part" is the order in which the tabs are delivered, in four parts.
 
-- **Only the menu opens tabs.** Each click on a menu screen opens a new tab, even if that screen is already open. That is how someone works with the same screen twice, such as two user records at once.
-- **Inside a tab, navigation stays in the tab.** "Novo usuário", clicking a list row, "Duplicar perfil", "Cancelar" and the breadcrumb links replace the tab's content. The tab name follows the screen shown.
-- **Exceptions that open a new tab:** the "Permissões" link inside the user form (so the person does not lose what they typed; the text next to it says so, and it appears only to people with access to Permissões), and Ctrl + click, Shift + click or middle click on any link or list row, as in a browser.
-- **Back.** Each tab keeps its own history of up to 20 steps. When there is a previous screen, a left-arrow button appears next to the title; on hover it shows the destination ("Voltar para Usuários"). The browser's Back button does the same. After saving, deleting, deactivating or reactivating, the form leaves the history, so going back from the list does not reopen a finished record.
-- **Unsaved changes.** Editing a form adds a dot next to the tab name. Closing the tab, going back or leaving the screen asks for confirmation ("Descartar as alterações?"). Closing or reloading the page makes the browser warn too.
-- **After saving, deleting, deactivating or reactivating,** the tab returns to the updated list. Lists open in other tabs refresh when the person returns to them. Forms open in other tabs never refresh, so nothing being typed is lost.
-- **Home.** The welcome screen appears only when no tab is open, and then the tab bar is hidden. Closing the last tab shows Home again.
-- **Limit.** At most 15 tabs. Opening more asks to close one first.
-- **Keyboard.** With the focus on a tab, the arrow keys switch tabs, Home and End go to the first and last, and Delete closes the tab.
+| ID | Rule | Delivered by |
+|---|---|---|
+| NAV-01 | **Screen search.** "Buscar tela…" filters the menu's screens while the person types, ignoring accents and case; typing an area name shows all its screens, and Enter opens the first result in a new tab. | [Issue 145](https://github.com/MendesMat/ControlService/issues/145) |
+| NAV-02 | **Only the menu opens tabs** (the exceptions are in NAV-04). Each click on a menu screen opens a new tab, even if that screen is already open. That is how someone works with the same screen twice, such as two user records at once. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-03 | **Inside a tab, navigation stays in the tab.** "Novo usuário", clicking a list row, "Duplicar perfil", "Cancelar" and the breadcrumb links replace the tab's content. The tab name follows the screen shown. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-04 | **Exceptions that open a new tab:** the "Permissões" link inside the user form (so the person does not lose what they typed; the text next to it says so, and it appears only to people with access to Permissões), and Ctrl + click, Shift + click or middle click on any link or list row, as in a browser. | With the screens that have these links |
+| NAV-05 | **Back.** Each tab keeps its own history of up to 20 steps. When there is a previous screen, a left-arrow button appears next to the title; on hover it shows the destination ("Voltar para Usuários"). The browser's Back button does the same. | Part 3, [issue 152](https://github.com/MendesMat/ControlService/issues/152) |
+| NAV-06 | After saving, deleting, deactivating or reactivating, **the form leaves the history**, so going back from the list does not reopen a finished record. | Part 3, [issue 152](https://github.com/MendesMat/ControlService/issues/152) |
+| NAV-07 | **Unsaved changes.** Editing a form adds a dot next to the tab name. Closing the tab, going back or leaving the screen asks for confirmation ("Descartar as alterações?"). | Part 2, [issue 148](https://github.com/MendesMat/ControlService/issues/148) |
+| NAV-08 | With unsaved changes, **closing or reloading the page** makes the browser warn too. | Part 2, [issue 148](https://github.com/MendesMat/ControlService/issues/148) |
+| NAV-09 | **After saving, deleting, deactivating or reactivating,** the tab returns to the updated list. Lists open in other tabs refresh when the person returns to them. Forms open in other tabs never refresh, so nothing being typed is lost. | With the screens, from [issue 147](https://github.com/MendesMat/ControlService/issues/147) |
+| NAV-10 | **Home.** The welcome screen appears only when no tab is open, and then the tab bar is hidden. Closing the last tab shows Home again. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-11 | **Limit.** At most 15 tabs. Opening more asks to close one first. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-12 | **Keyboard.** With the focus on a tab, the arrow keys switch tabs, Home and End go to the first and last, and Delete closes the tab. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-13 | **The page address follows the active tab** ([routes](#routes)). Opening the system with one of these addresses opens that screen in a tab after the person signs in. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-14 | **Each person's tabs are kept**, with route and history, and the active tab, and are reopened when the same person signs in again. If someone else signs in, the tabs are replaced by theirs. | Part 4, [issue 153](https://github.com/MendesMat/ControlService/issues/153) |
 
 ## Routes
 
-The page address follows the active tab:
+The page address follows the active tab (NAV-13):
 
 ```
 #/{area}/{screen}                     list                   #/gerenciamento/usuarios
@@ -66,14 +53,7 @@ The page address follows the active tab:
 #/                                    Home (no tabs)
 ```
 
-Opening the system with one of these addresses opens that screen in a tab after the person signs in. The access screens have their own routes, which do not open tabs:
-
-```
-#/entrar                         sign in
-#/esqueci-senha                  request a password reset link
-#/ativar?token={token}           create the password from the activation link
-#/redefinir-senha?token={token}  create a new password from the reset link
-```
+The sign-in screen has its own route, `#/entrar`, which does not open a tab.
 
 ## Preferences stored in the browser
 
@@ -83,12 +63,11 @@ Stored in each person's `localStorage`; not business data.
 |---|---|
 | `control-service:theme` | `light` or `dark`, when the person chose a theme. Without it, the system follows the device theme |
 | `control-service:sidebar-hidden` | `true` when the person hid the side menu on a computer |
-| `control-service:abas:{user id}` | Each person's open tabs, with route and history, and the active tab. Restored when the same person signs in again |
-| `control-service:sessao` | The simulated session: who is signed in and until when. Removed on sign-out |
+| `control-service:abas:{user id}` | Each person's open tabs (NAV-14) |
 
 ## Themes and colors
 
-Every color is a CSS variable defined at the top of the style, in three blocks: light theme, automatic dark theme and chosen dark theme. The main tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` (borders), `--side-*` (side menu), `--active-*` (active item) and `--danger*` (errors and deletions). To change a color everywhere, change the token in the theme blocks.
+Every color is a CSS variable defined in three blocks: light theme, automatic dark theme and chosen dark theme. The main tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` (borders), `--side-*` (side menu), `--active-*` (active item) and `--danger*` (errors and deletions). To change a color everywhere, change the token in the theme blocks. The font is Atkinson Hyperlegible; if it fails to load, the browser falls back to the system font.
 
 ## Accessibility
 
@@ -96,26 +75,33 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 
 ## Access and session
 
-- **Sign-in screen.** While nobody is signed in, the sign-in screen replaces everything. It also offers "Esqueci minha senha" and, below, the demo notice with the **E-mails de teste** button.
-- **Top bar.** With someone signed in, it shows the person's initials and display name, the test inbox button and **Sair**. Signing out with unsaved changes asks for confirmation.
-- **E-mail links.** Activation and reset links open `#/ativar?token=…` and `#/redefinir-senha?token=…`. If someone is already signed in on the same browser, the screen offers to go back to the system or sign out and use the other account.
-- **Session ended.** If the session ends or the account is deactivated, the sign-in screen appears **over** the system without closing the tabs. If the same person signs in again, everything is where it was, including unsaved forms. If someone else signs in, the tabs are replaced by theirs.
+- **Sign-in screen.** While nobody is signed in, the sign-in screen replaces everything. Below it, the demo notice (AUTH-13).
+- **Top bar.** With someone signed in, it shows the person's initials and display name, and **Sair**. Signing out with unsaved changes asks for confirmation.
+- **Session ended.** If the session ends or the account is deactivated, the sign-in screen appears **over** the system without closing the tabs. If the same person signs in again, everything is where it was, including unsaved forms. If someone else signs in, the tabs are replaced by theirs (NAV-14).
 
 ## Record forms
 
 - **Buttons follow the level** (PERM-11).
-- **Users.** In a new record, the login is suggested while the full name is typed (USR-14). The section "Acesso ao sistema" shows the account status and, for pending accounts with an e-mail, **Reenviar acesso**. CPF, phone and CEP are shown masked and sent digits only. Saving without a profile asks for confirmation (USR-22).
+- **Users.** In a new record, the login is suggested while the full name is typed (USR-14). The section "Acesso ao sistema" shows the account status. CPF, phone and CEP are shown masked and sent digits only. Saving without a profile asks for confirmation (USR-22).
 - **Authorship footer** on every open record (CNV-11).
 - **Version.** Each tab keeps the version of the open record and sends it when saving; on a conflict it shows "Recarregar" / "Continuar aqui" (CNV-14).
 - **Lists.** The user list is paged on the server, 10 per page, with search and status filter. Each tab remembers the search, filter and page of each list.
 
-## Adding a screen
+## Differences between the prototype and the real system
 
-1. Add the screen to the right area in `MENU`, with its name and **key** written explicitly. The same key must exist in the back-end's `ScreenKeys`. The screen then appears on the Permissões screen, `negado` in every profile except Gerenciador.
-2. Until it has its own render function, the screen shows "Tela em construção".
-3. To give it content, write an async function `(tab, entry, param, query)` and register it in `SCREENS` under the screen key. It fetches data through the `api` object and uses `canAccess(key, level)` to decide which buttons to show. `param` is `null` for the list, `"novo"` for a new record or the record `id`; `query` holds the parameters after `?`. The Users and Permissions screens are the model: `renderScreen` builds the page, `formSectionHtml` and `textFieldHtml` build the form, and `bindFormBehavior` wires validation, masks, change detection and saving.
-4. If the screen stores data, add the operations and the collection to the simulated server, applying the level rules with `requireLevel`, and document the feature in [product/features](../product/features/) from the [template](../product/features/template.md).
+The prototype follows the model decided before 2026-10-05, when access by e-mail was postponed. In every row, the real system is what counts.
 
-## Connecting to the real back-end
-
-The prototype implements the rules of [product](../product/) with the simulated server, except the access model, which changed on 2026-10-05 (a temporary password instead of e-mail links). Two steps are left: replace the simulated server with an HTTP client for the real API, and adjust the access screens. Both are listed in [simulated server](simulated-server.md#differences-from-the-real-back-end).
+| Topic | Real system | Prototype |
+|---|---|---|
+| Access of a new user | Temporary password set at registration, with a mandatory change at sign-in (AUTH-02, AUTH-14) | Activation link "sent" to a test inbox; the person creates the password through it |
+| Forgotten password | Reset by someone with the Manager level on Usuários (AUTH-29) | "Esqueci minha senha", with a reset link in the test inbox |
+| Account status | `active` or `inactive` | Also `pending`, until the activation link is used |
+| Admin | Fixed password, no mandatory change (AUTH-13, AUTH-15), never locked out (AUTH-36) | Asks for a new password on first access; locked out like any account |
+| E-mail | Optional (USR-07); nothing is sent | Required; "Reenviar acesso" and the test inbox depend on it |
+| Identifiers | UUID v7 generated by the server; fixed GUIDs for the system records (decision 12). The front-end generates no ids and reads them from the creation response | UUID v4 generated by the simulation. The system records use `sistema-admin` and `sistema-gerenciador` |
+| System records | Stored in the database (decision 16) | Defined in the simulation's code and added to queries |
+| Signature | A column of the user's record, returned only with the single record (USR-36); not built yet | Stored inside the record as a *data URL* |
+| Passwords | Hashed by ASP.NET Core Identity (decision 18) | SHA-256 with a random salt per user; for the demo only |
+| Session | Access token in memory and refresh cookie (AUTH-17) | Session record in `localStorage` |
+| Errors | Problem Details, converted to `ApiError` by the front-end's HTTP client (API-12) | `ApiError` directly |
+| Data | PostgreSQL, through the API | The Claude artifact database when the page is open inside Claude, otherwise the browser's `localStorage` |

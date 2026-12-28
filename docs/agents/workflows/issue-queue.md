@@ -142,3 +142,4 @@ Issues of **M2: Front-end connected to the API** that do not serve its goal, and
 | Issue | Reason |
 |---|---|
 | #154 | Maintenance that cannot wait: a test that depends on the order can turn CI red on a pull request with no defect, which blocks the merge |
+| #161 | Maintenance that cannot wait: Aspire 13.6 is out of support, and issue 141 may change the same AppHost |

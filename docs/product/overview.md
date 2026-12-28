@@ -21,7 +21,7 @@ Every use of the system starts at the sign-in screen, with login and password. N
 
 ## Navigation
 
-The side menu has four **areas**. An area works like a drawer: clicking it only opens or closes its list of screens, and only one drawer is open at a time. Each **screen** opens in a tab inside the system (see the [front-end prototype](../frontend/README.md)).
+The side menu has four **areas**. An area works like a drawer: clicking it only opens or closes its list of screens, and only one drawer is open at a time. Each **screen** opens in a tab inside the system (see the [front-end document](../frontend/README.md) and its [prototype](../frontend/prototype/control-service-erp.html)).
 
 Each person sees only the screens they have access to, and an area without any accessible screen does not appear (see [permission profiles](features/permission-profiles.md#what-the-person-sees)).
 
@@ -81,4 +81,4 @@ The same list, with areas and access levels, is available as data in [screen-cat
 | Incongruências | `relatorios/incongruencias` | `ScreenKeys.InconsistencyReport` | Not specified yet |
 | Custo x Faturamento | `relatorios/custo-x-faturamento` | `ScreenKeys.CostVersusRevenueReport` | Not specified yet |
 
-Screen names stay in Portuguese because they are what people see in the menu. The constants in code use English names, like every identifier; only the key keeps the Portuguese value. "Built" means the prototype already implements the screen; the back-end implements them slice by slice (see the [roadmap](../../README.md#roadmap)).
+Screen names stay in Portuguese because they are what people see in the menu. The constants in code use English names, like every identifier; only the key keeps the Portuguese value. "Built" means the API already implements the screen's operations; the screen itself arrives with milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) (see the [roadmap](../../README.md#roadmap)).

@@ -2,7 +2,7 @@
 
 What every endpoint of the back-end has in common: addresses, paging, versions, errors and the session mechanism the front-end relies on. The operations of each feature are in its document in [product/features](../product/features/). Decisions cited by number are in the [decisions document](../decisoes-de-arquitetura.md).
 
-The front-end calls the API only through its `api` object. Replacing the prototype's simulated server with an HTTP client that offers the same methods, responses and errors must require no change to the screens ([front-end prototype](../frontend/simulated-server.md)).
+The front-end calls the API only through its HTTP client: an `api` object with the method names of the "Front-end method" column of each feature, which turns an error response into an `ApiError` ([errors](#errors)). The [front-end document](../frontend/README.md) describes the screens that use it.
 
 ## Addresses and format
 

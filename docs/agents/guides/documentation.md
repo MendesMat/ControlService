@@ -14,7 +14,7 @@ Documentation is part of the change. A pull request that changes behavior, the A
 | Routes, paging, versions or error codes shared by all endpoints | `docs/api/conventions.md` |
 | An open question is raised or answered | `docs/product/open-questions.md` (answered ones move to "Resolved") |
 | A technical decision | `docs/decisoes-de-arquitetura.md` ([record a decision](../workflows/record-a-decision.md)) |
-| The front-end prototype | `docs/frontend/` |
+| A navigation or tab rule of the front-end (`NAV`), or the prototype | `docs/frontend/` |
 | How to run, build or test | `backend/ControlService/README.md` and, if user-visible, the root `README.md` |
 | Roadmap progress | The checklist in the root `README.md` |
 | A new convention or procedure for agents | `docs/agents/` and, if it is a rule every agent must know, `AGENTS.md` |

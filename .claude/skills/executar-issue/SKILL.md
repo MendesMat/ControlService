@@ -128,6 +128,14 @@ Suíte completa: <total> testes, <resultado>. Testes antigos alterados: <quais e
 
 Classes, interfaces, camadas, padrões ou pacotes novos: <cada um com o porquê>, ou "nenhum: seguiu o padrão de <funcionalidade>".
 
+## Conceitos de React
+
+<Só nas issues que alteram o front-end; nas outras, apague esta seção. Só o que aparece pela primeira vez no projeto; sem nada novo, troque a tabela por "nenhum conceito novo".>
+
+| Conceito | Para que serve | Onde está no código |
+|---|---|---|
+| <nome> | <em uma frase> | `<arquivo>` |
+
 ## Observações
 
 Problemas fora do escopo, que não foram alterados: <cada um em uma frase, com a issue: "#<m> (criada)", "#<m> (comentada)" ou "#<m> (já descartada)">, ou "nenhum".

@@ -1,0 +1,5278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Início – Control Service</title>
+<script>
+  try {
+    const savedTheme = localStorage.getItem('control-service:theme');
+    if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  } catch (error) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+  /* Tema claro (padrão) */
+  :root {
+    --bg: #F4F4F5;
+    --surface: #FFFFFF;
+    --ink: #1F2023;
+    --ink-muted: #5A5C62;
+    --line: #E1E1E4;
+    --focus: #1F2023;
+
+    --side-bg: #FFFFFF;
+    --side-ink: #1F2023;
+    --side-muted: #56585E;
+    --side-hover: #F2F2F4;
+    --side-line: #E6E6E9;
+    --active-bg: #E9E9EC;
+    --active-bar: #1F2023;
+
+    --field-bg: #F4F4F5;
+    --field-border: #D4D4D8;
+    --brand-bg: #1F2023;
+    --brand-ink: #FFFFFF;
+    --overlay: rgba(20, 20, 22, 0.4);
+    --input-bg: #FFFFFF;
+    --row-hover: #F7F7F8;
+    --brand-hover: #3A3B40;
+    --danger: #B42318;
+    --danger-soft: #FEF3F2;
+    --danger-strong: #B42318;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --sidebar-width: 280px;
+    --header-height: 64px;
+    --speed: 0.22s;
+    --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Tema escuro: segue o sistema, a menos que a pessoa escolha o claro */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1A1B1E;
+      --surface: #232428;
+      --ink: #ECECEE;
+      --ink-muted: #A9AAB0;
+      --line: #35363B;
+      --focus: #ECECEE;
+      --side-bg: #202124;
+      --side-ink: #ECECEE;
+      --side-muted: #B1B2B8;
+      --side-hover: #2B2C30;
+      --side-line: #323338;
+      --active-bg: #36373C;
+      --active-bar: #ECECEE;
+      --field-bg: #2A2B2F;
+      --field-border: #414248;
+      --brand-bg: #ECECEE;
+      --brand-ink: #1F2023;
+      --overlay: rgba(0, 0, 0, 0.55);
+      --input-bg: #1C1D20;
+      --row-hover: #2A2B2F;
+      --brand-hover: #FFFFFF;
+      --danger: #FDA29B;
+      --danger-soft: #3B2322;
+      --danger-strong: #B42318;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #1A1B1E;
+    --surface: #232428;
+    --ink: #ECECEE;
+    --ink-muted: #A9AAB0;
+    --line: #35363B;
+    --focus: #ECECEE;
+    --side-bg: #202124;
+    --side-ink: #ECECEE;
+    --side-muted: #B1B2B8;
+    --side-hover: #2B2C30;
+    --side-line: #323338;
+    --active-bg: #36373C;
+    --active-bar: #ECECEE;
+    --field-bg: #2A2B2F;
+    --field-border: #414248;
+    --brand-bg: #ECECEE;
+    --brand-ink: #1F2023;
+    --overlay: rgba(0, 0, 0, 0.55);
+    --input-bg: #1C1D20;
+    --row-hover: #2A2B2F;
+    --brand-hover: #FFFFFF;
+    --danger: #FDA29B;
+    --danger-soft: #3B2322;
+    --danger-strong: #B42318;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    height: 100%;
+    background: var(--surface);
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  body {
+    height: 100%;
+    margin: 0;
+    font-family: var(--font);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  svg { display: block; flex-shrink: 0; }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 50;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--brand-bg);
+    color: var(--brand-ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .skip-link:focus { top: 12px; }
+
+  /* Estrutura */
+  .app {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    height: 100%;
+    transition: grid-template-columns var(--speed) ease;
+  }
+  .app.is-sidebar-hidden { grid-template-columns: 0 minmax(0, 1fr); }
+
+  /* Barra lateral */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--side-bg);
+    color: var(--side-ink);
+    border-right: 1px solid var(--side-line);
+  }
+  .app.is-sidebar-hidden .sidebar { visibility: hidden; }
+
+  .sidebar :focus-visible { outline-offset: -3px; }
+
+  .sidebar__head {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: var(--header-height);
+    padding: 0 12px 0 20px;
+    border-bottom: 1px solid var(--side-line);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+  .brand__mark {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--brand-bg);
+    color: var(--brand-ink);
+    font-weight: 700;
+    font-size: 0.9375rem;
+    letter-spacing: 0.02em;
+  }
+  .brand__name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .sidebar__close {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--side-ink);
+    cursor: pointer;
+  }
+  .sidebar__close:hover { background: var(--side-hover); }
+
+  .sidebar__search { flex-shrink: 0; padding: 16px 16px 8px; }
+
+  .search-field { position: relative; }
+  .search-field__icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 20px;
+    height: 20px;
+    transform: translateY(-50%);
+    color: var(--side-muted);
+    pointer-events: none;
+  }
+  .search-field__input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px 0 42px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    background: var(--field-bg);
+    color: var(--side-ink);
+    font: inherit;
+  }
+  .search-field__input::placeholder { color: var(--side-muted); opacity: 1; }
+  .search-field__input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    background: var(--side-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .sidebar .search-field__input:focus-visible { outline-offset: 1px; }
+
+  .sidebar__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 12px 24px;
+  }
+
+  .nav-list,
+  .nav-group__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--side-ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .nav-row:hover { background: var(--side-hover); }
+  .nav-row[aria-current="page"] {
+    background: var(--active-bg);
+    box-shadow: inset 3px 0 0 var(--active-bar);
+  }
+  .nav-row__icon { width: 22px; height: 22px; }
+
+  .nav-divider {
+    height: 1px;
+    margin: 8px 12px;
+    background: var(--side-line);
+  }
+
+  .nav-group { margin-top: 2px; }
+  .nav-group__label { flex: 1; }
+
+  .nav-group__marker {
+    display: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--active-bar);
+  }
+  .nav-group.has-active:not(.is-expanded) .nav-group__marker { display: block; }
+
+  .nav-group__chevron {
+    width: 20px;
+    height: 20px;
+    color: var(--side-muted);
+    transition: transform var(--speed) ease;
+  }
+  .nav-group.is-expanded .nav-group__chevron { transform: rotate(180deg); }
+
+  .nav-group__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--speed) ease;
+  }
+  .nav-group.is-expanded .nav-group__panel { grid-template-rows: 1fr; }
+
+  .nav-group__list {
+    min-height: 0;
+    overflow: hidden;
+    margin-left: 23px;
+    border-left: 1px solid var(--side-line);
+  }
+  .nav-group__list > li:first-child { padding-top: 4px; }
+  .nav-group__list > li:last-child { padding-bottom: 8px; }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: -1px;
+    padding: 8px 12px 8px 20px;
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--side-muted);
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .nav-link:hover {
+    color: var(--side-ink);
+    background: var(--side-hover);
+  }
+  .nav-link[aria-current="page"] {
+    border-left-color: var(--active-bar);
+    background: var(--active-bg);
+    color: var(--side-ink);
+    font-weight: 700;
+  }
+
+  .search-empty {
+    margin: 4px 12px;
+    color: var(--side-muted);
+    font-size: 0.9375rem;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: var(--overlay);
+  }
+  .overlay[hidden] { display: none; }
+
+  /* Área principal */
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+    height: var(--header-height);
+    padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topbar-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .topbar-button:hover { background: var(--bg); }
+  .topbar-button svg { width: 22px; height: 22px; }
+
+  .breadcrumb { min-width: 0; }
+  .breadcrumb__list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .breadcrumb__list li { display: flex; align-items: center; gap: 6px; }
+  .breadcrumb__list svg { width: 16px; height: 16px; }
+  .breadcrumb__list a {
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .breadcrumb__list a:hover { color: var(--ink); }
+  .breadcrumb__list [aria-current="page"] { color: var(--ink); font-weight: 700; }
+
+  .topbar__end {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .user__avatar {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--active-bg);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .user__name { font-size: 0.9375rem; font-weight: 700; }
+
+  .content {
+    width: 100%;
+    max-width: 1200px;
+    padding: 32px;
+  }
+
+  .page-title {
+    margin: 0 0 6px;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .page-title:focus { outline: none; }
+
+  .page-lead {
+    max-width: 62ch;
+    margin: 0 0 28px;
+    color: var(--ink-muted);
+  }
+
+  .empty-panel {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 64px 24px;
+    border: 2px dashed var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .empty-panel svg {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+    color: var(--ink-muted);
+  }
+  .empty-panel__title {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .empty-panel__text { margin: 0; max-width: 46ch; }
+
+  .content a:not([class]) {
+    color: var(--ink);
+    font-weight: 700;
+    text-underline-offset: 3px;
+  }
+
+  /* Abas */
+  .main__header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .tabbar[hidden] { display: none; }
+  .tabbar {
+    display: flex;
+    align-items: flex-end;
+    height: 48px;
+    padding: 0 16px;
+    background: var(--surface);
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+
+  .tabbar__list {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    max-width: 240px;
+    height: 40px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    color: var(--ink-muted);
+  }
+  .tab:hover:not(.is-active) { background: var(--row-hover); color: var(--ink); }
+  .tab.is-active {
+    background: var(--bg);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+
+  .tab__button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    padding: 0 6px 0 14px;
+    border: 0;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab__button:only-child { padding-right: 14px; }
+  .tab__button svg { width: 18px; height: 18px; }
+  .tab__button:focus-visible { outline-offset: -3px; }
+
+  .tab__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tab__dirty {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .tab__close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin-right: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .tab__close:hover { background: var(--active-bg); color: var(--ink); }
+  .tab__close svg { width: 16px; height: 16px; }
+
+  @media (max-width: 900px) {
+    .tabbar { padding: 0 8px; }
+    .tab { max-width: 180px; }
+    .tab__close { width: 32px; height: 32px; }
+  }
+
+  /* Usuário conectado no topo */
+  .icon-button { width: 44px; padding: 0; justify-content: center; }
+  .sign-out-button__label { white-space: nowrap; }
+
+  /* Camada de acesso: entrar, ativar conta, criar senha */
+  .auth-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow-y: auto;
+    padding: calc(40px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+  }
+  .auth-layer[hidden] { display: none; }
+  .auth-panel {
+    display: grid;
+    gap: 16px;
+    width: min(460px, 100%);
+    margin: 0 auto;
+  }
+  .auth-card {
+    padding: 32px 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+  .auth-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .auth-brand__name { font-size: 1.125rem; font-weight: 700; }
+  .auth-title { margin: 0 0 6px; font-size: 1.5rem; line-height: 1.25; }
+  .auth-title:focus { outline: none; }
+  .auth-lead { margin: 0 0 20px; color: var(--ink-muted); }
+  .auth-lead strong { color: var(--ink); }
+  .auth-message:empty { display: none; }
+  .auth-form { display: grid; gap: 18px; }
+  .auth-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .auth-links {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+  }
+  .auth-demo {
+    display: grid;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px dashed var(--field-border);
+    border-radius: var(--radius-md);
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .auth-demo p { margin: 0; }
+  .auth-demo strong { color: var(--ink); }
+  .auth-demo .button { justify-self: start; }
+  code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--active-bg);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875em;
+  }
+  .button--block { width: 100%; }
+  .link-button {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* Situação da conta */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .status--active { background: var(--active-bg); color: var(--ink); }
+  .status--pending { border-color: var(--ink-muted); border-style: dashed; color: var(--ink); }
+  .status--pending::before { background: transparent; border: 2px solid currentColor; width: 6px; height: 6px; }
+  .status--inactive { border-color: var(--line); color: var(--ink-muted); }
+  .status--inactive::before { background: var(--line); }
+
+  .account-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .account-status__text {
+    flex: 1 1 260px;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+
+  /* Autoria no rodapé dos cadastros */
+  .audit-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+    padding: 4px 0 12px;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  /* Filtros e paginação das listas */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+  }
+  .toolbar .input-icon { flex: 1 1 280px; }
+  .toolbar__filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .list-results[aria-busy="true"] { opacity: 0.6; }
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .pager:empty { display: none; }
+  .pager__info {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .pager__buttons { display: flex; gap: 8px; }
+
+  /* Caixa de e-mails de teste */
+  .dialog--wide { max-width: 640px; max-height: 85vh; overflow-y: auto; }
+  .inbox__list { display: grid; gap: 12px; margin-top: 16px; }
+  .inbox__empty { margin: 0; color: var(--ink-muted); }
+  .email {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .email__subject { margin: 0; font-weight: 700; }
+  .email__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 2px 0 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .email__body p { margin: 0 0 6px; }
+  .email .button { justify-self: start; }
+
+  .toast__action {
+    margin-left: 6px;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Botões */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .button svg { width: 20px; height: 20px; }
+  .button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .button--primary { background: var(--brand-bg); color: var(--brand-ink); }
+  .button--primary:hover:not(:disabled) { background: var(--brand-hover); }
+  .button--secondary {
+    background: var(--surface);
+    border-color: var(--field-border);
+    color: var(--ink);
+  }
+  .button--secondary:hover:not(:disabled) { background: var(--row-hover); }
+  .button--danger {
+    background: var(--surface);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .button--danger:hover:not(:disabled) { background: var(--danger-soft); }
+  .button--danger-solid { background: var(--danger-strong); color: #FFFFFF; }
+
+  .file-input:focus-visible + .button {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Cabeçalho das telas */
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .page-header .page-lead { margin: 0; }
+
+  .page-heading__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .page-heading__row .page-title { margin: 0; }
+
+  .back-button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .back-button:hover { background: var(--row-hover); }
+  .back-button svg { width: 22px; height: 22px; }
+
+  .toolbar { margin-bottom: 16px; }
+
+  .input-icon { position: relative; max-width: 420px; }
+  .input-icon svg {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 20px;
+    height: 20px;
+    transform: translateY(-50%);
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+  .input-icon .input { padding-left: 42px; }
+
+  /* Cartões e formulários */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+
+  .form-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .form-section { padding: 24px; margin-bottom: 20px; }
+  .form-section__title {
+    margin: 0 0 4px;
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  .form-section__title + :not(.form-section__hint) { margin-top: 16px; }
+  .form-section__hint {
+    margin: 0 0 20px;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+  .form-grid > .field { grid-column: var(--column-start, auto) / span var(--span, 12); }
+  .s-2 { --span: 2; }
+  .s-3 { --span: 3; }
+  .s-4 { --span: 4; }
+  .s-5 { --span: 5; }
+  .s-6 { --span: 6; }
+  .s-7 { --span: 7; }
+  .s-8 { --span: 8; }
+  .s-12 { --span: 12; }
+  .row-start { --column-start: 1; }
+
+  .field { display: grid; gap: 6px; align-content: start; }
+  .field__label { font-weight: 700; font-size: 0.9375rem; }
+  .field__optional { font-weight: 400; color: var(--ink-muted); }
+  .field__hint {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    color: var(--danger);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .field__error svg { width: 18px; height: 18px; margin-top: 1px; }
+  .field__error[hidden] { display: none; }
+
+  .input {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    background: var(--input-bg);
+    color: var(--ink);
+    font: inherit;
+  }
+  .input::placeholder { color: var(--ink-muted); opacity: 0.8; }
+  .input[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+  .input:disabled {
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-text-fill-color: var(--ink);
+    opacity: 1;
+  }
+  .input--compact { min-height: 40px; width: auto; padding: 6px 10px; }
+
+  .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .form-actions__end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-left: auto;
+  }
+
+  /* Avisos */
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  .alert svg { width: 22px; height: 22px; margin-top: 1px; }
+  .alert p { margin: 0; }
+  .alert--error {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+  .alert--error svg { color: var(--danger); }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--active-bg);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .chip svg { width: 14px; height: 14px; }
+  .chip--system { margin-left: 8px; vertical-align: 2px; }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* Tabelas */
+  .table-wrap { overflow-x: auto; }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .data-table th {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .data-table tbody tr:last-child td { border-bottom: 0; }
+  .data-table__row { cursor: pointer; }
+  .data-table__row:hover { background: var(--row-hover); }
+  .row-link {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .row-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .cell-sub {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .cell-muted { color: var(--ink-muted); }
+
+  .empty-results {
+    padding: 48px 24px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .empty-results p { margin: 0; }
+
+  /* Escolha de perfis */
+  .choice-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--field-border);
+    border-radius: 10px;
+    background: var(--input-bg);
+    cursor: pointer;
+  }
+  .choice:hover { background: var(--row-hover); }
+  .choice:has(input:checked) {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .choice input {
+    width: 20px;
+    height: 20px;
+    margin: 2px 0 0;
+    flex-shrink: 0;
+    accent-color: var(--ink);
+  }
+  .choice__title { display: block; font-weight: 700; }
+  .choice__text {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .form-fieldset:disabled .choice { cursor: default; }
+
+  /* Assinatura */
+  .signature { display: grid; gap: 12px; }
+  .signature__pad {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    aspect-ratio: 3 / 1;
+    border: 2px dashed var(--field-border);
+    border-radius: 10px;
+    background: #FFFFFF;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .signature__pad.is-readonly { cursor: default; }
+  .signature__status {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+  .signature__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .signature__actions[hidden] { display: none; }
+
+  /* Permissões */
+  .level-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .level-legend__item {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .level-legend__item svg { width: 22px; height: 22px; margin-top: 1px; }
+  .level-legend__item strong { display: block; }
+  .level-legend__item span span {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .perm-group { margin-bottom: 20px; overflow: hidden; }
+  .perm-group__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    background: var(--row-hover);
+    border-bottom: 1px solid var(--line);
+  }
+  .perm-group__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+  .perm-group__title svg { width: 22px; height: 22px; }
+  .perm-group__bulk {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+
+  .perm-row {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) auto;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 10px 24px;
+    border-top: 1px solid var(--line);
+  }
+  .perm-group__head + .perm-row { border-top: 0; }
+  .perm-row__name { font-weight: 700; }
+
+  .segmented {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--field-border);
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .segmented__option { position: relative; }
+  .segmented__option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .segmented__option span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 7px;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .segmented__option span svg { width: 18px; height: 18px; }
+  .segmented__option:hover span { color: var(--ink); }
+  .segmented__option input:checked + span {
+    background: var(--brand-bg);
+    color: var(--brand-ink);
+  }
+  .segmented__option input:focus-visible + span {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .segmented__option input:disabled { cursor: default; }
+
+  /* Diálogo de confirmação */
+  .dialog {
+    width: calc(100% - 32px);
+    max-width: 460px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .dialog::backdrop { background: var(--overlay); }
+  .dialog__title { margin: 0 0 8px; font-size: 1.25rem; }
+  .dialog__message { margin: 0; color: var(--ink-muted); }
+  .dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  /* Mensagens rápidas */
+  .toast-region {
+    position: fixed;
+    left: 50%;
+    top: calc(var(--header-height) + 64px + env(safe-area-inset-top, 0px));
+    z-index: 40;
+    display: grid;
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    transform: translateX(-50%);
+  }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background: var(--brand-bg);
+    color: var(--brand-ink);
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  .toast svg { width: 20px; height: 20px; }
+
+  .loading { color: var(--ink-muted); }
+
+  @media (max-width: 1100px) {
+    .s-2, .s-3, .s-4, .s-6 { --span: 6; }
+    .s-5, .s-7, .s-8 { --span: 12; }
+
+    .perm-row { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 700px) {
+    .form-grid > .field { grid-column: 1 / -1; }
+    .form-section { padding: 20px 16px; }
+    .perm-group__head, .perm-row { padding-left: 16px; padding-right: 16px; }
+
+    .segmented { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+
+    .data-table thead { display: none; }
+    .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
+    .data-table tr { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .data-table tbody tr:last-child { border-bottom: 0; }
+    .data-table td { padding: 4px 0; border: 0; }
+    .data-table td[data-label]:not(:first-child)::before {
+      content: attr(data-label) ": ";
+      color: var(--ink-muted);
+      font-size: 0.875rem;
+    }
+
+    .form-actions { position: static; border-top: 0; }
+    .form-actions__end { width: 100%; margin-left: 0; }
+    .form-actions .button { flex: 1 1 auto; }
+  }
+
+  /* Telas pequenas: a barra lateral vira uma gaveta sobreposta */
+  @media (max-width: 900px) {
+    .app,
+    .app.is-sidebar-hidden { grid-template-columns: minmax(0, 1fr); }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 20;
+      width: min(86vw, 320px);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transform: translateX(-100%);
+      visibility: hidden;
+      transition: transform var(--speed) ease, visibility 0s linear var(--speed);
+    }
+    .app.is-sidebar-open .sidebar {
+      transform: none;
+      visibility: visible;
+      transition: transform var(--speed) ease;
+    }
+    .sidebar__close { display: grid; }
+
+    .topbar { gap: 12px; padding: 0 16px; }
+    .topbar__end { gap: 8px; }
+    .user__name,
+    .theme-button__label { display: none; }
+    .theme-button { width: 44px; padding: 0; justify-content: center; }
+    .sign-out-button { width: 44px; padding: 0; justify-content: center; }
+    .sign-out-button__label { display: none; }
+    .auth-card { padding: 24px 18px; }
+    .content { padding: 24px 16px; }
+    .page-title { font-size: 1.5rem; }
+  }
+
+  @media (max-width: 480px) {
+    .breadcrumb { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<div class="app" id="app" inert>
+  <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+    <div class="sidebar__head">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">CS</span>
+        <span class="brand__name">Control Service</span>
+      </div>
+      <button class="sidebar__close" id="sidebar-close" type="button" aria-label="Fechar menu"></button>
+    </div>
+
+    <div class="sidebar__search" role="search">
+      <label class="visually-hidden" for="menu-search">Buscar tela no menu</label>
+      <div class="search-field">
+        <span class="search-field__icon" id="search-icon"></span>
+        <input class="search-field__input" id="menu-search" type="search"
+               placeholder="Buscar tela…" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <nav class="sidebar__scroll" aria-label="Áreas do sistema">
+      <ul class="nav-list" id="menu-groups"></ul>
+      <p class="search-empty" id="menu-empty" hidden>Nenhuma tela disponível para você.</p>
+      <p class="search-empty" id="search-empty" role="status" hidden></p>
+    </nav>
+  </aside>
+
+  <div class="overlay" id="overlay" hidden></div>
+
+  <div class="main">
+    <div class="main__header">
+    <header class="topbar">
+      <button class="topbar-button" id="menu-button" type="button" aria-controls="sidebar">
+        <span id="menu-button-icon"></span>
+        <span>Menu</span>
+      </button>
+      <nav class="breadcrumb" aria-label="Você está em">
+        <ol class="breadcrumb__list" id="breadcrumb"></ol>
+      </nav>
+      <div class="topbar__end">
+        <button class="topbar-button theme-button" id="theme-button" type="button">
+          <span id="theme-button-icon"></span>
+          <span class="theme-button__label" id="theme-button-label"></span>
+        </button>
+        <button class="topbar-button icon-button" id="inbox-button" type="button" aria-label="E-mails de teste (simulação)" title="E-mails de teste (simulação)">
+          <span id="inbox-button-icon"></span>
+        </button>
+        <div class="user">
+          <span class="user__avatar" id="user-avatar" aria-hidden="true"></span>
+          <span class="user__name" id="user-name"></span>
+        </div>
+        <button class="topbar-button sign-out-button" id="sign-out-button" type="button">
+          <span id="sign-out-icon"></span>
+          <span class="sign-out-button__label">Sair</span>
+        </button>
+      </div>
+    </header>
+    <nav class="tabbar" id="tabbar" aria-label="Abas abertas" hidden>
+      <ul class="tabbar__list" id="tab-list" role="tablist"></ul>
+    </nav>
+    </div>
+
+    <main class="content" id="conteudo" tabindex="-1"></main>
+  </div>
+</div>
+
+<div class="auth-layer" id="auth-layer">
+  <div class="auth-panel">
+    <section class="auth-card" id="auth-card"></section>
+    <aside class="auth-demo" aria-label="Sobre esta demonstração">
+      <p><strong>Ambiente de demonstração.</strong> No primeiro acesso, entre com o login <code>admin</code> e a senha inicial <code>admin123</code>. O sistema vai pedir uma senha nova.</p>
+      <p>Os e-mails de ativação e de troca de senha não são enviados de verdade: eles ficam guardados em “E-mails de teste”. Não use senhas reais aqui.</p>
+      <button type="button" class="button button--secondary" id="auth-inbox-button"><span id="auth-inbox-icon"></span>E-mails de teste</button>
+    </aside>
+  </div>
+</div>
+
+<dialog class="dialog dialog--wide" id="inbox" aria-labelledby="inbox-title">
+  <h2 class="dialog__title" id="inbox-title">E-mails de teste</h2>
+  <p class="dialog__message">Numa instalação real, estes e-mails chegariam à caixa de entrada de cada pessoa. Nesta demonstração, eles ficam guardados aqui para você testar a ativação da conta e a troca de senha.</p>
+  <div class="inbox__list" id="inbox-list"></div>
+  <form method="dialog" class="dialog__actions">
+    <button class="button button--secondary">Fechar</button>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="dialog" aria-labelledby="dialog-titulo" aria-describedby="dialog-mensagem">
+  <form method="dialog">
+    <h2 class="dialog__title" id="dialog-titulo"></h2>
+    <p class="dialog__message" id="dialog-mensagem"></p>
+    <div class="dialog__actions">
+      <button class="button button--secondary" id="dialog-cancelar" value="cancel"></button>
+      <button class="button button--primary" id="dialog-confirmar" value="confirm"></button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* Catálogo de telas: a chave é fixa e nunca acompanha mudanças no nome (docs/04-permissoes.md) */
+
+const MENU = [
+  {
+    label: 'Gerenciamento',
+    icon: 'sliders',
+    pages: [
+      { key: 'gerenciamento/usuarios', label: 'Usuários' },
+      { key: 'gerenciamento/permissoes', label: 'Permissões' },
+      { key: 'gerenciamento/perfis-cnpj', label: 'Perfis CNPJ' },
+      { key: 'gerenciamento/naturezas-de-servico', label: 'Naturezas de Serviço' },
+      { key: 'gerenciamento/objetos-de-servico', label: 'Objetos de Serviço' },
+      { key: 'gerenciamento/produtos', label: 'Produtos' },
+      { key: 'gerenciamento/garantias', label: 'Garantias' },
+      { key: 'gerenciamento/formas-de-pagamento', label: 'Formas de Pagamento' },
+      { key: 'gerenciamento/veiculos', label: 'Veículos' }
+    ]
+  },
+  {
+    label: 'Comercial',
+    icon: 'briefcase',
+    pages: [
+      { key: 'comercial/clientes', label: 'Clientes' },
+      { key: 'comercial/roteiro-diario', label: 'Roteiro Diário' },
+      { key: 'comercial/roteiro-mensal', label: 'Roteiro Mensal' },
+      { key: 'comercial/acompanhamento', label: 'Acompanhamento' },
+      { key: 'comercial/renovacoes', label: 'Renovações' }
+    ]
+  },
+  {
+    label: 'Financeiro',
+    icon: 'wallet',
+    pages: [
+      { key: 'financeiro/contas-a-receber', label: 'Contas a Receber' },
+      { key: 'financeiro/contas-a-pagar', label: 'Contas a Pagar' }
+    ]
+  },
+  {
+    label: 'Relatórios',
+    icon: 'chart',
+    pages: [
+      { key: 'relatorios/relatorio-de-vendas', label: 'Relatório de Vendas' },
+      { key: 'relatorios/raae', label: 'RAAE' },
+      { key: 'relatorios/incongruencias', label: 'Incongruências' },
+      { key: 'relatorios/custo-x-faturamento', label: 'Custo x Faturamento' }
+    ]
+  }
+];
+
+const ACCESS_LEVELS = [
+  { id: 'negado', label: 'Negado', icon: 'ban', description: 'Não vê a tela.' },
+  { id: 'leitor', label: 'Leitor', icon: 'eye', description: 'Vê as informações, mas não altera nada.' },
+  { id: 'editor', label: 'Editor', icon: 'pencil', description: 'Vê, cadastra e altera informações.' },
+  { id: 'gerenciador', label: 'Gerenciador', icon: 'shield', description: 'Faz tudo, inclusive excluir e desativar registros.' }
+];
+const LEVEL_RANK = Object.fromEntries(ACCESS_LEVELS.map((level, index) => [level.id, index]));
+const DEFAULT_ACCESS_LEVEL = 'negado';
+const READ_LEVEL = 'leitor';
+const EDIT_LEVEL = 'editor';
+const FULL_ACCESS_LEVEL = 'gerenciador';
+
+const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+const USER_STATUS = { pending: 'pending', active: 'active', inactive: 'inactive' };
+const STATUS_LABELS = { pending: 'Pendente', active: 'Ativo', inactive: 'Desativado' };
+const STATUS_FILTERS = [
+  { value: 'current', label: 'Ativos e pendentes' },
+  { value: 'pending', label: 'Só pendentes' },
+  { value: 'inactive', label: 'Só desativados' },
+  { value: 'all', label: 'Todos' }
+];
+
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>',
+  sliders: '<path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 13h18"/>',
+  wallet: '<path d="M19 8V6a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h13a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V7"/><circle cx="16" cy="14" r="1.25"/>',
+  chart: '<path d="M4 4v16h16"/><path d="M8.5 16v-4M12.5 16V8M16.5 16v-6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>',
+  layout: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  eraser: '<path d="M8 20h12"/><path d="m14.5 4.5 5 5L10 19H6l-2.5-2.5a1.5 1.5 0 0 1 0-2.1Z"/><path d="m9 10 5 5"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+  shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+  logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  send: '<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4Z"/>',
+  userOff: '<circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3-6 7-6 1.3 0 2.5.3 3.5.8"/><path d="m16 16 5 5M21 16l-5 5"/>',
+  userCheck: '<circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.5 3-6 7-6 1.3 0 2.5.3 3.5.8"/><path d="m15.5 18.5 2 2 4-4"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  chevronLeft: '<path d="m15 6-6 6 6 6"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'
+};
+
+const HOME_ROUTE = '';
+const USERS_SCREEN = 'gerenciamento/usuarios';
+const PERMISSIONS_SCREEN = 'gerenciamento/permissoes';
+const NEW_RECORD_PARAM = 'novo';
+const COPY_QUERY_KEY = 'copiar';
+const AUTH_ROUTES = {
+  signIn: 'entrar',
+  forgotPassword: 'esqueci-senha',
+  activate: 'ativar',
+  resetPassword: 'redefinir-senha'
+};
+
+const SIDEBAR_STORAGE_KEY = 'control-service:sidebar-hidden';
+const THEME_STORAGE_KEY = 'control-service:theme';
+const TABS_STORAGE_KEY = 'control-service:abas';
+const SESSION_STORAGE_KEY = 'control-service:sessao';
+const LOCAL_COLLECTION_PREFIX = 'control-service:dados:';
+
+const STORAGE_CONNECT_TIMEOUT_MS = 4000;
+const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
+const ACTIVATION_LINK_HOURS = 72;
+const RESET_LINK_HOURS = 2;
+const MAX_FAILED_SIGN_INS = 5;
+const LOCKOUT_MINUTES = 15;
+const MIN_PASSWORD_LENGTH = 8;
+const LOGIN_PATTERN = /^[a-z0-9._-]{3,30}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERS_PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 300;
+const LOGIN_SUGGESTION_DEBOUNCE_MS = 400;
+
+const ADMIN_INITIAL_PASSWORD = 'admin123';
+const ADMIN_EMAIL = 'admin@controlservice.local';
+const SYSTEM_RECORD_DATE = '2026-01-01T00:00:00.000Z';
+
+const MAX_SIGNATURE_LENGTH = 180000;
+const MAX_SIGNATURE_UPLOAD_BYTES = 5 * 1024 * 1024;
+const TOAST_DURATION_MS = 5000;
+const MAX_TABS = 15;
+const MAX_BACK_STEPS = 20;
+
+const MESSAGES = {
+  noAccess: 'Você não tem acesso a esta tela. Se precisar dela, fale com o responsável pelo sistema.',
+  noScreens: 'Você ainda não tem acesso a nenhuma tela. Fale com o responsável pelo sistema.',
+  sessionEnded: 'Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.',
+  invalidCredentials: 'Login ou senha incorretos.',
+  lockedOut: `Muitas tentativas sem sucesso. Aguarde ${LOCKOUT_MINUTES} minutos e tente de novo.`,
+  accountInactive: 'Este acesso está desativado. Fale com o responsável pelo sistema.',
+  activationLinkInvalid: 'Este link não vale mais. Peça a quem cadastrou você para reenviar o acesso.',
+  resetLinkInvalid: 'Este link não vale mais. Peça um novo em “Esqueci minha senha”.',
+  resetRequested: 'Se esse login existir, enviamos um link para o e-mail cadastrado. Confira sua caixa de entrada.',
+  genericFailure: 'Não foi possível concluir agora. Verifique a internet e tente de novo.'
+};
+
+const FIELD_NAME_BY_API_PATH = {
+  'address.cep': 'cep',
+  'emergencyContact.phone': 'emergencyPhone'
+};
+
+const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const mobileLayoutQuery = window.matchMedia('(max-width: 900px)');
+
+const dom = {
+  app: document.getElementById('app'),
+  sidebar: document.getElementById('sidebar'),
+  overlay: document.getElementById('overlay'),
+  groups: document.getElementById('menu-groups'),
+  menuEmpty: document.getElementById('menu-empty'),
+  search: document.getElementById('menu-search'),
+  searchEmpty: document.getElementById('search-empty'),
+  menuButton: document.getElementById('menu-button'),
+  themeButton: document.getElementById('theme-button'),
+  themeButtonIcon: document.getElementById('theme-button-icon'),
+  themeButtonLabel: document.getElementById('theme-button-label'),
+  inboxButton: document.getElementById('inbox-button'),
+  userAvatar: document.getElementById('user-avatar'),
+  userName: document.getElementById('user-name'),
+  signOutButton: document.getElementById('sign-out-button'),
+  sidebarClose: document.getElementById('sidebar-close'),
+  breadcrumb: document.getElementById('breadcrumb'),
+  main: document.querySelector('.main'),
+  content: document.getElementById('conteudo'),
+  tabBar: document.getElementById('tabbar'),
+  tabList: document.getElementById('tab-list'),
+  authLayer: document.getElementById('auth-layer'),
+  authCard: document.getElementById('auth-card'),
+  dialog: document.getElementById('dialog'),
+  inboxDialog: document.getElementById('inbox'),
+  inboxList: document.getElementById('inbox-list'),
+  toasts: document.getElementById('toasts')
+};
+
+const state = {
+  openGroupId: null,
+  searchQuery: '',
+  tabs: [],
+  activeTabId: null,
+  dataVersion: 0,
+  me: null,
+  hasEnteredApp: false
+};
+
+const menuGroups = MENU.map(group => ({ ...group, id: slugify(group.label) }));
+const routes = buildRoutes(menuGroups);
+
+const SCREENS = {
+  [USERS_SCREEN]: renderUsersScreen,
+  [PERMISSIONS_SCREEN]: renderPermissionsScreen
+};
+
+let api = null;
+const homePanel = document.createElement('div');
+homePanel.className = 'tab-panel';
+
+/* Utilidades */
+
+function icon(name, className = '') {
+  return `<svg class="${className}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function normalizeText(text) {
+  return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function slugify(text) {
+  return normalizeText(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function onlyDigits(value) {
+  return String(value ?? '').replace(/\D/g, '');
+}
+
+function createId() {
+  if (window.crypto?.randomUUID) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function wait(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+function joinNames(names) {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+
+
+function buildRoutes(groups) {
+  const routeMap = new Map();
+  groups.forEach(group => {
+    group.pages.forEach(page => routeMap.set(page.key, { group, page: page.label, key: page.key, route: page.key }));
+  });
+  return routeMap;
+}
+
+function allScreens() {
+  return [...routes.values()];
+}
+
+/* Armazenamento do servidor simulado: banco do artifact quando disponível, senão este navegador */
+
+async function connectStorage() {
+  const db = await requestArtifactDb();
+  return db ? createArtifactDbAdapter(db) : createLocalAdapter();
+}
+
+async function requestArtifactDb() {
+  if (!window.claude?.use) return null;
+  const timeout = wait(STORAGE_CONNECT_TIMEOUT_MS).then(() => null);
+  try {
+    return await Promise.race([window.claude.use('db'), timeout]);
+  } catch (error) {
+    return null;
+  }
+}
+
+function createCollectionStore(collection, adapter) {
+  let records = [];
+  return {
+    async load() {
+      records = await adapter.loadAll(collection);
+    },
+    all() {
+      return records;
+    },
+    find(id) {
+      return records.find(record => record.id === id) ?? null;
+    },
+    async save(record) {
+      await adapter.save(collection, record);
+      records = upsertRecord(records, record);
+    },
+    async remove(id) {
+      await adapter.remove(collection, id);
+      records = records.filter(record => record.id !== id);
+    }
+  };
+}
+
+function upsertRecord(records, record) {
+  const exists = records.some(existing => existing.id === record.id);
+  if (!exists) return [...records, record];
+  return records.map(existing => (existing.id === record.id ? record : existing));
+}
+
+function createArtifactDbAdapter(db) {
+  return {
+    async loadAll(collection) {
+      const snapshot = await withRetry(() => db.collection(collection).limit(1000).get());
+      return snapshot.docs.map(doc => ({ ...structuredClone(doc.data()), id: doc.id }));
+    },
+    async save(collection, record) {
+      const { id, ...body } = record;
+      await withRetry(() => db.collection(collection).doc(id).set(body));
+    },
+    async remove(collection, id) {
+      await withRetry(() => db.collection(collection).doc(id).delete());
+    }
+  };
+}
+
+async function withRetry(operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error?.code !== 'unavailable') throw error;
+    await wait(400 + Math.random() * 600);
+    return operation();
+  }
+}
+
+function createLocalAdapter() {
+  const keyFor = collection => `${LOCAL_COLLECTION_PREFIX}${collection}`;
+  const readAll = collection => {
+    try {
+      return JSON.parse(localStorage.getItem(keyFor(collection)) ?? '[]');
+    } catch (error) {
+      return [];
+    }
+  };
+  const writeAll = (collection, records) => {
+    localStorage.setItem(keyFor(collection), JSON.stringify(records));
+  };
+
+  return {
+    async loadAll(collection) {
+      return readAll(collection);
+    },
+    async save(collection, record) {
+      writeAll(collection, upsertRecord(readAll(collection), record));
+    },
+    async remove(collection, id) {
+      writeAll(collection, readAll(collection).filter(record => record.id !== id));
+    }
+  };
+}
+
+/* Registro de usuário com todos os campos */
+
+function withUserDefaults(user) {
+  return {
+    id: createId(),
+    login: '',
+    email: '',
+    status: '',
+    activatedAt: '',
+    deactivatedAt: '',
+    deactivatedBy: '',
+    fullName: '',
+    displayName: '',
+    cpf: '',
+    rg: '',
+    birthDate: '',
+    bloodType: '',
+    phone: '',
+    signature: '',
+    profileIds: [],
+    ...user,
+    address: {
+      cep: '', street: '', number: '', complement: '', district: '', city: '',
+      ...user.address
+    },
+    emergencyContact: { name: '', relationship: '', phone: '', ...user.emergencyContact }
+  };
+}
+
+function levelLabel(levelId) {
+  return ACCESS_LEVELS.find(level => level.id === levelId)?.label ?? levelId;
+}
+
+/* Máscaras e validações */
+
+const MASKS = {
+  cpf: digits => applyPattern(digits.slice(0, 11), '###.###.###-##'),
+  cep: digits => applyPattern(digits.slice(0, 8), '#####-###'),
+  phone: digits => {
+    const limited = digits.slice(0, 11);
+    return applyPattern(limited, limited.length > 10 ? '(##) #####-####' : '(##) ####-####');
+  }
+};
+
+function applyPattern(digits, pattern) {
+  let result = '';
+  let digitIndex = 0;
+  for (const character of pattern) {
+    if (digitIndex >= digits.length) break;
+    const isPlaceholder = character === '#';
+    result += isPlaceholder ? digits[digitIndex] : character;
+    if (isPlaceholder) digitIndex += 1;
+  }
+  return result;
+}
+
+function bindMasks(form) {
+  form.querySelectorAll('[data-mask]').forEach(input => {
+    input.addEventListener('input', () => {
+      input.value = MASKS[input.dataset.mask](onlyDigits(input.value));
+    });
+  });
+}
+
+function isValidCpf(value) {
+  const digits = onlyDigits(value);
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+  return cpfCheckDigit(digits, 9) === Number(digits[9])
+    && cpfCheckDigit(digits, 10) === Number(digits[10]);
+}
+
+function cpfCheckDigit(digits, length) {
+  const sum = [...digits.slice(0, length)]
+    .reduce((total, digit, index) => total + Number(digit) * (length + 1 - index), 0);
+  const remainder = (sum * 10) % 11;
+  return remainder === 10 ? 0 : remainder;
+}
+
+function isValidPhone(value) {
+  const length = onlyDigits(value).length;
+  return length === 10 || length === 11;
+}
+
+function todayIso() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now - offset).toISOString().slice(0, 10);
+}
+
+/* Menu lateral */
+
+function renderMenu() {
+  const groups = visibleGroups();
+  dom.groups.replaceChildren(...groups.map(createGroupElement));
+  dom.menuEmpty.hidden = groups.length > 0;
+  if (isSearching()) filterMenu(dom.search.value);
+  else expandGroups(new Set([state.openGroupId]));
+  const tab = activeTab();
+  markActiveLinks(tab ? parseRoute(tab.route).entry?.key ?? HOME_ROUTE : HOME_ROUTE);
+}
+
+function createGroupElement(group) {
+  const item = document.createElement('li');
+  item.className = 'nav-group';
+  item.dataset.groupId = group.id;
+  item.innerHTML = `
+    <button class="nav-row nav-group__toggle" type="button" aria-expanded="false" aria-controls="painel-${group.id}">
+      ${icon(group.icon, 'nav-row__icon')}
+      <span class="nav-group__label">${group.label}</span>
+      <span class="nav-group__marker" aria-hidden="true"></span>
+      ${icon('chevronDown', 'nav-group__chevron')}
+    </button>
+    <div class="nav-group__panel" id="painel-${group.id}">
+      <ul class="nav-group__list" inert></ul>
+    </div>`;
+
+  item.querySelector('.nav-group__list')
+    .replaceChildren(...group.pages.map(page => createLinkElement(group, page)));
+  item.querySelector('.nav-group__toggle')
+    .addEventListener('click', () => toggleGroup(group.id));
+  return item;
+}
+
+function createLinkElement(group, page) {
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.className = 'nav-link';
+  link.href = `#/${page.key}`;
+  link.dataset.route = page.key;
+  link.textContent = page.label;
+  item.append(link);
+  return item;
+}
+
+function toggleGroup(groupId) {
+  if (isSearching()) clearSearch();
+  state.openGroupId = state.openGroupId === groupId ? null : groupId;
+  expandGroups(new Set([state.openGroupId]));
+}
+
+function expandGroups(expandedIds) {
+  dom.groups.querySelectorAll('.nav-group').forEach(item => {
+    const isExpanded = expandedIds.has(item.dataset.groupId);
+    item.classList.toggle('is-expanded', isExpanded);
+    item.querySelector('.nav-group__toggle').setAttribute('aria-expanded', String(isExpanded));
+    item.querySelector('.nav-group__list').inert = !isExpanded;
+  });
+}
+
+function markActiveLinks(route) {
+  dom.groups.querySelectorAll('.nav-group').forEach(item => {
+    let groupHasActive = false;
+    item.querySelectorAll('.nav-link').forEach(link => {
+      const isActive = link.dataset.route === route;
+      setCurrentPage(link, isActive);
+      groupHasActive ||= isActive;
+    });
+    item.classList.toggle('has-active', groupHasActive);
+  });
+}
+
+function setCurrentPage(element, isCurrent) {
+  if (isCurrent) {
+    element.setAttribute('aria-current', 'page');
+    return;
+  }
+  element.removeAttribute('aria-current');
+}
+
+/* Busca de telas */
+
+function isSearching() {
+  return state.searchQuery.length > 0;
+}
+
+function filterMenu(query) {
+  state.searchQuery = normalizeText(query);
+  if (!isSearching()) {
+    restoreMenu();
+    return;
+  }
+
+  const matchingGroupIds = new Set();
+  dom.groups.querySelectorAll('.nav-group').forEach(item => {
+    const groupLabel = item.querySelector('.nav-group__label').textContent;
+    const groupMatches = normalizeText(groupLabel).includes(state.searchQuery);
+    let visibleLinks = 0;
+
+    item.querySelectorAll('.nav-link').forEach(link => {
+      const isVisible = groupMatches || normalizeText(link.textContent).includes(state.searchQuery);
+      link.parentElement.hidden = !isVisible;
+      if (isVisible) visibleLinks += 1;
+    });
+
+    item.hidden = visibleLinks === 0;
+    if (visibleLinks > 0) matchingGroupIds.add(item.dataset.groupId);
+  });
+
+  expandGroups(matchingGroupIds);
+  showSearchEmptyMessage(matchingGroupIds.size === 0, query);
+}
+
+function showSearchEmptyMessage(isEmpty, query) {
+  dom.searchEmpty.hidden = !isEmpty;
+  dom.searchEmpty.textContent = isEmpty
+    ? `Nenhuma tela encontrada para “${query.trim()}”. Confira a escrita ou apague a busca.`
+    : '';
+}
+
+function restoreMenu() {
+  dom.groups.querySelectorAll('.nav-group, .nav-group__list > li').forEach(element => {
+    element.hidden = false;
+  });
+  expandGroups(new Set([state.openGroupId]));
+  showSearchEmptyMessage(false, '');
+}
+
+function clearSearch() {
+  dom.search.value = '';
+  filterMenu('');
+}
+
+function openFirstSearchResult() {
+  const firstVisibleLink = [...dom.groups.querySelectorAll('.nav-link')]
+    .find(link => !link.parentElement.hidden && !link.closest('.nav-group').hidden);
+  if (!firstVisibleLink) return;
+
+  openFromMenu(routeFromHref(firstVisibleLink.getAttribute('href')));
+  clearSearch();
+}
+
+function handleSearchKeys(event) {
+  if (event.key === 'Enter') openFirstSearchResult();
+  if (event.key !== 'Escape' || !isSearching()) return;
+  event.stopPropagation();
+  clearSearch();
+}
+
+/* Abrir e esconder a barra lateral */
+
+function isMobileLayout() {
+  return mobileLayoutQuery.matches;
+}
+
+function isSidebarVisible() {
+  return isMobileLayout()
+    ? dom.app.classList.contains('is-sidebar-open')
+    : !dom.app.classList.contains('is-sidebar-hidden');
+}
+
+function toggleSidebar() {
+  if (isMobileLayout()) {
+    setMobileSidebarOpen(!isSidebarVisible());
+    return;
+  }
+  setDesktopSidebarHidden(isSidebarVisible());
+}
+
+function setMobileSidebarOpen(isOpen) {
+  dom.app.classList.toggle('is-sidebar-open', isOpen);
+  syncSidebarAccessibility();
+  if (isOpen) dom.sidebarClose.focus();
+}
+
+function setDesktopSidebarHidden(isHidden) {
+  dom.app.classList.toggle('is-sidebar-hidden', isHidden);
+  savePreference(SIDEBAR_STORAGE_KEY, String(isHidden));
+  syncSidebarAccessibility();
+}
+
+function closeMobileSidebar() {
+  if (!isMobileLayout() || !isSidebarVisible()) return;
+  setMobileSidebarOpen(false);
+  dom.menuButton.focus();
+}
+
+function syncSidebarAccessibility() {
+  const isVisible = isSidebarVisible();
+  dom.sidebar.inert = !isVisible;
+  dom.overlay.hidden = !(isMobileLayout() && isVisible);
+  dom.menuButton.setAttribute('aria-expanded', String(isVisible));
+  dom.menuButton.setAttribute('aria-label', isVisible ? 'Esconder menu' : 'Mostrar menu');
+}
+
+function handleLayoutChange() {
+  dom.app.classList.remove('is-sidebar-open');
+  syncSidebarAccessibility();
+}
+
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    console.warn('Não foi possível salvar a preferência.', error);
+  }
+}
+
+function readPreference(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (error) {
+    return null;
+  }
+}
+
+/* Tema claro e escuro */
+
+function activeTheme() {
+  const chosenTheme = document.documentElement.dataset.theme;
+  if (chosenTheme) return chosenTheme;
+  return darkSchemeQuery.matches ? 'dark' : 'light';
+}
+
+function toggleTheme() {
+  const nextTheme = activeTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = nextTheme;
+  savePreference(THEME_STORAGE_KEY, nextTheme);
+  renderThemeButton();
+}
+
+function renderThemeButton() {
+  const isDark = activeTheme() === 'dark';
+  const actionLabel = isDark ? 'Tema claro' : 'Tema escuro';
+  dom.themeButtonIcon.innerHTML = icon(isDark ? 'sun' : 'moon');
+  dom.themeButtonLabel.textContent = actionLabel;
+  dom.themeButton.setAttribute('aria-label', `Mudar para ${actionLabel.toLowerCase()}`);
+}
+
+/* Navegação: o menu abre abas; dentro de uma aba, a navegação fica nela */
+
+function currentRoute() {
+  return decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+}
+
+function routeFromHref(href) {
+  return decodeURIComponent(href.replace(/^#\/?/, ''));
+}
+
+function parseRoute(fullRoute) {
+  const [path, queryString = ''] = fullRoute.split('?');
+  const segments = path.split('/').filter(Boolean);
+  return {
+    entry: routes.get(segments.slice(0, 2).join('/')) ?? null,
+    param: segments[2] ?? null,
+    query: new URLSearchParams(queryString)
+  };
+}
+
+function recordHistory(tab, mode) {
+  const entry = { tabId: tab.id, route: tab.route };
+  const url = `#/${tab.route}`;
+  if (mode === 'push') {
+    history.pushState(entry, '', url);
+    return;
+  }
+  history.replaceState(entry, '', url);
+}
+
+function handleLinkClick(event) {
+  const link = event.target.closest('a[href^="#/"]');
+  if (!link || event.defaultPrevented || !state.me) return;
+  event.preventDefault();
+
+  const route = routeFromHref(link.getAttribute('href'));
+  if (wantsNewTab(event, link)) {
+    openNewTab(route);
+    return;
+  }
+  if (link.closest('#sidebar')) {
+    openFromMenu(route);
+    return;
+  }
+  navigateActiveTab(route);
+}
+
+function handleMiddleClick(event) {
+  const link = event.target.closest('a[href^="#/"]');
+  if (event.button !== 1 || !link) return;
+  event.preventDefault();
+  openNewTab(routeFromHref(link.getAttribute('href')));
+}
+
+function wantsNewTab(event, link) {
+  return event.ctrlKey || event.metaKey || event.shiftKey || link.dataset.target === 'nova-aba';
+}
+
+function openFromMenu(route) {
+  closeMobileSidebar();
+  openNewTab(route);
+}
+
+function openNewTab(route) {
+  if (route === HOME_ROUTE) return null;
+  if (state.tabs.length >= MAX_TABS) {
+    warnTooManyTabs();
+    return null;
+  }
+  const tab = createTab(route);
+  activateTab(tab);
+  focusPageTitle(tab);
+  return tab;
+}
+
+function navigateActiveTab(route, { mode = 'push' } = {}) {
+  const tab = activeTab();
+  if (!tab) return openNewTab(route);
+  return navigateInTab(tab, route, { mode });
+}
+
+async function navigateInTab(tab, route, { mode = 'push' } = {}) {
+  const canLeave = await confirmDiscardChanges(tab, 'Sair sem salvar');
+  if (!canLeave) return false;
+
+  updateBackSteps(tab, route, mode);
+  Object.assign(tab, {
+    route,
+    title: guessTabTitle(route),
+    isForm: false,
+    isDirty: false,
+    searchQuery: '',
+    scrollTop: 0
+  });
+
+  const isActive = tab.id === state.activeTabId;
+  if (isActive) {
+    dom.main.scrollTop = 0;
+    recordHistory(tab, mode === 'push' ? 'push' : 'replace');
+  }
+  await renderTab(tab);
+  saveOpenTabs();
+  if (isActive) focusPageTitle(tab);
+  return true;
+}
+
+function updateBackSteps(tab, nextRoute, mode) {
+  const isForward = mode === 'push' && tab.route !== nextRoute;
+  if (isForward) {
+    tab.backSteps = [...tab.backSteps, { route: tab.route, title: tab.title }].slice(-MAX_BACK_STEPS);
+    return;
+  }
+  const previousStep = tab.backSteps[tab.backSteps.length - 1];
+  if (previousStep?.route === nextRoute) tab.backSteps = tab.backSteps.slice(0, -1);
+}
+
+function goBack(tab) {
+  const previousStep = tab.backSteps[tab.backSteps.length - 1];
+  if (!previousStep) return;
+  navigateInTab(tab, previousStep.route, { mode: 'back' });
+}
+
+function addBackButton(tab) {
+  const previousStep = tab.backSteps[tab.backSteps.length - 1];
+  const titleRow = tab.panel.querySelector('.page-heading__row');
+  if (!previousStep || !titleRow) return;
+
+  const destination = `Voltar para ${previousStep.title}`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'back-button';
+  button.title = destination;
+  button.setAttribute('aria-label', destination);
+  button.innerHTML = icon('arrowLeft');
+  button.addEventListener('click', () => goBack(tab));
+  titleRow.prepend(button);
+}
+
+async function handlePopState(event) {
+  const route = event.state?.route ?? currentRoute();
+  if (isAuthRoute(route)) {
+    showAuthRoute(route);
+    return;
+  }
+  if (!state.me) {
+    renderSignInView();
+    return;
+  }
+  if (!dom.authLayer.hidden) hideAuthLayer();
+  const tab = state.tabs.find(candidate => candidate.id === event.state?.tabId);
+
+  if (tab && tab !== activeTab()) activateTab(tab, { updateHistory: false });
+  const targetTab = tab ?? activeTab();
+  if (!targetTab) {
+    openNewTab(route);
+    return;
+  }
+  if (targetTab.route === route) return;
+
+  const navigated = await navigateInTab(targetTab, route, { mode: 'replace' });
+  if (!navigated) recordHistory(activeTab(), 'replace');
+}
+
+function warnTooManyTabs() {
+  openDialog({
+    title: 'Muitas abas abertas',
+    message: `Você já tem ${MAX_TABS} abas abertas. Feche alguma que não esteja usando para abrir outra.`,
+    confirmLabel: 'Entendi'
+  });
+}
+
+function focusPageTitle(tab) {
+  tab.panel.querySelector('.page-title')?.focus({ preventScroll: true });
+}
+
+function openGroupOf(group) {
+  state.openGroupId = group.id;
+  if (!isSearching()) expandGroups(new Set([group.id]));
+}
+
+/* Abas */
+
+function activeTab() {
+  return state.tabs.find(tab => tab.id === state.activeTabId) ?? null;
+}
+
+function createTab(route) {
+  const tab = {
+    id: `aba-${createId()}`,
+    route,
+    title: guessTabTitle(route),
+    breadcrumb: [],
+    panel: document.createElement('div'),
+    isForm: false,
+    isDirty: false,
+    renderedVersion: -1,
+    scrollTop: 0,
+    searchQuery: '',
+    backSteps: [],
+    listStates: {},
+    recordVersion: null
+  };
+  tab.panel.className = 'tab-panel';
+  tab.panel.id = `conteudo-${tab.id}`;
+  tab.panel.setAttribute('role', 'tabpanel');
+  tab.panel.setAttribute('aria-labelledby', tab.id);
+  state.tabs.push(tab);
+  return tab;
+}
+
+function guessTabTitle(route) {
+  const { entry, param } = parseRoute(route);
+  if (!entry) return 'Início';
+  if (param === NEW_RECORD_PARAM) return 'Novo registro';
+  return entry.page;
+}
+
+function activateTab(tab, { updateHistory = true } = {}) {
+  const previous = activeTab();
+  if (previous && previous !== tab) previous.scrollTop = dom.main.scrollTop;
+
+  state.activeTabId = tab.id;
+  dom.content.replaceChildren(tab.panel);
+  dom.main.scrollTop = tab.scrollTop;
+  if (updateHistory) recordHistory(tab, 'replace');
+  showTabChrome(tab);
+  renderTabBar();
+  saveOpenTabs();
+  refreshIfStale(tab);
+}
+
+function showTabChrome(tab) {
+  const { entry } = parseRoute(tab.route);
+  document.title = `${tab.title} – Control Service`;
+  renderBreadcrumb(tab.breadcrumb);
+  markActiveLinks(entry ? entry.route : HOME_ROUTE);
+  if (entry) openGroupOf(entry.group);
+}
+
+function refreshIfStale(tab) {
+  const isUpToDate = tab.renderedVersion === state.dataVersion;
+  if (isUpToDate || tab.isForm) return;
+  renderTab(tab);
+}
+
+async function renderTab(tab) {
+  tab.renderedVersion = state.dataVersion;
+  const { entry, param, query } = parseRoute(tab.route);
+  if (!entry) return renderPlaceholder(tab, { page: 'Tela não encontrada', group: { label: 'Início' }, route: '' });
+  if (!canAccess(entry.key)) return renderNoAccess(tab, entry);
+
+  const screen = SCREENS[entry.key];
+  if (!screen) return renderPlaceholder(tab, entry);
+
+  if (!tab.panel.hasChildNodes()) renderLoading(tab, entry);
+  try {
+    await screen(tab, entry, param, query);
+  } catch (error) {
+    renderScreenError(tab, entry, error);
+  }
+}
+
+function closeTab(tab) {
+  const index = state.tabs.indexOf(tab);
+  if (index < 0) return;
+
+  state.tabs.splice(index, 1);
+  const wasActive = state.activeTabId === tab.id;
+  if (wasActive && state.tabs.length === 0) showHome();
+  if (wasActive && state.tabs.length > 0) activateTab(state.tabs[Math.min(index, state.tabs.length - 1)]);
+  renderTabBar();
+  saveOpenTabs();
+}
+
+function showHome() {
+  state.activeTabId = null;
+  dom.content.replaceChildren(homePanel);
+  dom.main.scrollTop = 0;
+  document.title = 'Início – Control Service';
+  renderBreadcrumb([]);
+  markActiveLinks(HOME_ROUTE);
+  history.replaceState({ tabId: null, route: HOME_ROUTE }, '', '#/');
+  renderTabBar();
+  saveOpenTabs();
+}
+
+async function requestCloseTab(tab) {
+  const canClose = await confirmDiscardChanges(tab, 'Fechar sem salvar');
+  if (canClose) closeTab(tab);
+}
+
+async function confirmDiscardChanges(tab, confirmLabel) {
+  if (!tab.isDirty) return true;
+  return openDialog({
+    title: 'Descartar as alterações?',
+    message: `As alterações em “${tab.title}” ainda não foram salvas e serão perdidas.`,
+    confirmLabel,
+    cancelLabel: 'Continuar editando',
+    tone: 'danger'
+  });
+}
+
+function setTabDirty(tab, isDirty) {
+  if (tab.isDirty === isDirty) return;
+  tab.isDirty = isDirty;
+  renderTabBar();
+}
+
+function trackUnsavedChanges(tab, form) {
+  const markDirty = () => setTabDirty(tab, true);
+  form.addEventListener('input', markDirty);
+  form.addEventListener('change', markDirty);
+}
+
+function hasUnsavedTabs() {
+  return state.tabs.some(tab => tab.isDirty);
+}
+
+function renderTabBar() {
+  dom.tabBar.hidden = state.tabs.length === 0;
+  const focusedTabId = document.activeElement?.closest?.('[data-tab-id]')?.dataset.tabId;
+  dom.tabList.replaceChildren(...state.tabs.map(createTabElement));
+  if (focusedTabId) focusTabButton(focusedTabId);
+  dom.tabList.querySelector('.tab.is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function createTabElement(tab) {
+  const isActive = tab.id === state.activeTabId;
+  const item = document.createElement('li');
+  item.className = isActive ? 'tab is-active' : 'tab';
+  item.dataset.tabId = tab.id;
+  item.setAttribute('role', 'presentation');
+  item.append(createTabButton(tab, isActive));
+  item.append(createTabCloseButton(tab));
+  item.addEventListener('auxclick', event => {
+    if (event.button === 1) requestCloseTab(tab);
+  });
+  return item;
+}
+
+function createTabButton(tab, isActive) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'tab__button';
+  button.id = tab.id;
+  button.title = tab.title;
+  button.tabIndex = isActive ? 0 : -1;
+  button.setAttribute('role', 'tab');
+  button.setAttribute('aria-selected', String(isActive));
+  button.setAttribute('aria-controls', tab.panel.id);
+  button.innerHTML = `
+    ${tab.isDirty ? '<span class="tab__dirty" aria-hidden="true"></span>' : ''}
+    <span class="tab__label"></span>
+    ${tab.isDirty ? '<span class="visually-hidden">(não salvo)</span>' : ''}`;
+  button.querySelector('.tab__label').textContent = tab.title;
+  button.addEventListener('click', () => activateTab(tab));
+  return button;
+}
+
+function createTabCloseButton(tab) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'tab__close';
+  button.tabIndex = -1;
+  button.setAttribute('aria-label', `Fechar aba ${tab.title}`);
+  button.innerHTML = icon('close');
+  button.addEventListener('click', () => requestCloseTab(tab));
+  return button;
+}
+
+function focusTabButton(tabId) {
+  dom.tabList.querySelector(`[data-tab-id="${tabId}"] .tab__button`)?.focus();
+}
+
+function handleTabKeys(event) {
+  const currentIndex = state.tabs.findIndex(tab => tab.id === event.target.closest('[data-tab-id]')?.dataset.tabId);
+  if (currentIndex < 0) return;
+
+  if (event.key === 'Delete') {
+    event.preventDefault();
+    requestCloseTab(state.tabs[currentIndex]);
+    return;
+  }
+
+  const targetIndexByKey = {
+    ArrowRight: currentIndex + 1,
+    ArrowLeft: currentIndex - 1,
+    Home: 0,
+    End: state.tabs.length - 1
+  };
+  if (!(event.key in targetIndexByKey)) return;
+
+  event.preventDefault();
+  const count = state.tabs.length;
+  const target = state.tabs[(targetIndexByKey[event.key] + count) % count];
+  activateTab(target);
+  focusTabButton(target.id);
+}
+
+function saveOpenTabs() {
+  if (!state.me) return;
+  const openTabs = state.tabs.map(tab => ({ route: tab.route, backSteps: tab.backSteps }));
+  const activeIndex = state.tabs.findIndex(tab => tab.id === state.activeTabId);
+  savePreference(tabsStorageKey(), JSON.stringify({ tabs: openTabs, activeIndex }));
+}
+
+function tabsStorageKey() {
+  return `${TABS_STORAGE_KEY}:${state.me.id}`;
+}
+
+function readSavedTabs() {
+  try {
+    const saved = JSON.parse(readPreference(tabsStorageKey()) || '{}');
+    const savedTabs = Array.isArray(saved.tabs) ? saved.tabs : [];
+    return { tabs: savedTabs, activeIndex: Number.isInteger(saved.activeIndex) ? saved.activeIndex : 0 };
+  } catch (error) {
+    return { tabs: [], activeIndex: 0 };
+  }
+}
+
+function restoreTabs() {
+  const saved = readSavedTabs();
+  saved.tabs
+    .filter(savedTab => typeof savedTab?.route === 'string' && savedTab.route !== HOME_ROUTE)
+    .slice(0, MAX_TABS)
+    .forEach(savedTab => {
+      const tab = createTab(savedTab.route);
+      tab.backSteps = Array.isArray(savedTab.backSteps) ? savedTab.backSteps.slice(-MAX_BACK_STEPS) : [];
+    });
+  return state.tabs[saved.activeIndex] ?? state.tabs[0] ?? null;
+}
+
+function renderRestoredTabsInBackground() {
+  state.tabs
+    .filter(tab => tab.renderedVersion < 0 && tab.id !== state.activeTabId)
+    .forEach(tab => renderTab(tab));
+}
+
+/* Estrutura comum das telas */
+
+function renderScreen(tab, { title, breadcrumb, html }) {
+  tab.title = title;
+  tab.breadcrumb = breadcrumb;
+  tab.panel.innerHTML = html;
+  addBackButton(tab);
+  if (tab.id === state.activeTabId) showTabChrome(tab);
+  renderTabBar();
+}
+
+function renderBreadcrumb(items) {
+  const separator = icon('chevronRight');
+  if (items.length === 0) {
+    dom.breadcrumb.innerHTML = '<li><span aria-current="page">Início</span></li>';
+    return;
+  }
+
+  const crumbs = items.map((item, index) => {
+    const label = escapeHtml(item.label);
+    const prefix = index === 0 ? '' : separator;
+    if (index === items.length - 1) return `<li>${prefix}<span aria-current="page">${label}</span></li>`;
+    if (item.href) return `<li>${prefix}<a href="${item.href}">${label}</a></li>`;
+    return `<li>${prefix}<span>${label}</span></li>`;
+  });
+
+  dom.breadcrumb.innerHTML = crumbs.join('');
+}
+
+function pageHeaderHtml({ title, lead = '', actionHtml = '' }) {
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-heading__row">
+          <h1 class="page-title" tabindex="-1">${escapeHtml(title)}</h1>
+        </div>
+        ${lead ? `<p class="page-lead">${escapeHtml(lead)}</p>` : ''}
+      </div>
+      ${actionHtml}
+    </div>`;
+}
+
+function emptyPanelHtml(title, text) {
+  return `
+    <section class="empty-panel" aria-label="${escapeHtml(title)}">
+      ${icon('layout')}
+      <p class="empty-panel__title">${escapeHtml(title)}</p>
+      <p class="empty-panel__text">${text}</p>
+    </section>`;
+}
+
+function systemChipHtml() {
+  return `<span class="chip chip--system">${icon('lock')}Sistema</span>`;
+}
+
+function systemNoticeHtml(text) {
+  return `<div class="alert">${icon('lock')}<p>${text}</p></div>`;
+}
+
+function entryBreadcrumb(entry, ...extra) {
+  const listItem = { label: entry.page, href: `#/${entry.route}` };
+  return [{ label: entry.group.label }, listItem, ...extra];
+}
+
+function renderPlaceholder(tab, entry) {
+  renderScreen(tab, {
+    title: entry.page,
+    breadcrumb: [{ label: entry.group.label }, { label: entry.page }],
+    html: `
+      ${pageHeaderHtml({ title: entry.page, lead: `Área: ${entry.group.label}` })}
+      ${emptyPanelHtml('Tela em construção', 'Esta tela ainda não tem conteúdo. Ela já está no lugar certo do menu e será preenchida nas próximas etapas.')}`
+  });
+}
+
+function renderLoading(tab, entry) {
+  renderScreen(tab, {
+    title: entry.page,
+    breadcrumb: [{ label: entry.group.label }, { label: entry.page }],
+    html: `${pageHeaderHtml({ title: entry.page })}<p class="loading" role="status">Carregando informações…</p>`
+  });
+}
+
+function renderNotFound(tab, entry, title) {
+  renderScreen(tab, {
+    title,
+    breadcrumb: entryBreadcrumb(entry, { label: title }),
+    html: `
+      ${pageHeaderHtml({ title })}
+      ${emptyPanelHtml('Registro não encontrado', `Ele pode ter sido excluído. <a href="#/${entry.route}">Abrir ${escapeHtml(entry.page)}</a>.`)}`
+  });
+}
+
+/* Listas */
+
+function tableHtml(columns, rowsHtml) {
+  const headers = columns.map(column => `<th scope="col">${column}</th>`).join('');
+  return `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>${headers}</tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+}
+
+function emptyResultsHtml(title) {
+  return `
+    <div class="empty-results" role="status">
+      <p class="empty-panel__title">${escapeHtml(title)}</p>
+      <p>Confira a escrita ou apague a busca para ver todos.</p>
+    </div>`;
+}
+
+function openClickedRow(event) {
+  if (event.target.closest('a')) return;
+  const row = event.target.closest('[data-href]');
+  if (!row) return;
+
+  const route = routeFromHref(row.dataset.href);
+  const wantsNewTab = event.ctrlKey || event.metaKey || event.shiftKey;
+  if (wantsNewTab) {
+    openNewTab(route);
+    return;
+  }
+  navigateActiveTab(route);
+}
+
+function linkButtonHtml({ href, label, iconName, variant = 'primary' }) {
+  return `<a class="button button--${variant}" href="${href}">${icon(iconName)}${label}</a>`;
+}
+
+/* Formulários */
+
+function formSectionHtml({ title, hint = '', body, optional = false }) {
+  const id = `secao-${slugify(title)}`;
+  const optionalMark = optional ? ' <span class="field__optional">(opcional)</span>' : '';
+  return `
+    <section class="card form-section" aria-labelledby="${id}">
+      <h2 class="form-section__title" id="${id}">${title}${optionalMark}</h2>
+      ${hint ? `<p class="form-section__hint">${hint}</p>` : ''}
+      ${body}
+    </section>`;
+}
+
+function fieldHtml({ name, label, span, control, optional = false, hint = '', extraClass = '' }) {
+  const optionalMark = optional ? ' <span class="field__optional">(opcional)</span>' : '';
+  return `
+    <div class="field s-${span} ${extraClass}">
+      <label class="field__label" for="campo-${name}">${label}${optionalMark}</label>
+      ${control}
+      ${hint ? `<p class="field__hint" id="dica-${name}">${hint}</p>` : ''}
+      <p class="field__error" id="erro-${name}" hidden></p>
+    </div>`;
+}
+
+function textFieldHtml({ name, value = '', type = 'text', mask = '', placeholder = '', autocomplete = 'off', max = '', ...layout }) {
+  const describedBy = [layout.hint ? `dica-${name}` : '', `erro-${name}`].filter(Boolean).join(' ');
+  const maskAttributes = mask ? `data-mask="${mask}" inputmode="numeric"` : '';
+  const control = `<input class="input" id="campo-${name}" name="${name}" type="${type}"
+    value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" autocomplete="${autocomplete}"
+    ${max ? `max="${max}"` : ''} ${maskAttributes} aria-describedby="${describedBy}">`;
+  return fieldHtml({ name, control, ...layout });
+}
+
+function selectFieldHtml({ name, value = '', options, ...layout }) {
+  const optionsHtml = options
+    .map(option => `<option value="${escapeHtml(option.value)}" ${option.value === value ? 'selected' : ''}>${escapeHtml(option.label)}</option>`)
+    .join('');
+  const control = `<select class="input" id="campo-${name}" name="${name}" aria-describedby="erro-${name}">${optionsHtml}</select>`;
+  return fieldHtml({ name, control, ...layout });
+}
+
+function formGridHtml(fields) {
+  return `<div class="form-grid">${fields.join('')}</div>`;
+}
+
+function formActionsHtml({ listRoute, readOnly, saveLabel, leftHtml = '', extraHtml = '' }) {
+  const mainButtons = readOnly
+    ? linkButtonHtml({ href: `#/${listRoute}`, label: 'Voltar para a lista', iconName: 'arrowLeft', variant: 'secondary' })
+    : `<a class="button button--secondary" href="#/${listRoute}">Cancelar</a>
+       <button type="submit" class="button button--primary" data-action="save">${icon('check')}${saveLabel}</button>`;
+  return `
+    <div class="form-actions">
+      ${leftHtml}
+      <div class="form-actions__end">${extraHtml}${mainButtons}</div>
+    </div>`;
+}
+
+function readTextFields(formData) {
+  return name => String(formData.get(name) ?? '').trim();
+}
+
+function showFieldErrors(form, errors) {
+  clearFieldErrors(form);
+  const invalidNames = Object.keys(errors);
+  if (invalidNames.length === 0) {
+    clearFormAlert(form);
+    return;
+  }
+
+  invalidNames.forEach(name => markFieldError(form, name, errors[name]));
+  showFormAlert(form, invalidNames.length === 1
+    ? 'Falta corrigir 1 campo. Ele está destacado abaixo.'
+    : `Falta corrigir ${invalidNames.length} campos. Eles estão destacados abaixo.`);
+  focusField(form, invalidNames[0]);
+}
+
+function clearFieldErrors(form) {
+  form.querySelectorAll('.field__error').forEach(error => {
+    error.hidden = true;
+    error.textContent = '';
+  });
+  form.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
+}
+
+function bindErrorClearing(form) {
+  const clearErrorOf = event => {
+    const name = event.target.name;
+    const error = name ? form.querySelector(`#erro-${name}`) : null;
+    if (!error || error.hidden) return;
+    error.hidden = true;
+    error.textContent = '';
+    form.querySelectorAll(`[name="${name}"]`).forEach(input => input.removeAttribute('aria-invalid'));
+  };
+  form.addEventListener('input', clearErrorOf);
+  form.addEventListener('change', clearErrorOf);
+}
+
+function markFieldError(form, name, message) {
+  const error = form.querySelector(`#erro-${name}`);
+  error.innerHTML = `${icon('alert')}<span></span>`;
+  error.querySelector('span').textContent = message;
+  error.hidden = false;
+  form.querySelectorAll(`[name="${name}"]`).forEach(input => input.setAttribute('aria-invalid', 'true'));
+}
+
+function focusField(form, name) {
+  const field = form.querySelector(`[name="${name}"]`);
+  if (!field) return;
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: 'center' });
+}
+
+function formAlertRegion(form) {
+  return form.closest('.tab-panel')?.querySelector('.form-alert') ?? null;
+}
+
+function showFormAlert(form, message) {
+  const region = formAlertRegion(form);
+  if (!region) return;
+  region.innerHTML = `<div class="alert alert--error" role="alert">${icon('alert')}<p></p></div>`;
+  region.querySelector('p').textContent = message;
+}
+
+function clearFormAlert(form) {
+  const region = formAlertRegion(form);
+  if (region) region.innerHTML = '';
+}
+
+function setSaving(button, isSaving) {
+  if (!button) return;
+  button.disabled = isSaving;
+  button.setAttribute('aria-busy', String(isSaving));
+}
+
+function bindFormBehavior(tab, form, { onSubmit }) {
+  tab.isForm = true;
+  bindErrorClearing(form);
+  bindMasks(form);
+  trackUnsavedChanges(tab, form);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    onSubmit();
+  });
+}
+
+/* Tela de usuários */
+
+async function renderUsersScreen(tab, entry, param) {
+  if (!param) return renderUserList(tab, entry);
+  return renderUserForm(tab, entry, param);
+}
+
+async function renderUserList(tab, entry) {
+  const listHref = `#/${entry.key}`;
+  const canCreate = canAccess(entry.key, EDIT_LEVEL);
+  renderScreen(tab, {
+    title: 'Usuários',
+    breadcrumb: [{ label: entry.group.label }, { label: entry.page }],
+    html: `
+      ${pageHeaderHtml({
+        title: 'Usuários',
+        lead: 'Pessoas que entram no sistema e os perfis que definem o que cada uma pode fazer.',
+        actionHtml: canCreate ? linkButtonHtml({ href: `${listHref}/${NEW_RECORD_PARAM}`, label: 'Novo usuário', iconName: 'plus' }) : ''
+      })}
+      ${listToolbarHtml({ searchId: 'busca-usuarios', searchLabel: 'Buscar usuário', placeholder: 'Buscar por nome, login ou CPF', withStatusFilter: true })}
+      <div class="card list-results"></div>
+      <div class="pager"></div>`
+  });
+
+  await setUpPagedList(tab, {
+    listKey: entry.key,
+    fetchPage: query => api.listUsers({ ...query, pageSize: USERS_PAGE_SIZE }),
+    renderRows: items => tableHtml(['Nome', 'Login', 'Situação', 'Perfis'], items.map(item => userRowHtml(item, listHref)).join('')),
+    emptyTitle: 'Nenhum usuário encontrado'
+  });
+}
+
+function userRowHtml(user, listHref) {
+  const href = `${listHref}/${user.id}`;
+  const chips = user.profileNames.map(name => `<span class="chip">${escapeHtml(name)}</span>`).join('');
+  return `
+    <tr class="data-table__row" data-href="${href}">
+      <td data-label="Nome">
+        <a class="row-link" href="${href}">${escapeHtml(user.displayName)}</a>${user.isSystem ? systemChipHtml() : ''}
+        <span class="cell-sub">${escapeHtml(user.fullName)}</span>
+      </td>
+      <td data-label="Login">${escapeHtml(user.login)}</td>
+      <td data-label="Situação">${statusChipHtml(user.status)}</td>
+      <td data-label="Perfis">${chips ? `<div class="chip-list">${chips}</div>` : '<span class="cell-muted">Nenhum perfil</span>'}</td>
+    </tr>`;
+}
+
+function userFormPermissions(user, isNew) {
+  const canEdit = !user.isSystem && canAccess(USERS_SCREEN, EDIT_LEVEL);
+  const canManage = !isNew && !user.isSystem && canAccess(USERS_SCREEN, FULL_ACCESS_LEVEL) && user.id !== state.me?.id;
+  return { canEdit, canManage };
+}
+
+async function renderUserForm(tab, entry, param) {
+  const isNew = param === NEW_RECORD_PARAM;
+  const [user, profiles] = await Promise.all([
+    isNew ? withUserDefaults({}) : api.getUser(param),
+    api.listProfiles()
+  ]);
+  const { canEdit, canManage } = userFormPermissions(user, isNew);
+  const title = isNew ? 'Novo usuário' : user.displayName;
+  tab.recordVersion = user.version;
+
+  renderScreen(tab, {
+    title,
+    breadcrumb: entryBreadcrumb(entry, { label: title }),
+    html: `
+      ${pageHeaderHtml({ title, lead: isNew ? 'Preencha os dados da pessoa. Ela vai receber por e-mail um link para criar a própria senha.' : user.fullName })}
+      ${user.isSystem ? systemNoticeHtml('O usuário Admin é do sistema. Ele já tem o perfil Gerenciador e não pode ser alterado nem desativado.') : ''}
+      ${!user.isSystem && !canEdit ? readOnlyNoticeHtml() : ''}
+      <div class="form-alert"></div>
+      <form novalidate>
+        <fieldset class="form-fieldset" ${canEdit ? '' : 'disabled'}>
+          ${userPersonalSectionHtml(user)}
+          ${userAccessSectionHtml(user, { isNew, canResend: canEdit && user.status === USER_STATUS.pending && Boolean(user.email) })}
+          ${userAddressSectionHtml(user)}
+          ${userEmergencySectionHtml(user)}
+          ${signatureSectionHtml(!canEdit)}
+          ${userProfilesSectionHtml(user, profiles)}
+        </fieldset>
+        ${isNew ? '' : auditFooterHtml(user)}
+        ${formActionsHtml({
+          listRoute: entry.key,
+          readOnly: !canEdit,
+          saveLabel: isNew ? 'Cadastrar e enviar acesso' : 'Salvar usuário',
+          leftHtml: canManage ? userStatusButtonHtml(user) : ''
+        })}
+      </form>`
+  });
+
+  const form = tab.panel.querySelector('form');
+  const signaturePad = setUpSignature(tab.panel, user.signature, !canEdit);
+  if (canManage) bindUserStatusButton(tab, form, user, entry.key);
+  if (!canEdit) return;
+
+  if (isNew) bindLoginSuggestion(form);
+  form.querySelector('[data-action="resend"]')?.addEventListener('click', () => resendUserAccess(tab, form, user));
+  bindFormBehavior(tab, form, {
+    onSubmit: () => submitUser({ tab, form, user, isNew, signaturePad, listRoute: entry.key })
+  });
+}
+
+function userPersonalSectionHtml(user) {
+  const bloodTypeOptions = [{ value: '', label: 'Não informado' }, ...BLOOD_TYPES.map(type => ({ value: type, label: type }))];
+  return formSectionHtml({
+    title: 'Dados pessoais',
+    hint: 'Os campos marcados com (opcional) podem ficar em branco.',
+    body: formGridHtml([
+      textFieldHtml({ name: 'fullName', label: 'Nome completo', span: 8, value: user.fullName, autocomplete: 'name' }),
+      textFieldHtml({ name: 'displayName', label: 'Nome de exibição', span: 4, value: user.displayName, hint: 'É como a pessoa aparece no sistema e nos registros de atividade. Precisa ser diferente para cada pessoa. Ex.: Ana Souza.' }),
+      textFieldHtml({ name: 'cpf', label: 'CPF', span: 3, value: maskedValue('cpf', user.cpf), mask: 'cpf', placeholder: '000.000.000-00', optional: true }),
+      textFieldHtml({ name: 'rg', label: 'RG', span: 3, value: user.rg, optional: true }),
+      textFieldHtml({ name: 'birthDate', label: 'Nascimento', span: 3, value: user.birthDate, type: 'date', max: todayIso(), optional: true }),
+      selectFieldHtml({ name: 'bloodType', label: 'Tipo sanguíneo', span: 3, value: user.bloodType, options: bloodTypeOptions, optional: true })
+    ])
+  });
+}
+
+function userAccessSectionHtml(user, { isNew, canResend }) {
+  const statusHtml = isNew ? '' : `
+    <div class="account-status">
+      ${statusChipHtml(user.status)}
+      <p class="account-status__text">${accountStatusText(user)}</p>
+      ${canResend ? `<button type="button" class="button button--secondary" data-action="resend">${icon('send')}Reenviar acesso</button>` : ''}
+    </div>`;
+  return formSectionHtml({
+    title: 'Acesso ao sistema',
+    hint: isNew ? 'Depois de cadastrar, a pessoa recebe por e-mail um link para criar a própria senha. Ninguém mais vê essa senha.' : '',
+    body: `
+      ${statusHtml}
+      ${formGridHtml([
+        textFieldHtml({ name: 'login', label: 'Login', span: 4, value: user.login, hint: 'Usado para entrar no sistema. Sugerido a partir do nome completo.' }),
+        textFieldHtml({ name: 'email', label: 'E-mail', span: 8, type: 'email', value: user.email, hint: 'Para onde vai o link de ativação. Pode ser o mesmo de outra pessoa, como o e-mail de um setor.' })
+      ])}`
+  });
+}
+
+function accountStatusText(user) {
+  if (user.status === USER_STATUS.active) return `Ativo desde ${formatDateTime(user.activatedAt)}.`;
+  if (user.status === USER_STATUS.inactive) {
+    return `Desativado por ${escapeHtml(user.deactivatedByName)} em ${formatDateTime(user.deactivatedAt)}.`;
+  }
+  if (!user.email) return 'Aguardando ativação. Cadastre um e-mail e salve para poder enviar o link.';
+  return `Aguardando a pessoa criar a senha pelo link enviado para ${escapeHtml(user.email)}. O link vale por ${ACTIVATION_LINK_HOURS} horas.`;
+}
+
+function userAddressSectionHtml(user) {
+  const { address } = user;
+  return formSectionHtml({
+    title: 'Telefone e endereço',
+    body: formGridHtml([
+      textFieldHtml({ name: 'phone', label: 'Telefone', span: 4, value: maskedValue('phone', user.phone), mask: 'phone', placeholder: '(00) 00000-0000', optional: true, autocomplete: 'tel' }),
+      textFieldHtml({ name: 'cep', label: 'CEP', span: 3, value: maskedValue('cep', address.cep), mask: 'cep', placeholder: '00000-000', optional: true, extraClass: 'row-start' }),
+      textFieldHtml({ name: 'street', label: 'Rua', span: 7, value: address.street, optional: true }),
+      textFieldHtml({ name: 'number', label: 'Número', span: 2, value: address.number, optional: true }),
+      textFieldHtml({ name: 'complement', label: 'Complemento', span: 4, value: address.complement, placeholder: 'Ex.: apto 101', optional: true }),
+      textFieldHtml({ name: 'district', label: 'Bairro', span: 4, value: address.district, optional: true }),
+      textFieldHtml({ name: 'city', label: 'Cidade', span: 4, value: address.city, optional: true })
+    ])
+  });
+}
+
+function userEmergencySectionHtml(user) {
+  const contact = user.emergencyContact;
+  return formSectionHtml({
+    title: 'Contato de emergência',
+    optional: true,
+    hint: 'Pessoa para avisar em caso de acidente ou urgência.',
+    body: formGridHtml([
+      textFieldHtml({ name: 'emergencyName', label: 'Nome', span: 6, value: contact.name }),
+      textFieldHtml({ name: 'emergencyRelationship', label: 'Parentesco', span: 3, value: contact.relationship, placeholder: 'Ex.: mãe, irmão' }),
+      textFieldHtml({ name: 'emergencyPhone', label: 'Telefone', span: 3, value: maskedValue('phone', contact.phone), mask: 'phone', placeholder: '(00) 00000-0000' })
+    ])
+  });
+}
+
+function userProfilesSectionHtml(user, profiles) {
+  const choices = profiles.map(profile => `
+    <label class="choice">
+      <input type="checkbox" name="profileIds" value="${escapeHtml(profile.id)}"
+        ${user.profileIds.includes(profile.id) ? 'checked' : ''} aria-describedby="erro-profileIds">
+      <span>
+        <span class="choice__title">${escapeHtml(profile.name)}${profile.isSystem ? systemChipHtml() : ''}</span>
+        <span class="choice__text">${escapeHtml(profile.description || 'Sem descrição.')}</span>
+      </span>
+    </label>`).join('');
+  const permissionsLink = canAccess(PERMISSIONS_SCREEN)
+    ? ` Para criar ou mudar perfis, use a tela <a href="#/${PERMISSIONS_SCREEN}" data-target="nova-aba">Permissões</a> (abre em outra aba, sem perder o que você já preencheu).`
+    : '';
+
+  return formSectionHtml({
+    title: 'Perfis de permissão',
+    hint: `Quando a pessoa tem mais de um perfil, vale o nível de acesso mais alto em cada tela. Sem nenhum perfil, ela consegue entrar no sistema, mas não vê nenhuma tela.${permissionsLink}`,
+    body: `
+      <div class="choice-list" role="group" aria-label="Perfis de permissão">${choices}</div>
+      <p class="field__error" id="erro-profileIds" hidden></p>`
+  });
+}
+
+function userStatusButtonHtml(user) {
+  if (user.status === USER_STATUS.inactive) {
+    return `<button type="button" class="button button--secondary" data-action="reactivate">${icon('userCheck')}Reativar usuário</button>`;
+  }
+  return `<button type="button" class="button button--danger" data-action="deactivate">${icon('userOff')}Desativar usuário</button>`;
+}
+
+function bindUserStatusButton(tab, form, user, listRoute) {
+  form.querySelector('[data-action="deactivate"]')?.addEventListener('click', () => confirmUserDeactivation({ tab, form, user, listRoute }));
+  form.querySelector('[data-action="reactivate"]')?.addEventListener('click', () => reactivateUser({ tab, form, user, listRoute }));
+}
+
+function bindLoginSuggestion(form) {
+  const fullNameInput = form.querySelector('[name="fullName"]');
+  const loginInput = form.querySelector('[name="login"]');
+  let isLoginTyped = loginInput.value.trim() !== '';
+  let timer;
+  let latestRequest = 0;
+
+  loginInput.addEventListener('input', () => {
+    isLoginTyped = loginInput.value.trim() !== '';
+  });
+  fullNameInput.addEventListener('input', () => {
+    if (isLoginTyped) return;
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const requestNumber = ++latestRequest;
+      try {
+        const { login } = await api.suggestLogin(fullNameInput.value);
+        if (requestNumber === latestRequest && !isLoginTyped) loginInput.value = login;
+      } catch (error) {
+        console.warn('Sugestão de login indisponível.', error);
+      }
+    }, LOGIN_SUGGESTION_DEBOUNCE_MS);
+  });
+}
+
+function userPayloadFromForm(formData, signature) {
+  const text = readTextFields(formData);
+  return {
+    login: text('login'),
+    email: text('email'),
+    fullName: text('fullName'),
+    displayName: text('displayName'),
+    cpf: text('cpf'),
+    rg: text('rg'),
+    birthDate: text('birthDate'),
+    bloodType: text('bloodType'),
+    phone: text('phone'),
+    address: {
+      cep: text('cep'),
+      street: text('street'),
+      number: text('number'),
+      complement: text('complement'),
+      district: text('district'),
+      city: text('city')
+    },
+    emergencyContact: {
+      name: text('emergencyName'),
+      relationship: text('emergencyRelationship'),
+      phone: text('emergencyPhone')
+    },
+    signature,
+    profileIds: formData.getAll('profileIds').map(String)
+  };
+}
+
+async function submitUser({ tab, form, user, isNew, signaturePad, listRoute }) {
+  const payload = userPayloadFromForm(new FormData(form), signaturePad.toDataUrl());
+  if (payload.profileIds.length === 0 && !(await confirmSaveWithoutProfiles(payload.displayName))) return;
+  const saveButton = form.querySelector('[data-action="save"]');
+  clearFieldErrors(form);
+  clearFormAlert(form);
+  setSaving(saveButton, true);
+  try {
+    if (isNew) {
+      const result = await api.createUser(payload);
+      finishRecordChange({ tab, listRoute, ...creationFeedback(result) });
+      return;
+    }
+    const saved = await api.updateUser(user.id, payload, tab.recordVersion);
+    finishRecordChange({ tab, listRoute, message: `Cadastro de ${saved.displayName} salvo.` });
+  } catch (error) {
+    await handleFormError(tab, form, error);
+  } finally {
+    setSaving(saveButton, false);
+  }
+}
+
+function confirmSaveWithoutProfiles(displayName) {
+  const person = displayName || 'Esta pessoa';
+  return openDialog({
+    title: 'Salvar sem nenhum perfil?',
+    message: `${person} vai conseguir entrar no sistema, mas não vai ver nenhuma tela até receber um perfil.`,
+    confirmLabel: 'Salvar sem perfil',
+    cancelLabel: 'Escolher um perfil'
+  });
+}
+
+function creationFeedback({ user, emailSent }) {
+  if (!emailSent) {
+    return { message: `Cadastro de ${user.displayName} criado, mas não conseguimos enviar o e-mail de ativação. Use “Reenviar acesso” para tentar de novo.` };
+  }
+  return { message: `Cadastro de ${user.displayName} criado. Enviamos o link de ativação para ${user.email}.`, action: inboxAction() };
+}
+
+async function resendUserAccess(tab, form, user) {
+  if (tab.isDirty) {
+    await openDialog({
+      title: 'Salve antes de reenviar',
+      message: 'Este cadastro tem alterações que ainda não foram salvas. Salve primeiro, para o link ir para o e-mail correto.',
+      confirmLabel: 'Entendi'
+    });
+    return;
+  }
+  const button = form.querySelector('[data-action="resend"]');
+  setSaving(button, true);
+  try {
+    const result = await api.resendAccess(user.id);
+    showToast(`Enviamos um novo link de ativação para ${result.email}.`, inboxAction());
+  } catch (error) {
+    await handleApiError(error, { form });
+  } finally {
+    setSaving(button, false);
+  }
+}
+
+async function confirmUserDeactivation({ tab, form, user, listRoute }) {
+  const unsavedNote = tab.isDirty ? ' As alterações não salvas neste cadastro serão descartadas.' : '';
+  const confirmed = await openDialog({
+    title: 'Desativar este usuário?',
+    message: `${user.displayName} não vai mais conseguir entrar no sistema. Você pode reativar depois.${unsavedNote}`,
+    confirmLabel: 'Desativar usuário',
+    cancelLabel: 'Cancelar',
+    tone: 'danger'
+  });
+  if (!confirmed) return;
+  try {
+    await api.deactivateUser(user.id, tab.recordVersion);
+    finishRecordChange({ tab, listRoute, message: `Acesso de ${user.displayName} desativado.` });
+  } catch (error) {
+    await handleFormError(tab, form, error);
+  }
+}
+
+async function reactivateUser({ tab, form, user, listRoute }) {
+  try {
+    const result = await api.reactivateUser(user.id, tab.recordVersion);
+    const message = result.emailSent
+      ? `Acesso de ${user.displayName} reativado. Como a senha ainda não tinha sido criada, enviamos um novo link para ${result.user.email}.`
+      : `Acesso de ${user.displayName} reativado. A pessoa já pode entrar no sistema.`;
+    finishRecordChange({ tab, listRoute, message, action: result.emailSent ? inboxAction() : null });
+  } catch (error) {
+    await handleFormError(tab, form, error);
+  }
+}
+
+/* Assinatura */
+
+function signatureSectionHtml(readOnly) {
+  const hint = readOnly
+    ? ''
+    : 'Assine dentro do quadro usando o mouse ou o dedo. Se preferir, envie uma foto ou imagem da assinatura.';
+  return formSectionHtml({
+    title: 'Assinatura',
+    optional: true,
+    hint,
+    body: `
+      <div class="signature">
+        <canvas class="signature__pad ${readOnly ? 'is-readonly' : ''}" id="assinatura" width="1200" height="400"
+          role="img" aria-label="Quadro de assinatura" aria-describedby="assinatura-status"></canvas>
+        <p class="signature__status" id="assinatura-status" aria-live="polite"></p>
+        <div class="signature__actions" ${readOnly ? 'hidden' : ''}>
+          <button type="button" class="button button--secondary" id="assinatura-limpar">${icon('eraser')}Limpar assinatura</button>
+          <input class="file-input visually-hidden" type="file" id="assinatura-arquivo" accept="image/png,image/jpeg,image/webp">
+          <label class="button button--secondary" for="assinatura-arquivo">${icon('upload')}Enviar imagem</label>
+        </div>
+        <p class="field__error" id="erro-signature" hidden></p>
+      </div>`
+  });
+}
+
+function setUpSignature(panel, savedSignature, readOnly) {
+  const status = panel.querySelector('#assinatura-status');
+  const canvas = panel.querySelector('#assinatura');
+  const pad = createSignaturePad(canvas, {
+    readOnly,
+    onChange: hasInk => {
+      status.textContent = hasInk ? 'Assinatura registrada.' : 'Nenhuma assinatura registrada.';
+    }
+  });
+  pad.load(savedSignature);
+  if (readOnly) return pad;
+
+  panel.querySelector('#assinatura-limpar').addEventListener('click', () => {
+    pad.clear();
+    announceSignatureEdit(canvas);
+  });
+  panel.querySelector('#assinatura-arquivo')
+    .addEventListener('change', event => loadSignatureFile({ input: event.target, pad, panel }));
+  canvas.addEventListener('pointerdown', () => announceSignatureEdit(canvas));
+  return pad;
+}
+
+function announceSignatureEdit(canvas) {
+  canvas.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function createSignaturePad(canvas, { readOnly, onChange }) {
+  const context = canvas.getContext('2d');
+  let hasInk = false;
+  let lastPoint = null;
+
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.lineWidth = 5;
+  context.strokeStyle = '#1F2023';
+
+  function pointFrom(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) * (canvas.width / bounds.width),
+      y: (event.clientY - bounds.top) * (canvas.height / bounds.height)
+    };
+  }
+
+  function startStroke(event) {
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    lastPoint = pointFrom(event);
+    drawSegment(lastPoint, lastPoint);
+  }
+
+  function continueStroke(event) {
+    if (!lastPoint) return;
+    const point = pointFrom(event);
+    drawSegment(lastPoint, point);
+    lastPoint = point;
+  }
+
+  function endStroke() {
+    lastPoint = null;
+  }
+
+  function drawSegment(from, to) {
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+    context.stroke();
+    setInk(true);
+  }
+
+  function setInk(value) {
+    if (hasInk === value) return;
+    hasInk = value;
+    onChange(hasInk);
+  }
+
+  function clear() {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    setInk(false);
+  }
+
+  function drawImage(image) {
+    clear();
+    const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+    const width = image.width * scale;
+    const height = image.height * scale;
+    context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+    setInk(true);
+  }
+
+  function load(dataUrl) {
+    if (!dataUrl) return;
+    const image = new Image();
+    image.onload = () => drawImage(image);
+    image.src = dataUrl;
+  }
+
+  function toDataUrl() {
+    if (!hasInk) return '';
+    const png = canvas.toDataURL('image/png');
+    return png.length <= MAX_SIGNATURE_LENGTH ? png : compressedCopy();
+  }
+
+  function compressedCopy() {
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const copyContext = copy.getContext('2d');
+    copyContext.fillStyle = '#FFFFFF';
+    copyContext.fillRect(0, 0, copy.width, copy.height);
+    copyContext.drawImage(canvas, 0, 0);
+    return copy.toDataURL('image/jpeg', 0.8);
+  }
+
+  if (!readOnly) {
+    canvas.addEventListener('pointerdown', startStroke);
+    canvas.addEventListener('pointermove', continueStroke);
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+  }
+  onChange(false);
+
+  return { clear, drawImage, load, toDataUrl };
+}
+
+function loadSignatureFile({ input, pad, panel }) {
+  const [file] = input.files;
+  input.value = '';
+  if (!file) return;
+  if (file.size > MAX_SIGNATURE_UPLOAD_BYTES) {
+    showSignatureError(panel, 'Esta imagem passa de 5 MB. Escolha um arquivo menor.');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => drawSignatureFromUrl({ url: reader.result, pad, panel });
+  reader.onerror = () => showSignatureError(panel, 'Não foi possível abrir esta imagem. Use um arquivo PNG ou JPG.');
+  reader.readAsDataURL(file);
+}
+
+function drawSignatureFromUrl({ url, pad, panel }) {
+  const image = new Image();
+  image.onload = () => {
+    pad.drawImage(image);
+    showSignatureError(panel, '');
+    announceSignatureEdit(panel.querySelector('#assinatura'));
+  };
+  image.onerror = () => showSignatureError(panel, 'Não foi possível abrir esta imagem. Use um arquivo PNG ou JPG.');
+  image.src = url;
+}
+
+function showSignatureError(panel, message) {
+  const error = panel.querySelector('#erro-signature');
+  if (!error) return;
+  error.hidden = !message;
+  error.innerHTML = message ? `${icon('alert')}<span></span>` : '';
+  if (message) error.querySelector('span').textContent = message;
+}
+
+/* Tela de permissões */
+
+async function renderPermissionsScreen(tab, entry, param, query) {
+  if (!param) return renderProfileList(tab, entry);
+  return renderProfileForm(tab, entry, param, query);
+}
+
+async function renderProfileList(tab, entry) {
+  const listHref = `#/${entry.key}`;
+  const canCreate = canAccess(entry.key, EDIT_LEVEL);
+  renderScreen(tab, {
+    title: 'Permissões',
+    breadcrumb: [{ label: entry.group.label }, { label: entry.page }],
+    html: `
+      ${pageHeaderHtml({
+        title: 'Permissões',
+        lead: 'Perfis definem o que cada pessoa pode fazer em cada tela. Depois de criar um perfil, escolha quem o usa na tela Usuários.',
+        actionHtml: canCreate ? linkButtonHtml({ href: `${listHref}/${NEW_RECORD_PARAM}`, label: 'Novo perfil', iconName: 'plus' }) : ''
+      })}
+      ${listToolbarHtml({ searchId: 'busca-perfis', searchLabel: 'Buscar perfil', placeholder: 'Buscar perfil pelo nome' })}
+      <div class="card list-results"></div>
+      <div class="pager"></div>`
+  });
+
+  await setUpPagedList(tab, {
+    listKey: entry.key,
+    fetchPage: async ({ search }) => {
+      const profiles = (await api.listProfiles()).filter(profile => !search || normalizeText(profile.name).includes(normalizeText(search)));
+      return { items: profiles, page: 1, pageSize: Math.max(profiles.length, 1), totalCount: profiles.length };
+    },
+    renderRows: items => tableHtml(['Perfil', 'Usuários', 'Telas liberadas'], items.map(profile => profileRowHtml(profile, listHref)).join('')),
+    emptyTitle: 'Nenhum perfil encontrado'
+  });
+}
+
+function profileRowHtml(profile, listHref) {
+  const href = `${listHref}/${profile.id}`;
+  return `
+    <tr class="data-table__row" data-href="${href}">
+      <td data-label="Perfil">
+        <a class="row-link" href="${href}">${escapeHtml(profile.name)}</a>${profile.isSystem ? systemChipHtml() : ''}
+        <span class="cell-sub">${escapeHtml(profile.description || 'Sem descrição.')}</span>
+      </td>
+      <td data-label="Usuários">${profile.userCount === 1 ? '1 usuário' : `${profile.userCount} usuários`}</td>
+      <td data-label="Telas liberadas">${profile.grantedCount} de ${profile.screenCount}</td>
+    </tr>`;
+}
+
+function profileLevelFor(profile, screenKey) {
+  if (profile.isSystem) return FULL_ACCESS_LEVEL;
+  return profile.levels?.find(entry => entry.screen === screenKey)?.level ?? DEFAULT_ACCESS_LEVEL;
+}
+
+async function newProfileDraft(sourceId) {
+  const source = sourceId ? await api.getProfile(sourceId) : null;
+  return {
+    id: null,
+    name: source ? `Cópia de ${source.name}` : '',
+    description: source?.description ?? '',
+    levels: source ? allScreens().map(screen => ({ screen: screen.key, level: profileLevelFor(source, screen.key) })) : [],
+    version: null
+  };
+}
+
+async function renderProfileForm(tab, entry, param, query) {
+  const listHref = `#/${entry.key}`;
+  const isNew = param === NEW_RECORD_PARAM;
+  const profile = isNew ? await newProfileDraft(query.get(COPY_QUERY_KEY)) : await api.getProfile(param);
+  const canEdit = !profile.isSystem && canAccess(entry.key, EDIT_LEVEL);
+  const canDelete = !isNew && !profile.isSystem && canAccess(entry.key, FULL_ACCESS_LEVEL);
+  const canDuplicate = !isNew && canAccess(entry.key, EDIT_LEVEL);
+  const title = isNew ? 'Novo perfil' : profile.name;
+  tab.recordVersion = profile.version;
+
+  const duplicateButton = canDuplicate
+    ? linkButtonHtml({ href: `${listHref}/${NEW_RECORD_PARAM}?${COPY_QUERY_KEY}=${encodeURIComponent(profile.id)}`, label: 'Duplicar perfil', iconName: 'copy', variant: 'secondary' })
+    : '';
+  const deleteButton = canDelete
+    ? `<button type="button" class="button button--danger" data-action="delete">${icon('trash')}Excluir perfil</button>`
+    : '';
+
+  renderScreen(tab, {
+    title,
+    breadcrumb: entryBreadcrumb(entry, { label: title }),
+    html: `
+      ${pageHeaderHtml({ title, lead: isNew ? 'Dê um nome ao perfil e escolha o nível de acesso de cada tela.' : (profile.description || 'Perfil de permissão') })}
+      ${profile.isSystem ? systemNoticeHtml('O perfil Gerenciador é do sistema: tem acesso total a todas as telas e não pode ser alterado nem excluído. Para criar um perfil parecido, use “Duplicar perfil”.') : ''}
+      ${!profile.isSystem && !canEdit ? readOnlyNoticeHtml() : ''}
+      <div class="form-alert"></div>
+      <form novalidate>
+        <fieldset class="form-fieldset" ${canEdit ? '' : 'disabled'}>
+          ${profileDetailsSectionHtml(profile)}
+          ${levelLegendSectionHtml(!canEdit)}
+          ${menuGroups.map(group => permissionGroupHtml(group, profile, !canEdit)).join('')}
+        </fieldset>
+        ${isNew ? '' : auditFooterHtml(profile)}
+        ${formActionsHtml({ listRoute: entry.key, readOnly: !canEdit, saveLabel: 'Salvar perfil', leftHtml: deleteButton, extraHtml: duplicateButton })}
+      </form>`
+  });
+
+  const form = tab.panel.querySelector('form');
+  form.querySelector('[data-action="delete"]')?.addEventListener('click', () => confirmProfileDeletion({ tab, form, profile, listRoute: entry.key }));
+  if (!canEdit) return;
+
+  bindBulkLevelSelects(form);
+  bindFormBehavior(tab, form, {
+    onSubmit: () => submitProfile({ tab, form, profile, isNew, listRoute: entry.key })
+  });
+}
+
+function profilePayloadFromForm(formData) {
+  const text = readTextFields(formData);
+  return {
+    name: text('name'),
+    description: text('description'),
+    levels: allScreens().map(screen => ({
+      screen: screen.key,
+      level: String(formData.get(`level:${screen.key}`) ?? DEFAULT_ACCESS_LEVEL)
+    }))
+  };
+}
+
+async function submitProfile({ tab, form, profile, isNew, listRoute }) {
+  const payload = profilePayloadFromForm(new FormData(form));
+  const saveButton = form.querySelector('[data-action="save"]');
+  clearFieldErrors(form);
+  clearFormAlert(form);
+  setSaving(saveButton, true);
+  try {
+    const saved = isNew
+      ? await api.createProfile(payload)
+      : await api.updateProfile(profile.id, payload, tab.recordVersion);
+    finishRecordChange({ tab, listRoute, message: `Perfil ${saved.name} salvo.` });
+  } catch (error) {
+    await handleFormError(tab, form, error);
+  } finally {
+    setSaving(saveButton, false);
+  }
+}
+
+async function confirmProfileDeletion({ tab, form, profile, listRoute }) {
+  const confirmed = await openDialog({
+    title: 'Excluir este perfil?',
+    message: `O perfil ${profile.name} será apagado. Não dá para desfazer.`,
+    confirmLabel: 'Excluir perfil',
+    cancelLabel: 'Cancelar',
+    tone: 'danger'
+  });
+  if (!confirmed) return;
+  try {
+    await api.deleteProfile(profile.id, tab.recordVersion);
+    finishRecordChange({ tab, listRoute, message: `Perfil ${profile.name} excluído.` });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'profile_in_use') {
+      await explainProfileInUse(error.details.userNames);
+      return;
+    }
+    await handleFormError(tab, form, error);
+  }
+}
+
+function explainProfileInUse(userNames) {
+  const names = joinNames(userNames);
+  const message = userNames.length === 1
+    ? `${names} usa este perfil. Tire o perfil dessa pessoa na tela Usuários e depois volte para excluir.`
+    : `${names} usam este perfil. Tire o perfil dessas pessoas na tela Usuários e depois volte para excluir.`;
+  return openDialog({ title: 'Este perfil está em uso', message, confirmLabel: 'Entendi' });
+}
+
+function profileDetailsSectionHtml(profile) {
+  return formSectionHtml({
+    title: 'Dados do perfil',
+    body: formGridHtml([
+      textFieldHtml({ name: 'name', label: 'Nome do perfil', span: 6, value: profile.name, placeholder: 'Ex.: Vendedor, Financeiro' }),
+      textFieldHtml({ name: 'description', label: 'Descrição', span: 6, value: profile.description, placeholder: 'Para quem é este perfil', optional: true })
+    ])
+  });
+}
+
+function levelLegendSectionHtml(readOnly) {
+  const items = ACCESS_LEVELS.map(level => `
+    <li class="level-legend__item">
+      ${icon(level.icon)}
+      <span><strong>${level.label}</strong><span>${level.description}</span></span>
+    </li>`).join('');
+  return formSectionHtml({
+    title: 'Níveis de acesso',
+    hint: readOnly ? 'O que cada nível permite fazer.' : 'Para cada tela abaixo, escolha um destes níveis. Telas novas começam como Negado.',
+    body: `<ul class="level-legend">${items}</ul>`
+  });
+}
+
+function permissionGroupHtml(group, profile, readOnly) {
+  const bulkOptions = ACCESS_LEVELS
+    .map(level => `<option value="${level.id}">${level.label}</option>`)
+    .join('');
+  const bulkControl = readOnly ? '' : `
+    <label class="perm-group__bulk">
+      <span>Mudar todas desta área para</span>
+      <select class="input input--compact" data-bulk-group="${group.id}">
+        <option value="">Escolha</option>${bulkOptions}
+      </select>
+    </label>`;
+
+  return `
+    <section class="card perm-group" aria-labelledby="area-${group.id}">
+      <div class="perm-group__head">
+        <h2 class="perm-group__title" id="area-${group.id}">${icon(group.icon)}${group.label}</h2>
+        ${bulkControl}
+      </div>
+      ${group.pages.map(page => permissionRowHtml(group, page, profile)).join('')}
+    </section>`;
+}
+
+function permissionRowHtml(group, page, profile) {
+  const labelId = `tela-${page.key.replace('/', '-')}`;
+  const currentLevel = profileLevelFor(profile, page.key);
+  const options = ACCESS_LEVELS.map(level => `
+    <label class="segmented__option">
+      <input type="radio" name="level:${page.key}" value="${level.id}" ${level.id === currentLevel ? 'checked' : ''}>
+      <span>${icon(level.icon)}${level.label}</span>
+    </label>`).join('');
+
+  return `
+    <div class="perm-row">
+      <span class="perm-row__name" id="${labelId}">${escapeHtml(page.label)}</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="${labelId}">${options}</div>
+    </div>`;
+}
+
+function bindBulkLevelSelects(form) {
+  form.querySelectorAll('[data-bulk-group]').forEach(select => {
+    select.addEventListener('change', () => applyLevelToGroup(form, select));
+  });
+}
+
+function applyLevelToGroup(form, select) {
+  const level = select.value;
+  if (!level) return;
+
+  const group = menuGroups.find(candidate => candidate.id === select.dataset.bulkGroup);
+  group.pages.forEach(page => {
+    const radio = form.querySelector(`input[name="level:${page.key}"][value="${level}"]`);
+    radio.checked = true;
+  });
+  select.value = '';
+  showToast(`Telas de ${group.label} marcadas como ${levelLabel(level)}. Salve o perfil para confirmar.`);
+}
+
+/* Diálogo e mensagens rápidas */
+
+function openDialog({ title, message, confirmLabel, cancelLabel = '', tone = 'neutral' }) {
+  const dialog = dom.dialog;
+  const cancelButton = dialog.querySelector('#dialog-cancelar');
+  const confirmButton = dialog.querySelector('#dialog-confirmar');
+
+  dialog.querySelector('#dialog-titulo').textContent = title;
+  dialog.querySelector('#dialog-mensagem').textContent = message;
+  cancelButton.hidden = !cancelLabel;
+  cancelButton.textContent = cancelLabel;
+  confirmButton.textContent = confirmLabel;
+  confirmButton.className = `button ${tone === 'danger' ? 'button--danger-solid' : 'button--primary'}`;
+
+  dialog.returnValue = '';
+  dialog.showModal();
+  (cancelLabel ? cancelButton : confirmButton).focus();
+
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+  });
+}
+
+function showToast(message, action = null) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = icon('check');
+  const text = document.createElement('span');
+  text.textContent = message;
+  toast.append(text);
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toast__action';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      toast.remove();
+      action.onClick();
+    });
+    toast.append(button);
+  }
+  dom.toasts.append(toast);
+  setTimeout(() => toast.remove(), TOAST_DURATION_MS);
+}
+
+/* Permissões da pessoa conectada */
+
+function myLevel(screenKey) {
+  return state.me?.levels?.[screenKey] ?? DEFAULT_ACCESS_LEVEL;
+}
+
+function canAccess(screenKey, minimum = READ_LEVEL) {
+  return LEVEL_RANK[myLevel(screenKey)] >= LEVEL_RANK[minimum];
+}
+
+function visibleGroups() {
+  return menuGroups
+    .map(group => ({ ...group, pages: group.pages.filter(page => canAccess(page.key)) }))
+    .filter(group => group.pages.length > 0);
+}
+
+async function refreshPermissions() {
+  try {
+    state.me = await api.me();
+  } catch (error) {
+    handleApiError(error);
+    return;
+  }
+  renderCurrentUser();
+  renderMenu();
+  renderHome();
+  const tab = activeTab();
+  const entry = tab ? parseRoute(tab.route).entry : null;
+  if (entry && !canAccess(entry.key)) renderTab(tab);
+}
+
+function renderCurrentUser() {
+  const name = state.me?.displayName ?? '';
+  dom.userName.textContent = name;
+  dom.userAvatar.textContent = initialsOf(name);
+  dom.signOutButton.title = name ? `Sair da conta de ${name}` : 'Sair';
+}
+
+function initialsOf(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '';
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/* Formatação para exibição */
+
+function maskedValue(mask, digits) {
+  return digits ? MASKS[mask](onlyDigits(digits)) : '';
+}
+
+function formatDateTime(isoDate) {
+  if (!isoDate) return '';
+  const date = new Date(isoDate);
+  const day = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+  const time = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(date);
+  return `${day} às ${time}`;
+}
+
+function statusChipHtml(status) {
+  return `<span class="status status--${status}">${STATUS_LABELS[status] ?? status}</span>`;
+}
+
+function auditFooterHtml(record) {
+  return `
+    <p class="audit-footer">
+      <span>Criado por ${escapeHtml(record.createdByName)} em ${formatDateTime(record.createdAt)}</span>
+      <span>Última alteração por ${escapeHtml(record.updatedByName)} em ${formatDateTime(record.updatedAt)}</span>
+    </p>`;
+}
+
+function readOnlyNoticeHtml() {
+  return `<div class="alert">${icon('eye')}<p>Você pode consultar este cadastro, mas não alterar. Para mudar alguma informação, fale com quem tem acesso de Editor nesta tela.</p></div>`;
+}
+
+/* Tratamento de erros do servidor */
+
+function toFieldErrors(error) {
+  const fields = error.details?.fields ?? {};
+  return Object.fromEntries(Object.entries(fields).map(([path, message]) => [FIELD_NAME_BY_API_PATH[path] ?? path, message]));
+}
+
+async function handleApiError(error, { form = null } = {}) {
+  if (!(error instanceof ApiError)) {
+    console.error(error);
+    if (form) showFormAlert(form, MESSAGES.genericFailure);
+    else showToast(MESSAGES.genericFailure);
+    return;
+  }
+  if (error.status === 401) {
+    handleSessionLoss(error);
+    return;
+  }
+  if (error.status === 403) await refreshPermissions();
+  if (error.status === 400 && form) {
+    showFieldErrors(form, toFieldErrors(error));
+    return;
+  }
+  if (form) showFormAlert(form, error.message);
+  else showToast(error.message);
+}
+
+async function handleFormError(tab, form, error) {
+  if (error instanceof ApiError && error.code === 'concurrency_conflict') {
+    await showConcurrencyDialog(tab, error);
+    return;
+  }
+  await handleApiError(error, { form });
+}
+
+async function showConcurrencyDialog(tab, error) {
+  const reload = await openDialog({
+    title: 'Outra pessoa alterou este cadastro',
+    message: error.message,
+    confirmLabel: 'Recarregar',
+    cancelLabel: 'Continuar aqui'
+  });
+  if (!reload) return;
+  tab.isDirty = false;
+  renderTabBar();
+  await renderTab(tab);
+}
+
+function handleSessionLoss(error) {
+  if (error.code === 'password_change_required') {
+    renderChangePasswordView();
+    return;
+  }
+  renderSignInView({ message: error.message, tone: error.code === 'account_inactive' ? 'error' : 'info' });
+}
+
+/* Telas de acesso: entrar, ativar conta, esqueci minha senha, criar senha nova */
+
+function isAuthRoute(route) {
+  const name = route.split('?')[0].split('/')[0];
+  return Object.values(AUTH_ROUTES).includes(name);
+}
+
+function showAuthLayer() {
+  dom.authLayer.hidden = false;
+  dom.app.inert = true;
+}
+
+function hideAuthLayer() {
+  dom.authLayer.hidden = true;
+  dom.app.inert = false;
+}
+
+function returnToWorkspace() {
+  hideAuthLayer();
+  const tab = activeTab();
+  if (tab) recordHistory(tab, 'replace');
+  else history.replaceState({ tabId: null, route: HOME_ROUTE }, '', '#/');
+}
+
+async function showAuthRoute(route) {
+  const [name, queryString = ''] = route.split('?');
+  const token = new URLSearchParams(queryString).get('token') ?? '';
+  history.replaceState({ auth: true }, '', `#/${route}`);
+  if (name === AUTH_ROUTES.activate) return renderActivationView(token);
+  if (name === AUTH_ROUTES.resetPassword) return renderResetView(token);
+  if (name === AUTH_ROUTES.forgotPassword) return renderForgotView();
+  return renderSignInView();
+}
+
+function renderAuthCard({ title, lead = '', bodyHtml = '', footerHtml = '' }) {
+  showAuthLayer();
+  dom.authCard.innerHTML = `
+    <div class="auth-brand">
+      <span class="brand__mark" aria-hidden="true">CS</span>
+      <span class="auth-brand__name">Control Service</span>
+    </div>
+    <h1 class="auth-title" tabindex="-1">${escapeHtml(title)}</h1>
+    ${lead ? `<p class="auth-lead">${lead}</p>` : ''}
+    <div class="auth-message" role="alert"></div>
+    ${bodyHtml}
+    ${footerHtml ? `<div class="auth-links">${footerHtml}</div>` : ''}`;
+  dom.authCard.querySelector('.auth-title').focus();
+  dom.authCard.querySelectorAll('[data-auth-go]').forEach(button => {
+    button.addEventListener('click', () => goToAuthView(button.dataset.authGo));
+  });
+  return dom.authCard;
+}
+
+function goToAuthView(view) {
+  if (view === 'forgot') return showAuthRoute(AUTH_ROUTES.forgotPassword);
+  if (view === 'workspace') return returnToWorkspace();
+  return showAuthRoute(AUTH_ROUTES.signIn);
+}
+
+function showAuthMessage(message, tone = 'error') {
+  const region = dom.authCard.querySelector('.auth-message');
+  region.innerHTML = message ? `<div class="alert ${tone === 'error' ? 'alert--error' : ''}">${icon(tone === 'error' ? 'alert' : 'check')}<p></p></div>` : '';
+  if (message) region.querySelector('p').textContent = message;
+}
+
+function authFieldHtml({ name, label, type = 'text', autocomplete = 'off', hint = '', value = '' }) {
+  const describedBy = [hint ? `auth-dica-${name}` : '', `auth-erro-${name}`].filter(Boolean).join(' ');
+  return `
+    <div class="field">
+      <label class="field__label" for="auth-${name}">${label}</label>
+      <input class="input" id="auth-${name}" name="${name}" type="${type}" autocomplete="${autocomplete}"
+        value="${escapeHtml(value)}" autocapitalize="off" spellcheck="false" aria-describedby="${describedBy}">
+      ${hint ? `<p class="field__hint" id="auth-dica-${name}">${hint}</p>` : ''}
+      <p class="field__error" id="auth-erro-${name}" hidden></p>
+    </div>`;
+}
+
+function newPasswordFieldsHtml() {
+  return `
+    ${authFieldHtml({ name: 'password', label: 'Senha nova', type: 'password', autocomplete: 'new-password', hint: `Pelo menos ${MIN_PASSWORD_LENGTH} caracteres. Uma frase curta, como “café com leite às sete”, é fácil de lembrar e difícil de adivinhar.` })}
+    ${authFieldHtml({ name: 'passwordConfirmation', label: 'Digite a senha de novo', type: 'password', autocomplete: 'new-password' })}`;
+}
+
+function showAuthFieldErrors(card, fields) {
+  card.querySelectorAll('.field__error').forEach(error => { error.hidden = true; error.textContent = ''; });
+  card.querySelectorAll('[aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
+  Object.entries(fields).forEach(([name, message]) => {
+    const error = card.querySelector(`#auth-erro-${name}`);
+    if (!error) return;
+    error.innerHTML = `${icon('alert')}<span></span>`;
+    error.querySelector('span').textContent = message;
+    error.hidden = false;
+    card.querySelector(`#auth-${name}`)?.setAttribute('aria-invalid', 'true');
+  });
+  card.querySelector('[aria-invalid="true"]')?.focus();
+}
+
+async function runAuthAction(card, action) {
+  const button = card.querySelector('button[type="submit"]');
+  setSaving(button, true);
+  showAuthMessage('');
+  try {
+    await action();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) showAuthFieldErrors(card, error.details.fields ?? {});
+    else showAuthMessage(error instanceof ApiError ? error.message : MESSAGES.genericFailure);
+  } finally {
+    setSaving(button, false);
+  }
+}
+
+function renderSignInView({ message = '', tone = 'info', login = '' } = {}) {
+  const card = renderAuthCard({
+    title: 'Entrar',
+    lead: 'Use o seu login e a senha que você criou.',
+    bodyHtml: `
+      <form class="auth-form" novalidate>
+        ${authFieldHtml({ name: 'login', label: 'Login', autocomplete: 'username', value: login })}
+        ${authFieldHtml({ name: 'password', label: 'Senha', type: 'password', autocomplete: 'current-password' })}
+        <button type="submit" class="button button--primary button--block">${icon('key')}Entrar</button>
+      </form>`,
+    footerHtml: '<button type="button" class="link-button" data-auth-go="forgot">Esqueci minha senha</button>'
+  });
+  if (message) showAuthMessage(message, tone);
+
+  card.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    runAuthAction(card, async () => {
+      const result = await api.signIn(formData.get('login'), formData.get('password'));
+      if (result.mustChangePassword) renderChangePasswordView();
+      else await enterApp();
+    });
+  });
+}
+
+function renderChangePasswordView() {
+  const card = renderAuthCard({
+    title: 'Crie uma senha nova',
+    lead: 'Por segurança, a senha inicial precisa ser trocada no primeiro acesso.',
+    bodyHtml: `
+      <form class="auth-form" novalidate>
+        ${newPasswordFieldsHtml()}
+        <button type="submit" class="button button--primary button--block">${icon('check')}Salvar senha e continuar</button>
+      </form>`
+  });
+  card.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    runAuthAction(card, async () => {
+      await api.changePassword(formData.get('password'), formData.get('passwordConfirmation'));
+      await enterApp();
+      showToast('Senha criada. Tudo pronto para começar.');
+    });
+  });
+}
+
+function renderForgotView() {
+  const card = renderAuthCard({
+    title: 'Esqueci minha senha',
+    lead: 'Informe o seu login. Vamos enviar um link para o e-mail cadastrado, onde você cria uma senha nova.',
+    bodyHtml: `
+      <form class="auth-form" novalidate>
+        ${authFieldHtml({ name: 'login', label: 'Login', autocomplete: 'username' })}
+        <button type="submit" class="button button--primary button--block">${icon('send')}Enviar link</button>
+      </form>`,
+    footerHtml: `<button type="button" class="link-button" data-auth-go="${state.me ? 'workspace' : 'signIn'}">${state.me ? 'Voltar ao sistema' : 'Voltar para entrar'}</button>`
+  });
+  card.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const login = new FormData(event.target).get('login');
+    runAuthAction(card, async () => {
+      const result = await api.requestPasswordReset(login);
+      renderAuthCard({
+        title: 'Confira seu e-mail',
+        lead: escapeHtml(result.message),
+        bodyHtml: `<button type="button" class="button button--secondary button--block" data-open-inbox>${icon('mail')}Abrir e-mails de teste</button>`,
+        footerHtml: '<button type="button" class="link-button" data-auth-go="signIn">Voltar para entrar</button>'
+      }).querySelector('[data-open-inbox]').addEventListener('click', openInbox);
+    });
+  });
+}
+
+async function renderActivationView(token) {
+  renderAuthCard({ title: 'Ativar conta', lead: 'Conferindo o link…' });
+  const link = await api.checkLink(token, 'activation');
+  if (!link.valid) return renderInvalidLinkView(MESSAGES.activationLinkInvalid);
+
+  const card = renderAuthCard({
+    title: `Olá, ${link.displayName}!`,
+    lead: `Crie a sua senha para ativar o acesso. Seu login é <strong>${escapeHtml(link.login)}</strong>.`,
+    bodyHtml: `
+      <form class="auth-form" novalidate>
+        ${newPasswordFieldsHtml()}
+        <button type="submit" class="button button--primary button--block">${icon('check')}Criar senha e ativar</button>
+      </form>`
+  });
+  card.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    runAuthAction(card, async () => {
+      const result = await api.activateAccount(token, formData.get('password'), formData.get('passwordConfirmation'));
+      renderPasswordReadyView({
+        title: 'Conta ativada',
+        lead: `Agora você já pode entrar com o login <strong>${escapeHtml(result.login)}</strong> e a senha que acabou de criar.`,
+        login: result.login
+      });
+    });
+  });
+}
+
+async function renderResetView(token) {
+  renderAuthCard({ title: 'Criar senha nova', lead: 'Conferindo o link…' });
+  const link = await api.checkLink(token, 'reset');
+  if (!link.valid) return renderInvalidLinkView(MESSAGES.resetLinkInvalid);
+
+  const card = renderAuthCard({
+    title: 'Criar senha nova',
+    lead: `Crie uma senha nova para o login <strong>${escapeHtml(link.login)}</strong>.`,
+    bodyHtml: `
+      <form class="auth-form" novalidate>
+        ${newPasswordFieldsHtml()}
+        <button type="submit" class="button button--primary button--block">${icon('check')}Salvar senha nova</button>
+      </form>`
+  });
+  card.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    runAuthAction(card, async () => {
+      const result = await api.resetPassword(token, formData.get('password'), formData.get('passwordConfirmation'));
+      renderPasswordReadyView({ title: 'Senha criada', lead: 'Sua senha nova já está valendo.', login: result.login });
+    });
+  });
+}
+
+function renderInvalidLinkView(message) {
+  renderAuthCard({
+    title: 'Link inválido',
+    lead: escapeHtml(message),
+    footerHtml: `<button type="button" class="link-button" data-auth-go="${state.me ? 'workspace' : 'signIn'}">${state.me ? 'Voltar ao sistema' : 'Ir para a tela de entrada'}</button>`
+  });
+}
+
+function renderPasswordReadyView({ title, lead, login }) {
+  if (!state.me) {
+    const card = renderAuthCard({
+      title,
+      lead,
+      bodyHtml: `<button type="button" class="button button--primary button--block" data-go-sign-in>${icon('key')}Ir para a tela de entrada</button>`
+    });
+    card.querySelector('[data-go-sign-in]').addEventListener('click', () => renderSignInView({ login }));
+    return;
+  }
+
+  const card = renderAuthCard({
+    title,
+    lead: `${lead} Você está conectado como <strong>${escapeHtml(state.me.displayName)}</strong> neste navegador. Para entrar com a outra conta, saia primeiro.`,
+    bodyHtml: `
+      <div class="auth-actions">
+        <button type="button" class="button button--secondary" data-auth-go="workspace">Voltar ao sistema</button>
+        <button type="button" class="button button--primary" data-switch-account>${icon('logout')}Sair e entrar com a outra conta</button>
+      </div>`
+  });
+  card.querySelector('[data-switch-account]').addEventListener('click', () => signOut({ nextLogin: login }));
+}
+
+/* Entrar e sair do sistema */
+
+async function enterApp() {
+  const previousUserId = state.me?.id ?? null;
+  state.me = await api.me();
+  const isSameSession = state.hasEnteredApp && previousUserId === state.me.id;
+
+  hideAuthLayer();
+  renderCurrentUser();
+  renderMenu();
+  renderHome();
+
+  if (isSameSession) {
+    resumeWorkspace();
+    return;
+  }
+  resetTabs();
+  openInitialTabs();
+  state.hasEnteredApp = true;
+}
+
+function resumeWorkspace() {
+  const tab = activeTab();
+  if (!tab) {
+    showHome();
+    return;
+  }
+  tab.renderedVersion = -1;
+  activateTab(tab);
+}
+
+function resetTabs() {
+  state.tabs = [];
+  state.activeTabId = null;
+  dom.content.replaceChildren();
+  renderTabBar();
+}
+
+async function signOut({ nextLogin = '' } = {}) {
+  if (hasUnsavedTabs()) {
+    const confirmed = await openDialog({
+      title: 'Sair com alterações não salvas?',
+      message: 'Algumas abas têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas.',
+      confirmLabel: 'Sair sem salvar',
+      cancelLabel: 'Continuar aqui',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
+  }
+  await api.signOut();
+  state.me = null;
+  state.hasEnteredApp = false;
+  resetTabs();
+  dom.groups.replaceChildren();
+  renderSignInView({ message: nextLogin ? '' : 'Você saiu do sistema.', tone: 'info', login: nextLogin });
+}
+
+async function tryEnterApp() {
+  try {
+    await enterApp();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    handleSessionLoss(error);
+  }
+}
+
+/* Início */
+
+function renderHome() {
+  const firstName = (state.me?.displayName ?? '').split(/\s+/)[0];
+  const hasScreens = visibleGroups().length > 0;
+  homePanel.innerHTML = `
+    <h1 class="page-title" tabindex="-1">Olá, ${escapeHtml(firstName)}</h1>
+    <p class="page-lead">${hasScreens
+      ? 'Escolha uma opção no menu ao lado para começar. Cada opção abre uma aba no alto da página, e você pode alternar entre as abas sem perder o que estava fazendo.'
+      : escapeHtml(MESSAGES.noScreens)}</p>
+    ${hasScreens ? emptyPanelHtml('Nenhuma aba aberta', 'As telas que você abrir pelo menu vão aparecer aqui. Para ter a mesma tela aberta duas vezes, clique de novo na opção do menu.') : ''}`;
+}
+
+function renderNoAccess(tab, entry) {
+  renderScreen(tab, {
+    title: entry.page,
+    breadcrumb: [{ label: entry.group.label }, { label: entry.page }],
+    html: `
+      ${pageHeaderHtml({ title: entry.page })}
+      ${emptyPanelHtml('Sem acesso', escapeHtml(MESSAGES.noAccess))}`
+  });
+}
+
+function renderScreenError(tab, entry, error) {
+  if (error instanceof ApiError && error.status === 404) return renderNotFound(tab, entry, 'Registro não encontrado');
+  if (error instanceof ApiError && error.status === 403) {
+    refreshPermissions();
+    return renderNoAccess(tab, entry);
+  }
+  if (error instanceof ApiError && error.status === 401) return handleSessionLoss(error);
+
+  console.error(error);
+  renderScreen(tab, {
+    title: entry.page,
+    breadcrumb: [{ label: entry.group.label }, { label: entry.page }],
+    html: `
+      ${pageHeaderHtml({ title: entry.page })}
+      <section class="empty-panel">
+        ${icon('alert')}
+        <p class="empty-panel__title">Não foi possível abrir esta tela</p>
+        <p class="empty-panel__text">${escapeHtml(MESSAGES.genericFailure)}</p>
+        <button type="button" class="button button--secondary" data-retry>${icon('refresh')}Tentar de novo</button>
+      </section>`
+  });
+  tab.panel.querySelector('[data-retry]').addEventListener('click', () => renderTab(tab));
+}
+
+/* Listas por página */
+
+function listToolbarHtml({ searchId, searchLabel, placeholder, withStatusFilter = false }) {
+  const statusOptions = STATUS_FILTERS.map(option => `<option value="${option.value}">${option.label}</option>`).join('');
+  return `
+    <div class="toolbar">
+      <div class="input-icon">
+        <label class="visually-hidden" for="${searchId}">${searchLabel}</label>
+        ${icon('search')}
+        <input class="input" id="${searchId}" type="search" placeholder="${placeholder}" autocomplete="off" data-list-search>
+      </div>
+      ${withStatusFilter ? `
+        <label class="toolbar__filter">
+          <span>Situação</span>
+          <select class="input input--compact" data-list-status>${statusOptions}</select>
+        </label>` : ''}
+    </div>`;
+}
+
+async function setUpPagedList(tab, { listKey, fetchPage, renderRows, emptyTitle }) {
+  const results = tab.panel.querySelector('.list-results');
+  const pager = tab.panel.querySelector('.pager');
+  const searchInput = tab.panel.querySelector('[data-list-search]');
+  const statusSelect = tab.panel.querySelector('[data-list-status]');
+  const listState = tab.listStates[listKey] ?? (tab.listStates[listKey] = { search: '', status: 'current', page: 1 });
+
+  searchInput.value = listState.search;
+  if (statusSelect) statusSelect.value = listState.status;
+
+  let latestRequest = 0;
+  const load = async () => {
+    const requestNumber = ++latestRequest;
+    results.setAttribute('aria-busy', 'true');
+    try {
+      const pageData = await fetchPage({ ...listState });
+      if (requestNumber !== latestRequest) return;
+      const pageCount = Math.max(1, Math.ceil(pageData.totalCount / pageData.pageSize));
+      if (listState.page > pageCount) {
+        listState.page = pageCount;
+        await load();
+        return;
+      }
+      results.innerHTML = pageData.items.length > 0 ? renderRows(pageData.items) : emptyResultsHtml(emptyTitle);
+      renderPager(pager, pageData, page => {
+        listState.page = page;
+        load();
+      });
+    } catch (error) {
+      await handleApiError(error);
+    } finally {
+      results.removeAttribute('aria-busy');
+    }
+  };
+
+  let searchTimer;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      listState.search = searchInput.value;
+      listState.page = 1;
+      load();
+    }, SEARCH_DEBOUNCE_MS);
+  });
+  statusSelect?.addEventListener('change', () => {
+    listState.status = statusSelect.value;
+    listState.page = 1;
+    load();
+  });
+  results.addEventListener('click', openClickedRow);
+  await load();
+}
+
+function renderPager(pager, { page, pageSize, totalCount }, onChange) {
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const countLabel = totalCount === 1 ? '1 registro' : `${totalCount} registros`;
+  pager.innerHTML = `
+    <p class="pager__info" aria-live="polite">
+      ${pageCount > 1 ? `<span>Página ${page} de ${pageCount}</span>` : ''}
+      <span>${countLabel}</span>
+    </p>
+    ${pageCount > 1 ? `
+      <div class="pager__buttons">
+        <button type="button" class="button button--secondary" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>${icon('chevronLeft')}Anterior</button>
+        <button type="button" class="button button--secondary" data-page="${page + 1}" ${page >= pageCount ? 'disabled' : ''}>Próxima${icon('chevronRight')}</button>
+      </div>` : ''}`;
+  pager.querySelectorAll('[data-page]').forEach(button => {
+    button.addEventListener('click', () => onChange(Number(button.dataset.page)));
+  });
+}
+
+function finishRecordChange({ tab, listRoute, message, action = null }) {
+  state.dataVersion += 1;
+  tab.isDirty = false;
+  showToast(message, action);
+  navigateInTab(tab, listRoute, { mode: 'replace' });
+  refreshPermissions();
+}
+
+function inboxAction() {
+  return { label: 'Ver e-mail', onClick: openInbox };
+}
+
+/* Caixa de e-mails de teste */
+
+async function openInbox() {
+  const messages = await api.listEmails();
+  dom.inboxList.innerHTML = messages.length > 0
+    ? messages.map(emailItemHtml).join('')
+    : '<p class="inbox__empty">Nenhum e-mail foi enviado ainda.</p>';
+  dom.inboxList.querySelectorAll('[data-open-route]').forEach(button => {
+    button.addEventListener('click', () => {
+      dom.inboxDialog.close();
+      showAuthRoute(button.dataset.openRoute);
+    });
+  });
+  if (!dom.inboxDialog.open) dom.inboxDialog.showModal();
+}
+
+function emailItemHtml(message) {
+  const paragraphs = message.paragraphs.map(paragraph => `<p>${escapeHtml(paragraph)}</p>`).join('');
+  return `
+    <article class="email">
+      <header class="email__head">
+        <p class="email__subject">${escapeHtml(message.subject)}</p>
+        <p class="email__meta"><span>Para: ${escapeHtml(message.to)}</span><span>${formatDateTime(message.sentAt)}</span></p>
+      </header>
+      <div class="email__body">${paragraphs}</div>
+      <button type="button" class="button button--primary" data-open-route="${escapeHtml(message.route)}">${escapeHtml(message.actionLabel)}</button>
+    </article>`;
+}
+
+/* Servidor simulado
+   Implementa as operações de docs/05-integracao-com-o-front.md e aplica as regras de docs/03 e docs/04.
+   As telas só conversam com o objeto devolvido por createSimulatedServer. Para usar o back-end real,
+   basta trocá-lo por um cliente HTTP com os mesmos métodos. */
+
+class ApiError extends Error {
+  constructor(status, code, message, details = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+const SERVER_COLLECTIONS = ['users', 'profiles', 'credentials', 'tokens', 'emails'];
+
+const MANAGER_PROFILE = {
+  id: 'sistema-gerenciador',
+  name: 'Gerenciador',
+  description: 'Acesso total a todas as telas do sistema.',
+  levels: [],
+  isSystem: true,
+  createdAt: SYSTEM_RECORD_DATE,
+  createdBy: 'sistema-admin',
+  updatedAt: SYSTEM_RECORD_DATE,
+  updatedBy: 'sistema-admin',
+  version: 1
+};
+
+const ADMIN_USER = withUserDefaults({
+  id: 'sistema-admin',
+  login: 'admin',
+  email: ADMIN_EMAIL,
+  status: USER_STATUS.active,
+  activatedAt: SYSTEM_RECORD_DATE,
+  fullName: 'Administrador do sistema',
+  displayName: 'Admin',
+  profileIds: [MANAGER_PROFILE.id],
+  isSystem: true,
+  createdAt: SYSTEM_RECORD_DATE,
+  createdBy: 'sistema-admin',
+  updatedAt: SYSTEM_RECORD_DATE,
+  updatedBy: 'sistema-admin',
+  version: 1
+});
+
+async function connectApi() {
+  const adapter = await connectStorage();
+  try {
+    return await startServer(adapter);
+  } catch (error) {
+    console.warn('Banco indisponível; usando os dados deste navegador.', error);
+    return startServer(createLocalAdapter());
+  }
+}
+
+async function startServer(adapter) {
+  const server = createSimulatedServer(adapter);
+  await server.load();
+  return server;
+}
+
+function createSimulatedServer(adapter) {
+  const collections = Object.fromEntries(SERVER_COLLECTIONS.map(name => [name, createCollectionStore(name, adapter)]));
+  const { users, profiles, credentials, tokens, emails } = collections;
+
+  /* Carga e migração dos registros criados antes das decisões atuais */
+
+  async function load() {
+    await Promise.all(Object.values(collections).map(collection => collection.load()));
+    await upgradeLegacyRecords();
+  }
+
+  async function upgradeLegacyRecords() {
+    for (const profile of profiles.all().filter(record => !record.version)) {
+      await profiles.save(withAuditDefaults(profile));
+    }
+    for (const user of users.all().filter(record => !record.status)) {
+      await users.save(upgradeLegacyUser(user));
+    }
+  }
+
+  function withAuditDefaults(record) {
+    const timestamp = record.updatedAt || nowIso();
+    return {
+      ...record,
+      createdAt: record.createdAt || timestamp,
+      createdBy: record.createdBy || ADMIN_USER.id,
+      updatedAt: timestamp,
+      updatedBy: record.updatedBy || ADMIN_USER.id,
+      version: record.version || 1
+    };
+  }
+
+  function upgradeLegacyUser(record) {
+    const user = withUserDefaults(record);
+    return withAuditDefaults({
+      ...user,
+      login: suggestFreeLogin(user.fullName || user.displayName, user.id),
+      email: '',
+      status: USER_STATUS.pending,
+      cpf: onlyDigits(user.cpf),
+      phone: onlyDigits(user.phone),
+      address: { ...user.address, cep: onlyDigits(user.address.cep) },
+      emergencyContact: { ...user.emergencyContact, phone: onlyDigits(user.emergencyContact.phone) }
+    });
+  }
+
+  /* Consultas internas */
+
+  function nowIso() {
+    return new Date().toISOString();
+  }
+
+  function allUserRecords() {
+    return [ADMIN_USER, ...users.all()];
+  }
+
+  function findUserRecord(id) {
+    return id === ADMIN_USER.id ? ADMIN_USER : users.find(id);
+  }
+
+  function allProfileRecords() {
+    return [MANAGER_PROFILE, ...profiles.all()];
+  }
+
+  function findProfileRecord(id) {
+    return id === MANAGER_PROFILE.id ? MANAGER_PROFILE : profiles.find(id);
+  }
+
+  function displayNameOf(userId) {
+    return findUserRecord(userId)?.displayName ?? 'Usuário removido';
+  }
+
+  function profileLevel(profile, screenKey) {
+    if (profile.isSystem) return FULL_ACCESS_LEVEL;
+    return profile.levels?.find(entry => entry.screen === screenKey)?.level ?? DEFAULT_ACCESS_LEVEL;
+  }
+
+  function effectiveLevel(user, screenKey) {
+    return user.profileIds
+      .map(findProfileRecord)
+      .filter(Boolean)
+      .map(profile => profileLevel(profile, screenKey))
+      .reduce((best, level) => (LEVEL_RANK[level] > LEVEL_RANK[best] ? level : best), DEFAULT_ACCESS_LEVEL);
+  }
+
+  function sameText(first, second) {
+    return normalizeText(first) === normalizeText(second);
+  }
+
+  /* Sessão */
+
+  function readSession() {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) ?? 'null');
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeSession(session) {
+    savePreference(SESSION_STORAGE_KEY, JSON.stringify(session));
+  }
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (error) {
+      console.warn('Não foi possível encerrar a sessão salva.', error);
+    }
+  }
+
+  function startSession(userId, mustChangePassword) {
+    writeSession({ userId, mustChangePassword, expiresAt: new Date(Date.now() + SESSION_DURATION_MS).toISOString() });
+  }
+
+  function requireSession({ allowPasswordChange = false } = {}) {
+    const session = readSession();
+    if (!session || Date.parse(session.expiresAt) < Date.now()) {
+      clearSession();
+      throw new ApiError(401, 'session_expired', MESSAGES.sessionEnded);
+    }
+    const user = findUserRecord(session.userId);
+    if (!user || user.status !== USER_STATUS.active) {
+      clearSession();
+      throw new ApiError(401, 'account_inactive', MESSAGES.accountInactive);
+    }
+    if (session.mustChangePassword && !allowPasswordChange) {
+      throw new ApiError(401, 'password_change_required', 'Crie uma senha nova para continuar.');
+    }
+    writeSession({ ...session, expiresAt: new Date(Date.now() + SESSION_DURATION_MS).toISOString() });
+    return user;
+  }
+
+  function requireLevel(screenKeys, minimum) {
+    const user = requireSession();
+    const keys = Array.isArray(screenKeys) ? screenKeys : [screenKeys];
+    const allowed = keys.some(key => LEVEL_RANK[effectiveLevel(user, key)] >= LEVEL_RANK[minimum]);
+    if (!allowed) throw new ApiError(403, 'forbidden', MESSAGES.noAccess);
+    return user;
+  }
+
+  /* Senhas, links e e-mails */
+
+  async function ensureCredential(user) {
+    const existing = credentials.find(user.id);
+    if (existing || user.id !== ADMIN_USER.id) return existing;
+
+    const salt = randomToken();
+    const bootstrap = {
+      id: user.id,
+      salt,
+      passwordHash: await hashSecret(ADMIN_INITIAL_PASSWORD, salt),
+      mustChangePassword: true,
+      failedAttempts: 0,
+      lockedUntil: ''
+    };
+    await credentials.save(bootstrap);
+    return bootstrap;
+  }
+
+  async function setPassword(userId, password, { mustChangePassword = false } = {}) {
+    const salt = randomToken();
+    await credentials.save({
+      id: userId,
+      salt,
+      passwordHash: await hashSecret(password, salt),
+      mustChangePassword,
+      failedAttempts: 0,
+      lockedUntil: ''
+    });
+  }
+
+  function validatePassword(password, confirmation) {
+    const errors = {};
+    if (String(password ?? '').length < MIN_PASSWORD_LENGTH) {
+      errors.password = `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`;
+    }
+    if (password !== confirmation) errors.passwordConfirmation = 'As duas senhas não são iguais. Digite de novo.';
+    if (Object.keys(errors).length > 0) throw validationError(errors);
+  }
+
+  async function issueToken(userId, purpose, hours) {
+    await invalidateTokens(userId, purpose);
+    const rawToken = randomToken();
+    await tokens.save({
+      id: await hashSecret(rawToken),
+      userId,
+      purpose,
+      expiresAt: new Date(Date.now() + hours * 60 * 60 * 1000).toISOString(),
+      usedAt: ''
+    });
+    return rawToken;
+  }
+
+  async function invalidateTokens(userId, purpose = null) {
+    const pending = tokens.all()
+      .filter(token => token.userId === userId && !token.usedAt && (!purpose || token.purpose === purpose));
+    for (const token of pending) await tokens.save({ ...token, usedAt: nowIso() });
+  }
+
+  async function findValidToken(rawToken, purpose) {
+    if (!rawToken) return null;
+    const token = tokens.find(await hashSecret(rawToken));
+    const isValid = token && token.purpose === purpose && !token.usedAt && Date.parse(token.expiresAt) > Date.now();
+    return isValid ? token : null;
+  }
+
+  async function sendEmail({ to, subject, paragraphs, route, actionLabel }) {
+    await emails.save({ id: createId(), to, subject, paragraphs, route, actionLabel, sentAt: nowIso() });
+    return true;
+  }
+
+  async function sendActivationEmail(user, actor) {
+    if (!user.email) return false;
+    const rawToken = await issueToken(user.id, 'activation', ACTIVATION_LINK_HOURS);
+    return sendEmail({
+      to: user.email,
+      subject: 'Seu acesso ao Control Service',
+      paragraphs: [
+        `Olá, ${user.displayName}!`,
+        `${actor.displayName} cadastrou você no Control Service. Seu login é ${user.login}.`,
+        `Clique no botão abaixo para criar a sua senha. O link vale por ${ACTIVATION_LINK_HOURS} horas e só pode ser usado uma vez.`
+      ],
+      route: `${AUTH_ROUTES.activate}?token=${rawToken}`,
+      actionLabel: 'Criar minha senha'
+    });
+  }
+
+  /* Validação e formato dos usuários */
+
+  function validationError(fields) {
+    return new ApiError(400, 'validation_failed', 'Confira os campos destacados.', { fields });
+  }
+
+  function normalizeUserInput(input) {
+    const text = value => String(value ?? '').trim();
+    return {
+      login: text(input.login).toLowerCase(),
+      email: text(input.email),
+      fullName: text(input.fullName),
+      displayName: text(input.displayName),
+      cpf: onlyDigits(input.cpf),
+      rg: text(input.rg),
+      birthDate: text(input.birthDate),
+      bloodType: BLOOD_TYPES.includes(input.bloodType) ? input.bloodType : '',
+      phone: onlyDigits(input.phone),
+      address: {
+        cep: onlyDigits(input.address?.cep),
+        street: text(input.address?.street),
+        number: text(input.address?.number),
+        complement: text(input.address?.complement),
+        district: text(input.address?.district),
+        city: text(input.address?.city)
+      },
+      emergencyContact: {
+        name: text(input.emergencyContact?.name),
+        relationship: text(input.emergencyContact?.relationship),
+        phone: onlyDigits(input.emergencyContact?.phone)
+      },
+      signature: String(input.signature ?? ''),
+      profileIds: [...new Set((input.profileIds ?? []).map(String))].filter(id => findProfileRecord(id))
+    };
+  }
+
+  function validateUser(user, existingId) {
+    const errors = {};
+    const others = allUserRecords().filter(other => other.id !== existingId);
+
+    if (!user.fullName) errors.fullName = 'Informe o nome completo.';
+
+    if (!user.displayName) errors.displayName = 'Informe como o nome vai aparecer no sistema.';
+    const nameOwner = user.displayName && others.find(other => sameText(other.displayName, user.displayName));
+    if (nameOwner) {
+      errors.displayName = `Já existe um usuário chamado “${nameOwner.displayName}”. Use um nome diferente, por exemplo acrescentando o sobrenome ou o setor.`;
+    }
+
+    if (!user.login) errors.login = 'Informe o login.';
+    else if (!LOGIN_PATTERN.test(user.login)) {
+      errors.login = 'O login deve ter de 3 a 30 caracteres, usando só letras sem acento, números, ponto, hífen ou sublinhado.';
+    } else if (others.some(other => other.login === user.login)) {
+      errors.login = `Já existe um usuário com o login “${user.login}”. Escolha outro.`;
+    }
+
+    if (!user.email) errors.email = 'Informe o e-mail. É para ele que o link de ativação será enviado.';
+    else if (!EMAIL_PATTERN.test(user.email)) {
+      errors.email = 'Este e-mail não parece válido. Confira se ele tem @ e o domínio, por exemplo ana@empresa.com.br.';
+    }
+
+    if (user.cpf && !isValidCpf(user.cpf)) errors.cpf = 'Este CPF não é válido. Confira os números ou deixe o campo em branco.';
+    if (user.birthDate && user.birthDate > todayIso()) errors.birthDate = 'A data de nascimento não pode ser no futuro.';
+    if (user.phone && !isValidPhone(user.phone)) errors.phone = 'Digite o telefone com DDD. Ex.: (21) 98765-4321.';
+    if (user.address.cep && user.address.cep.length !== 8) errors['address.cep'] = 'O CEP precisa ter 8 números.';
+    if (user.emergencyContact.phone && !isValidPhone(user.emergencyContact.phone)) {
+      errors['emergencyContact.phone'] = 'Digite o telefone com DDD. Ex.: (21) 98765-4321.';
+    }
+
+
+    if (Object.keys(errors).length > 0) throw validationError(errors);
+  }
+
+  function suggestFreeLogin(fullName, excludeId = null) {
+    const words = normalizeText(fullName).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    if (words.length === 0) return '';
+    const base = (words.length > 1 ? `${words[0]}.${words[words.length - 1]}` : words[0]).slice(0, 26);
+    const taken = new Set(allUserRecords().filter(user => user.id !== excludeId).map(user => user.login));
+    if (!taken.has(base) && base.length >= 3) return base;
+
+    let suffix = 2;
+    while (taken.has(`${base}${suffix}`)) suffix += 1;
+    return `${base}${suffix}`;
+  }
+
+  function assertVersion(record, version) {
+    if (Number(version) === record.version) return;
+    throw new ApiError(409, 'concurrency_conflict',
+      `Este cadastro foi alterado por ${displayNameOf(record.updatedBy)} enquanto você editava. Recarregue para ver a versão atual.`,
+      { updatedByName: displayNameOf(record.updatedBy) });
+  }
+
+  function assertNotSystem(record) {
+    if (record.isSystem) throw new ApiError(409, 'system_record', 'Este registro é do sistema e não pode ser alterado.');
+  }
+
+  function withAuthorNames(record) {
+    return {
+      ...record,
+      createdByName: displayNameOf(record.createdBy),
+      updatedByName: displayNameOf(record.updatedBy),
+      deactivatedByName: record.deactivatedBy ? displayNameOf(record.deactivatedBy) : ''
+    };
+  }
+
+  function userListItem(user) {
+    const profileNames = user.profileIds.map(findProfileRecord).filter(Boolean).map(profile => profile.name);
+    return {
+      id: user.id,
+      displayName: user.displayName,
+      fullName: user.fullName,
+      login: user.login,
+      status: user.status,
+      isSystem: Boolean(user.isSystem),
+      profileNames
+    };
+  }
+
+  function matchesStatus(user, filter) {
+    if (filter === 'all') return true;
+    if (filter === 'pending') return user.status === USER_STATUS.pending;
+    if (filter === 'inactive') return user.status === USER_STATUS.inactive;
+    return user.status !== USER_STATUS.inactive;
+  }
+
+  function matchesSearch(user, search) {
+    if (!search) return true;
+    const query = normalizeText(search);
+    const digits = onlyDigits(search);
+    const inText = normalizeText(`${user.displayName} ${user.fullName} ${user.login}`).includes(query);
+    const inCpf = digits.length > 0 && user.cpf.includes(digits);
+    return inText || inCpf;
+  }
+
+  function requireUser(id) {
+    const user = findUserRecord(id);
+    if (!user) throw new ApiError(404, 'not_found', 'Usuário não encontrado.');
+    return user;
+  }
+
+  function requireProfile(id) {
+    const profile = findProfileRecord(id);
+    if (!profile) throw new ApiError(404, 'not_found', 'Perfil não encontrado.');
+    return profile;
+  }
+
+  /* Operações de acesso */
+
+  async function signIn(login, password) {
+    const user = allUserRecords().find(candidate => candidate.login === String(login ?? '').trim().toLowerCase());
+    if (!user) throw new ApiError(401, 'invalid_credentials', MESSAGES.invalidCredentials);
+
+    const credential = await ensureCredential(user);
+    if (!credential?.passwordHash) throw new ApiError(401, 'invalid_credentials', MESSAGES.invalidCredentials);
+    if (credential.lockedUntil && Date.parse(credential.lockedUntil) > Date.now()) {
+      throw new ApiError(429, 'locked_out', MESSAGES.lockedOut);
+    }
+
+    const matches = (await hashSecret(password, credential.salt)) === credential.passwordHash;
+    if (!matches) {
+      await registerFailedSignIn(credential);
+      return signInFailure(credential);
+    }
+
+    await credentials.save({ ...credential, failedAttempts: 0, lockedUntil: '' });
+    if (user.status === USER_STATUS.inactive) throw new ApiError(403, 'account_inactive', MESSAGES.accountInactive);
+    if (user.status !== USER_STATUS.active) throw new ApiError(401, 'invalid_credentials', MESSAGES.invalidCredentials);
+
+    startSession(user.id, Boolean(credential.mustChangePassword));
+    return { mustChangePassword: Boolean(credential.mustChangePassword) };
+  }
+
+  async function registerFailedSignIn(credential) {
+    const failedAttempts = (credential.failedAttempts ?? 0) + 1;
+    const locks = failedAttempts >= MAX_FAILED_SIGN_INS;
+    await credentials.save({
+      ...credential,
+      failedAttempts: locks ? 0 : failedAttempts,
+      lockedUntil: locks ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString() : ''
+    });
+  }
+
+  function signInFailure(credential) {
+    const justLocked = (credential.failedAttempts ?? 0) + 1 >= MAX_FAILED_SIGN_INS;
+    if (justLocked) throw new ApiError(429, 'locked_out', MESSAGES.lockedOut);
+    throw new ApiError(401, 'invalid_credentials', MESSAGES.invalidCredentials);
+  }
+
+  async function signOut() {
+    clearSession();
+  }
+
+  function hasSession() {
+    const session = readSession();
+    return Boolean(session && Date.parse(session.expiresAt) > Date.now());
+  }
+
+  async function changePassword(password, confirmation) {
+    const user = requireSession({ allowPasswordChange: true });
+    validatePassword(password, confirmation);
+    await setPassword(user.id, password);
+    startSession(user.id, false);
+  }
+
+  async function checkLink(rawToken, purpose) {
+    const token = await findValidToken(rawToken, purpose);
+    const user = token && findUserRecord(token.userId);
+    const expectedStatus = purpose === 'activation' ? USER_STATUS.pending : USER_STATUS.active;
+    if (!user || user.status !== expectedStatus) return { valid: false };
+    return { valid: true, displayName: user.displayName, login: user.login };
+  }
+
+  async function activateAccount(rawToken, password, confirmation) {
+    const token = await findValidToken(rawToken, 'activation');
+    const user = token && findUserRecord(token.userId);
+    if (!user || user.status !== USER_STATUS.pending) throw new ApiError(410, 'link_invalid', MESSAGES.activationLinkInvalid);
+
+    validatePassword(password, confirmation);
+    await setPassword(user.id, password);
+    await tokens.save({ ...token, usedAt: nowIso() });
+    await users.save({ ...user, status: USER_STATUS.active, activatedAt: nowIso(), version: user.version + 1 });
+    return { displayName: user.displayName, login: user.login };
+  }
+
+  async function requestPasswordReset(login) {
+    const user = allUserRecords().find(candidate => candidate.login === String(login ?? '').trim().toLowerCase());
+    if (user && user.status === USER_STATUS.active && user.email) {
+      const rawToken = await issueToken(user.id, 'reset', RESET_LINK_HOURS);
+      await sendEmail({
+        to: user.email,
+        subject: 'Criar uma senha nova no Control Service',
+        paragraphs: [
+          `Olá, ${user.displayName}!`,
+          `Recebemos um pedido para criar uma senha nova para o login ${user.login}.`,
+          `O link abaixo vale por ${RESET_LINK_HOURS} horas e só pode ser usado uma vez. Se você não pediu isso, pode ignorar este e-mail.`
+        ],
+        route: `${AUTH_ROUTES.resetPassword}?token=${rawToken}`,
+        actionLabel: 'Criar senha nova'
+      });
+    }
+    return { message: MESSAGES.resetRequested };
+  }
+
+  async function resetPassword(rawToken, password, confirmation) {
+    const token = await findValidToken(rawToken, 'reset');
+    const user = token && findUserRecord(token.userId);
+    if (!user || user.status !== USER_STATUS.active) throw new ApiError(410, 'link_invalid', MESSAGES.resetLinkInvalid);
+
+    validatePassword(password, confirmation);
+    await setPassword(user.id, password);
+    await invalidateTokens(user.id, 'reset');
+    return { login: user.login };
+  }
+
+  async function me() {
+    const user = requireSession();
+    const levels = Object.fromEntries(allScreens().map(screen => [screen.key, effectiveLevel(user, screen.key)]));
+    return { id: user.id, displayName: user.displayName, login: user.login, levels };
+  }
+
+  async function listScreens() {
+    requireSession();
+    return MENU.map(group => ({ label: group.label, screens: group.pages.map(page => ({ ...page })) }));
+  }
+
+  /* Operações de usuários */
+
+  async function listUsers({ page = 1, pageSize = USERS_PAGE_SIZE, search = '', status = 'current' } = {}) {
+    requireLevel(USERS_SCREEN, READ_LEVEL);
+    const matching = allUserRecords()
+      .filter(user => matchesStatus(user, status) && matchesSearch(user, search))
+      .sort((first, second) => (first.isSystem === second.isSystem
+        ? first.displayName.localeCompare(second.displayName, 'pt-BR', { sensitivity: 'base' })
+        : first.isSystem ? -1 : 1));
+    const start = (page - 1) * pageSize;
+    return {
+      items: matching.slice(start, start + pageSize).map(userListItem),
+      page,
+      pageSize,
+      totalCount: matching.length
+    };
+  }
+
+  async function getUser(id) {
+    requireLevel(USERS_SCREEN, READ_LEVEL);
+    return withAuthorNames(requireUser(id));
+  }
+
+  async function suggestLogin(fullName, excludeId = null) {
+    requireLevel(USERS_SCREEN, EDIT_LEVEL);
+    return { login: suggestFreeLogin(fullName, excludeId) };
+  }
+
+  async function createUser(input) {
+    const actor = requireLevel(USERS_SCREEN, EDIT_LEVEL);
+    const user = normalizeUserInput(input);
+    validateUser(user, null);
+
+    const timestamp = nowIso();
+    const record = {
+      id: createId(),
+      ...user,
+      status: USER_STATUS.pending,
+      activatedAt: '',
+      deactivatedAt: '',
+      deactivatedBy: '',
+      createdAt: timestamp,
+      createdBy: actor.id,
+      updatedAt: timestamp,
+      updatedBy: actor.id,
+      version: 1
+    };
+    await users.save(record);
+    const emailSent = await sendActivationEmail(record, actor);
+    return { user: withAuthorNames(record), emailSent };
+  }
+
+  async function updateUser(id, input, version) {
+    const actor = requireLevel(USERS_SCREEN, EDIT_LEVEL);
+    const existing = requireUser(id);
+    assertNotSystem(existing);
+    assertVersion(existing, version);
+
+    const user = normalizeUserInput(input);
+    validateUser(user, id);
+    const record = { ...existing, ...user, updatedAt: nowIso(), updatedBy: actor.id, version: existing.version + 1 };
+    await users.save(record);
+    return withAuthorNames(record);
+  }
+
+  async function resendAccess(id) {
+    const actor = requireLevel(USERS_SCREEN, EDIT_LEVEL);
+    const user = requireUser(id);
+    if (user.status !== USER_STATUS.pending) {
+      throw new ApiError(409, 'not_pending', 'Este usuário já ativou a conta.');
+    }
+    if (!user.email) {
+      throw new ApiError(409, 'email_missing', 'Cadastre um e-mail para este usuário antes de reenviar o acesso.');
+    }
+    const emailSent = await sendActivationEmail(user, actor);
+    return { emailSent, email: user.email };
+  }
+
+  async function deactivateUser(id, version) {
+    const actor = requireLevel(USERS_SCREEN, FULL_ACCESS_LEVEL);
+    const user = requireUser(id);
+    assertNotSystem(user);
+    if (user.id === actor.id) {
+      throw new ApiError(409, 'self_deactivation', 'Você não pode desativar o seu próprio acesso.');
+    }
+    assertVersion(user, version);
+
+    const timestamp = nowIso();
+    await invalidateTokens(user.id);
+    const record = {
+      ...user,
+      status: USER_STATUS.inactive,
+      deactivatedAt: timestamp,
+      deactivatedBy: actor.id,
+      updatedAt: timestamp,
+      updatedBy: actor.id,
+      version: user.version + 1
+    };
+    await users.save(record);
+    return withAuthorNames(record);
+  }
+
+  async function reactivateUser(id, version) {
+    const actor = requireLevel(USERS_SCREEN, FULL_ACCESS_LEVEL);
+    const user = requireUser(id);
+    assertNotSystem(user);
+    assertVersion(user, version);
+    if (user.status !== USER_STATUS.inactive) throw new ApiError(409, 'not_inactive', 'Este usuário já está ativo.');
+
+    const hadActivated = Boolean(user.activatedAt);
+    const record = {
+      ...user,
+      status: hadActivated ? USER_STATUS.active : USER_STATUS.pending,
+      deactivatedAt: '',
+      deactivatedBy: '',
+      updatedAt: nowIso(),
+      updatedBy: actor.id,
+      version: user.version + 1
+    };
+    await users.save(record);
+    const emailSent = hadActivated ? false : await sendActivationEmail(record, actor);
+    return { user: withAuthorNames(record), emailSent };
+  }
+
+  /* Operações de perfis */
+
+  function profileSummary(profile) {
+    const screens = allScreens();
+    return {
+      ...withAuthorNames(profile),
+      userCount: allUserRecords().filter(user => user.profileIds.includes(profile.id)).length,
+      grantedCount: screens.filter(screen => profileLevel(profile, screen.key) !== DEFAULT_ACCESS_LEVEL).length,
+      screenCount: screens.length
+    };
+  }
+
+  function normalizeProfileInput(input) {
+    const validLevels = new Set(ACCESS_LEVELS.map(level => level.id));
+    const requested = new Map((input.levels ?? []).map(entry => [entry.screen, entry.level]));
+    return {
+      name: String(input.name ?? '').trim(),
+      description: String(input.description ?? '').trim(),
+      levels: allScreens().map(screen => {
+        const level = requested.get(screen.key);
+        return { screen: screen.key, level: validLevels.has(level) ? level : DEFAULT_ACCESS_LEVEL };
+      })
+    };
+  }
+
+  function validateProfile(profile, existingId) {
+    if (!profile.name) throw validationError({ name: 'Dê um nome ao perfil.' });
+    const duplicate = allProfileRecords().find(other => other.id !== existingId && sameText(other.name, profile.name));
+    if (duplicate) throw validationError({ name: `Já existe um perfil chamado ${duplicate.name}. Escolha outro nome.` });
+  }
+
+  async function listProfiles() {
+    requireLevel([USERS_SCREEN, PERMISSIONS_SCREEN], READ_LEVEL);
+    const custom = [...profiles.all()].sort((first, second) => first.name.localeCompare(second.name, 'pt-BR', { sensitivity: 'base' }));
+    return [MANAGER_PROFILE, ...custom].map(profileSummary);
+  }
+
+  async function getProfile(id) {
+    requireLevel(PERMISSIONS_SCREEN, READ_LEVEL);
+    return profileSummary(requireProfile(id));
+  }
+
+  async function createProfile(input) {
+    const actor = requireLevel(PERMISSIONS_SCREEN, EDIT_LEVEL);
+    const profile = normalizeProfileInput(input);
+    validateProfile(profile, null);
+    const timestamp = nowIso();
+    const record = { id: createId(), ...profile, createdAt: timestamp, createdBy: actor.id, updatedAt: timestamp, updatedBy: actor.id, version: 1 };
+    await profiles.save(record);
+    return profileSummary(record);
+  }
+
+  async function updateProfile(id, input, version) {
+    const actor = requireLevel(PERMISSIONS_SCREEN, EDIT_LEVEL);
+    const existing = requireProfile(id);
+    assertNotSystem(existing);
+    assertVersion(existing, version);
+    const profile = normalizeProfileInput(input);
+    validateProfile(profile, id);
+    const record = { ...existing, ...profile, updatedAt: nowIso(), updatedBy: actor.id, version: existing.version + 1 };
+    await profiles.save(record);
+    return profileSummary(record);
+  }
+
+  async function deleteProfile(id, version) {
+    requireLevel(PERMISSIONS_SCREEN, FULL_ACCESS_LEVEL);
+    const profile = requireProfile(id);
+    assertNotSystem(profile);
+    assertVersion(profile, version);
+    const holders = allUserRecords().filter(user => user.profileIds.includes(id));
+    if (holders.length > 0) {
+      throw new ApiError(409, 'profile_in_use', 'Este perfil está em uso.', { userNames: holders.map(user => user.displayName) });
+    }
+    await profiles.remove(id);
+  }
+
+  /* Caixa de e-mails de teste (só existe na simulação) */
+
+  async function listEmails() {
+    return [...emails.all()].sort((first, second) => second.sentAt.localeCompare(first.sentAt));
+  }
+
+  return {
+    load,
+    hasSession,
+    signIn,
+    signOut,
+    changePassword,
+    checkLink,
+    activateAccount,
+    requestPasswordReset,
+    resetPassword,
+    me,
+    listScreens,
+    listUsers,
+    getUser,
+    suggestLogin,
+    createUser,
+    updateUser,
+    resendAccess,
+    deactivateUser,
+    reactivateUser,
+    listProfiles,
+    getProfile,
+    createProfile,
+    updateProfile,
+    deleteProfile,
+    listEmails
+  };
+}
+
+async function hashSecret(value, salt = '') {
+  const input = new TextEncoder().encode(`${salt}:${value}`);
+  if (window.crypto?.subtle) {
+    const digest = await crypto.subtle.digest('SHA-256', input);
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  let hash = 2166136261;
+  input.forEach(byte => { hash = Math.imul(hash ^ byte, 16777619) >>> 0; });
+  return hash.toString(16);
+}
+
+function randomToken() {
+  const bytes = new Uint8Array(24);
+  if (window.crypto?.getRandomValues) crypto.getRandomValues(bytes);
+  else bytes.forEach((_, index) => { bytes[index] = Math.floor(Math.random() * 256); });
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/* Inicialização */
+
+function renderStaticIcons() {
+  document.getElementById('search-icon').innerHTML = icon('search');
+  document.getElementById('menu-button-icon').innerHTML = icon('menu');
+  document.getElementById('inbox-button-icon').innerHTML = icon('mail');
+  document.getElementById('sign-out-icon').innerHTML = icon('logout');
+  document.getElementById('auth-inbox-icon').innerHTML = icon('mail');
+  dom.sidebarClose.innerHTML = icon('close');
+}
+
+function bindEvents() {
+  dom.menuButton.addEventListener('click', toggleSidebar);
+  dom.themeButton.addEventListener('click', toggleTheme);
+  dom.inboxButton.addEventListener('click', openInbox);
+  document.getElementById('auth-inbox-button').addEventListener('click', openInbox);
+  dom.signOutButton.addEventListener('click', () => signOut());
+  dom.sidebarClose.addEventListener('click', closeMobileSidebar);
+  dom.overlay.addEventListener('click', closeMobileSidebar);
+  dom.search.addEventListener('input', event => filterMenu(event.target.value));
+  dom.search.addEventListener('keydown', handleSearchKeys);
+  dom.tabList.addEventListener('keydown', handleTabKeys);
+  document.addEventListener('click', handleLinkClick);
+  document.addEventListener('auxclick', handleMiddleClick);
+  darkSchemeQuery.addEventListener('change', renderThemeButton);
+  mobileLayoutQuery.addEventListener('change', handleLayoutChange);
+  window.addEventListener('popstate', handlePopState);
+  window.addEventListener('beforeunload', event => {
+    if (hasUnsavedTabs()) event.preventDefault();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !dom.dialog.open && !dom.inboxDialog.open) closeMobileSidebar();
+  });
+}
+
+function openInitialTabs() {
+  const savedActiveTab = restoreTabs();
+  const linkedRoute = isAuthRoute(currentRoute()) ? '' : currentRoute();
+  const linkedTab = linkedRoute ? state.tabs.find(tab => tab.route === linkedRoute) : null;
+  const tabToShow = linkedTab ?? savedActiveTab;
+
+  if (linkedRoute && !linkedTab) openNewTab(linkedRoute);
+  else if (tabToShow) activateTab(tabToShow);
+  else showHome();
+  renderRestoredTabsInBackground();
+}
+
+async function start() {
+  renderStaticIcons();
+  renderThemeButton();
+  dom.app.classList.toggle('is-sidebar-hidden', readPreference(SIDEBAR_STORAGE_KEY) === 'true');
+  syncSidebarAccessibility();
+  bindEvents();
+  renderAuthCard({ title: 'Control Service', lead: 'Carregando…' });
+
+  const initialRoute = currentRoute();
+  api = await connectApi();
+  if (api.hasSession()) await tryEnterApp();
+  if (isAuthRoute(initialRoute)) {
+    await showAuthRoute(initialRoute);
+    return;
+  }
+  if (!state.me && dom.authCard.querySelector('.auth-title')?.textContent === 'Control Service') renderSignInView();
+}
+
+start();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 
 An ERP for service companies: users and permissions, service catalog, clients and routes, accounts payable and receivable, and reports. It is built for people with little familiarity with technology, so every message, label and error is written in plain Portuguese.
 
-> **Status:** work in progress. The documentation and the architecture are defined, and the back-end skeleton is ready. The first feature slice being built is **sign-in, user management and per-screen permissions**.
+> **Status:** work in progress. The back-end of **sign-in, user management and per-screen permissions** is ready. The next step is the front-end in **React and TypeScript**, which is not built yet.
 
 ## Highlights
 
@@ -28,6 +28,7 @@ An ERP for service companies: users and permissions, service catalog, clients an
 | Architecture | Clean Architecture, tactical DDD, CQRS without MediatR, Result pattern with Problem Details |
 | Data | PostgreSQL, EF Core |
 | Security | ASP.NET Core Identity, JWT with rotating refresh tokens, rate limiting |
+| Front-end (next step, not built yet) | React, TypeScript, Vite |
 | Local environment | .NET Aspire (PostgreSQL in Docker, dashboard with logs and traces) |
 | Tests | xUnit v3, Shouldly, NetArchTest, WebApplicationFactory, Testcontainers |
 | Quality | Warnings as errors, analyzers, central package management, GitHub Actions, Dependabot |
@@ -76,23 +77,23 @@ dotnet test --solution ControlService.slnx
 | Document | Language | Content |
 |---|---|---|
 | [Product documentation](docs/README.md) | English | Product overview, glossary, business rules by feature (with stable rule IDs), API conventions and open questions |
-| [Architecture decisions](docs/decisoes-de-arquitetura.md) | Portuguese | How the back-end is built, why, what each choice costs and which alternatives were rejected |
+| [Architecture decisions](docs/decisoes-de-arquitetura.md) | Portuguese | How the system is built, why, what each choice costs and which alternatives were rejected |
 | [Back-end guide](backend/ControlService/README.md) | Portuguese | How to run, project structure and what each Docker resource is |
 | [AGENTS.md](AGENTS.md) and [agent guides](docs/agents/README.md) | English | Rules, guides and workflows for the AI coding agents that work on this repository |
 | [Trabalhando com agentes](docs/agents/trabalhando-com-agentes.md) | Portuguese | How the owner pairs with AI agents: asking for tasks, reviewing pull requests |
 
 ## Roadmap
 
-The current slice is tracked in the milestone [M1: Sign-in, users and permissions](https://github.com/MendesMat/ControlService/milestone/1), one issue per step.
+The current slice is tracked in the milestone [M2: Front-end connected to the API](https://github.com/MendesMat/ControlService/milestone/2), one issue per step.
 
 - [x] Product documentation and architecture decisions
 - [x] Back-end skeleton, local environment with Aspire, CI
 - [x] Domain: value objects, users, permission profiles, effective access
 - [x] Persistence: EF Core, audit fields, concurrency, seeded system records
 - [x] Sign-in, sessions and the current user (`/me`)
-- [ ] Per-screen authorization
-- [ ] Permission profiles and users endpoints, with temporary passwords
-- [ ] Connect the front-end to the real API
+- [x] Per-screen authorization
+- [x] Permission profiles and users endpoints, with temporary passwords
+- [ ] Front-end in React and TypeScript, served by the API: sign-in, menu, tabs, permission profiles and users
 - [ ] Remaining screens: catalog, commercial, finance and reports
 
 ## License

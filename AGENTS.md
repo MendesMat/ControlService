@@ -7,7 +7,7 @@ Instructions for AI coding agents working on this repository. Read this file com
 Control Service is an ERP for service companies and the owner's **public portfolio**. The owner is a junior developer looking for a first job, so the goal is a **finished product**: functional, secure, tested, presentable, and simple enough for the owner to explain every part of it.
 
 - **Product goal, in this order:** sign-in and security → the records the planned screens need → clients and services → the commercial and financial workflow → reports → the whole cycle closed and demonstrable.
-- **Stack:** .NET 10 / C# 14, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18, .NET Aspire 13.6, xUnit v3 on Microsoft.Testing.Platform. Four projects by layer (Domain, Application, Infrastructure, API) with feature folders.
+- **Stack:** .NET 10 / C# 14, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18, .NET Aspire 13.6, xUnit v3 on Microsoft.Testing.Platform. Four projects by layer (Domain, Application, Infrastructure, API) with feature folders. Front-end: React with TypeScript and Vite, served by the API (decisions 35 and 36; not built yet).
 - **Business rules:** `docs/product/` is the source of truth: one document per feature in `docs/product/features/`, plus the rules shared by all in `docs/product/conventions.md`. Rules have stable IDs (`USR-06`, `PERM-05`); cite them in tests and pull requests. User-facing messages are in Portuguese, verbatim. Terms: [domain glossary](docs/product/glossary.md). Start at the [docs index](docs/README.md).
 - **Technical decisions:** [docs/decisoes-de-arquitetura.md](docs/decisoes-de-arquitetura.md), one document in Portuguese that explains each decision in six points. Where an older issue disagrees with this file, this file wins.
 - **Work items:** GitHub issues, ordered in one queue written in the description of the only open milestone. Unless the owner names an issue, take it from that queue, never by its number. Format, labels and check: [issue queue](docs/agents/workflows/issue-queue.md).
@@ -23,7 +23,7 @@ Control Service is an ERP for service companies and the owner's **public portfol
 | `docs/agents/` | Guides for agents, and the owner's guide |
 | `.claude/skills/` | The five workflow commands |
 | `scripts/` | The issue queue check |
-| `docs/frontend/` | The front-end prototype (not in this repository yet) and its simulated server |
+| `docs/frontend/` | Navigation rules of the front-end (`NAV`) and the temporary prototype |
 
 ### Scope decisions of 2026-10-05
 
@@ -32,7 +32,7 @@ Taken by the owner; they override the issues written before that date.
 - **No permission cache.** The account status and the effective levels are read from the database on each request.
 - **Access by e-mail is postponed.** Whoever registers a user sets a temporary password, and the person must replace it on first sign-in, through the mechanism the Admin already uses. No SMTP, activation links or reset links until the product cycle is closed.
 - **Not to be built until a requirement proves the need:** Dapper, object storage for signatures, Serilog, a committed `openapi.json`, a global rate limit, automatic deployment.
-- **The front-end** joins the repository when milestone M1 closes. From then on, each screen is delivered with its back-end and its front-end.
+- **The front-end** (decided on 2026-12-27) is React with TypeScript, in this repository, served by the API. Milestone M2 builds it; from then on, each screen is delivered with its back-end and its front-end.
 
 ## The owner
 

@@ -1,6 +1,6 @@
 # Decisões de arquitetura
 
-Este documento explica como o back-end do Control Service é construído e por quê. Ele está em português porque também é o material de estudo do dono do projeto: a meta é conseguir explicar cada decisão com as próprias palavras.
+Este documento explica como o Control Service é construído e por quê. Ele está em português porque também é o material de estudo do dono do projeto: a meta é conseguir explicar cada decisão com as próprias palavras.
 
 Cada decisão responde às mesmas seis perguntas:
 
@@ -841,10 +841,42 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 5. **Alternativas mais simples.** Rodar o `check.ps1` à mão antes de cada merge.
 6. **Por que escolhemos assim.** É gratuito para um repositório público e fica à vista de quem avalia o portfólio. Ficaram de fora, em 2026-10-05, a publicação automática e a conferência de um `openapi.json`.
 
-**A demonstração pública.** O sistema terá uma demonstração aberta a visitantes (decisão 21), publicada à mão. Onde hospedar ainda não foi decidido: a escolha será feita quando o front-end entrar no repositório, porque depende dele. O que falta para publicar está em [Antes de ir para o mundo real](#antes-de-ir-para-o-mundo-real).
+**A demonstração pública.** O sistema terá uma demonstração aberta a visitantes (decisão 21), publicada à mão. O endereço é um só, porque a API entrega o front-end (decisão 36). Onde hospedar continua em aberto. O que falta para publicar está em [Antes de ir para o mundo real](#antes-de-ir-para-o-mundo-real).
 
 - **Onde ver no código:** [ci.yml](../.github/workflows/ci.yml).
 - **Em uma frase:** todo pull request é compilado e testado num ambiente limpo antes de poder entrar na `main`.
+
+## Bloco E — Front-end
+
+As decisões deste bloco foram tomadas em 2026-12-27. **Ainda não estão construídas:** o código chega no marco [M2](https://github.com/MendesMat/ControlService/milestone/2). Até lá, a única tela é o [protótipo](frontend/README.md), que serve de modelo de visual, textos e comportamentos.
+
+### 35. Front-end em React com TypeScript, feito com o Vite
+
+**Ainda não está construído.**
+
+1. **O que é.** Três ferramentas. O *React* é uma biblioteca que monta a tela em *componentes*, pedaços reutilizáveis como um campo, uma tabela ou uma aba. O *TypeScript* é o JavaScript com tipos, conferidos antes de o programa rodar, como o compilador faz no C#. O *Vite* serve a página enquanto se desenvolve e gera o *build*: os arquivos finais que o navegador baixa.
+2. **Que problema resolve.** O protótipo é um arquivo único de 5.278 linhas, difícil de testar e de crescer para 20 telas.
+3. **O que acontece sem isso.** Cada tela nova aumentaria o mesmo arquivo, sem tipos para acusar um erro antes de rodar.
+4. **Quanto custa.** Uma segunda linguagem, o *Node.js* (o programa que roda as ferramentas de JavaScript) e os pacotes do *npm* (o repositório de pacotes, como o NuGet no .NET) para manter. E as telas do protótipo são reescritas: o código dele não é reaproveitado.
+5. **Alternativas mais simples.** Continuar no HTML sem build. Ou o *Blazor*, que faz a tela em C#, sem uma segunda linguagem.
+6. **Por que escolhemos assim.** O dono quer se apresentar como *full stack* (quem faz o front-end e o back-end), e React com TypeScript é o que mostra isso.
+
+- **Onde ver no código:** o código chega com as issues [141](https://github.com/MendesMat/ControlService/issues/141) e [142](https://github.com/MendesMat/ControlService/issues/142).
+- **Em uma frase:** uso React com TypeScript para dividir a tela em peças pequenas e achar erros de tipo antes de rodar.
+
+### 36. A API entrega o front-end, no mesmo endereço
+
+**Ainda não está construído.**
+
+1. **O que é.** O front-end fica neste repositório, numa pasta própria, e a API entrega os arquivos do build. Quem acessa o sistema usa um endereço só, para as telas e para os dados.
+2. **Que problema resolve.** O cookie da sessão só é enviado dentro do mesmo site (decisão 20). Com um endereço só, não é preciso configurar *CORS*, a permissão para uma página chamar uma API de outro endereço.
+3. **O que acontece sem isso.** Seriam dois endereços para publicar, com o CORS e o cookie configurados entre eles.
+4. **Quanto custa.** A imagem Docker (decisão 33) passa a compilar também o front-end, e os dois são publicados juntos, mesmo quando só um mudou.
+5. **Alternativas mais simples.** Hospedar o front-end à parte, num serviço de arquivos estáticos, com CORS e o cookie entre dois endereços.
+6. **Por que escolhemos assim.** O dono trabalha sozinho e quer uma publicação só.
+
+- **Onde ver no código:** o código chega com as issues [141](https://github.com/MendesMat/ControlService/issues/141) e [142](https://github.com/MendesMat/ControlService/issues/142).
+- **Em uma frase:** a mesma API entrega as telas e os dados, então o cookie funciona sem CORS.
 
 ## Antes de ir para o mundo real
 
@@ -856,10 +888,10 @@ O sistema é, por enquanto, um portfólio: precisa ser fácil de visitar e ter o
 | Não existe "Esqueci minha senha" | Links de ativação e de redefinição por e-mail |
 | A senha temporária é passada por fora do sistema | O mesmo link de ativação |
 | As migrations só são aplicadas sozinhas em desenvolvimento (decisão 11) | Um passo da publicação que aplique as migrations antes de a versão nova subir |
-| A imagem da API é montada no CI, mas não é publicada em lugar nenhum (decisões 33 e 34) | Escolher a hospedagem do front-end, da API e do banco, e publicar |
+| A imagem da API é montada no CI, mas não é publicada em lugar nenhum (decisões 33 e 34) | Escolher a hospedagem da API, que entrega o front-end (decisão 36), e do banco, e publicar |
 | Os health checks só existem em desenvolvimento, e a telemetria só vai para o painel local (decisão 32) | Expor os health checks à hospedagem e definir um destino para os logs e os traces |
 | Não há log de quem fez cada requisição (decisão 32) | Uma linha de log por requisição com o id do usuário, sem dados pessoais |
-| O refresh token viaja num cookie, e o front-end e a API ainda não têm endereço público (decisão 20) | Definir como os dois ficam sob o mesmo endereço, para o navegador aceitar o cookie |
+| O refresh token viaja num cookie (decisão 20). O endereço único do front-end e da API está decidido (decisão 36), mas ainda não é público | Publicar os dois nesse endereço, com HTTPS, para o navegador aceitar o cookie |
 | A conta Admin é pública, e um visitante pode alterar ou apagar dados (decisão 21) | Na demonstração, restaurar o banco de tempos em tempos |
 
 ## O que ficou de fora
@@ -890,4 +922,6 @@ Avaliado e não adotado. Fica registrado para ninguém propor de novo sem um mot
 | Docker Compose | O Aspire já sobe o banco e a API com um comando, e entrega a connection string (decisão 31) |
 | Serilog | O `ILogger` do .NET já grava logs estruturados, e o OpenTelemetry os leva ao painel (decisão 32) |
 | Gerar a imagem pelo SDK, sem Dockerfile | O Dockerfile já existe, é validado no CI e é o formato mais conhecido (decisão 33) |
+| Front-end hospedado à parte, com CORS | Dois endereços para publicar, com CORS e o cookie entre eles; a API já entrega o front-end (decisão 36) |
+| Conectar o protótipo como está à API | É um arquivo único, difícil de testar e de crescer; as telas são reescritas em React (decisão 35) |
 | Publicação automática (deploy) | A publicação será manual até o ciclo do produto estar fechado (decisão 34) |
