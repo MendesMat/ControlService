@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { App } from "./App";
-import { fakeApi, html, json, networkFailure } from "./testing/fakeApi";
+import { fakeApi, html, json, networkFailure, noAnswerYet } from "./testing/fakeApi";
 
 const noAnswerMessage =
   "Não foi possível concluir agora. Verifique a internet e tente de novo.";
@@ -20,6 +20,14 @@ async function submitSignIn(login = "admin", password = "admin123") {
   if (password) await user.type(screen.getByLabelText("Senha"), password);
   await user.click(screen.getByRole("button", { name: "Entrar" }));
   return user;
+}
+
+/** The message a screen reader announces with the field, when the field is marked as invalid. */
+function fieldError(label: string) {
+  const field = screen.getByLabelText(label);
+  if (field.getAttribute("aria-invalid") !== "true") return null;
+  const id = field.getAttribute("aria-describedby") ?? "";
+  return document.getElementById(id)?.textContent ?? null;
 }
 
 // #143-T01
@@ -105,4 +113,78 @@ test("shows the generic message when the answer is not in the API format", async
   await submitSignIn();
 
   expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+});
+
+// #143-T08
+test("asks for the login and the password when they are blank", async () => {
+  const requests = fakeApi();
+
+  await submitSignIn("", "");
+
+  expect(fieldError("Login")).toBe("Informe o login.");
+  expect(fieldError("Senha")).toBe("Informe a senha.");
+  expect(requests).toHaveLength(0);
+});
+
+// #143-T09
+test("takes the person to the first field with an error", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.type(screen.getByLabelText("Login"), "admin{Enter}");
+
+  expect(fieldError("Login")).toBeNull();
+  expect(fieldError("Senha")).toBe("Informe a senha.");
+  expect(document.activeElement).toBe(screen.getByLabelText("Senha"));
+});
+
+// #143-T10
+test("removes the field message when the field is filled", async () => {
+  const user = await submitSignIn("", "");
+
+  await user.type(screen.getByLabelText("Login"), "a");
+
+  expect(fieldError("Login")).toBeNull();
+  expect(screen.queryByText("Informe o login.")).toBeNull();
+  expect(fieldError("Senha")).toBe("Informe a senha.");
+});
+
+// #143-T11
+test("ignores spaces before and after the login", async () => {
+  const requests = fakeApi(signedIn);
+
+  await submitSignIn(" admin ");
+
+  expect(requests[0].body).toMatchObject({ login: "admin" });
+});
+
+// #143-T11
+test("treats a login made of spaces as blank", async () => {
+  const requests = fakeApi();
+
+  await submitSignIn("   ");
+
+  expect(fieldError("Login")).toBe("Informe o login.");
+  expect(requests).toHaveLength(0);
+});
+
+// #143-T12
+test("sends the password with the spaces typed", async () => {
+  const requests = fakeApi(signedIn);
+
+  await submitSignIn("admin", " admin123 ");
+
+  expect(requests[0].body).toMatchObject({ password: " admin123 " });
+});
+
+// #143-T13
+test("prevents a second submission while waiting for the answer", async () => {
+  const requests = fakeApi(noAnswerYet, noAnswerYet);
+
+  const user = await submitSignIn();
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" });
+  await user.click(button);
+
+  expect(button.disabled).toBe(true);
+  expect(requests).toHaveLength(1);
 });
