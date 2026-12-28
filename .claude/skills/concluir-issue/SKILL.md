@@ -9,7 +9,7 @@ effort: medium
 
 # /concluir-issue
 
-Fifth of the five commands (`AGENTS.md`, "Workflow: five commands"). It takes a reviewed issue into `main` and leaves the repository ready for the next one.
+One of the workflow commands (`AGENTS.md`, "Workflow: the commands"). It takes a reviewed issue into `main` and leaves the repository ready for the next one.
 
 **Typing `/concluir-issue`, or asking for it by name (`AGENTS.md`), is the owner's explicit request to merge the pull request of one issue,** the one named or, without a number, the only approved one in the queue. Do not ask for another confirmation. It changes no code.
 
@@ -105,7 +105,7 @@ The normal thing is to follow the order already set. Look at the queue against `
 
 - The first issue of the queue and the command its label asks for: `status:survey` or no `status:*` label, `/levantar-issue <n>`; `status:ready` or `status:changes-requested`, `/executar-issue <n>`; `status:in-review`, `/revisar-issue <n>`; `status:approved`, `/concluir-issue <n>`; `status:in-progress` or `status:blocked`, say what it is waiting for.
 - If there are issues in `triage`, say how many, and that `/triar-issues` decides them.
-- **Empty queue:** say that the milestone can be closed, and that opening the next one is the owner's decision. Neither close nor open a milestone.
+- **Empty queue:** say that the milestone is finished, and that `/abrir-milestone`, in a new conversation, closes it and opens the next one. Neither close nor open a milestone here.
 
 ## Final message
 

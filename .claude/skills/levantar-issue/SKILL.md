@@ -9,7 +9,7 @@ effort: high
 
 # /levantar-issue
 
-First of the five commands (`AGENTS.md`, "Workflow: five commands"). The result is an issue that someone else could execute without asking anything: **what will be done, why, and how we will know it is finished**.
+One of the workflow commands (`AGENTS.md`, "Workflow: the commands"). The result is an issue that someone else could execute without asking anything: **what will be done, why, and how we will know it is finished**.
 
 Issue: `$ARGUMENTS`
 

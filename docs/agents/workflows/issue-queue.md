@@ -51,6 +51,8 @@ A problem a command sees outside the scope of its issue is recorded on GitHub, n
    gh issue create --title "<title in English>" --body-file <file> --label triage
    ```
 
+   Fill in the "Dependências" section of the template, and record the "Blocked by" relations if there are any ([Dependencies](#dependencies)).
+
 4. **A similar open issue:** comment on it where the problem appeared again: `gh issue comment <m> --body-file <file>`.
 5. **A similar issue closed as not planned:** neither create nor comment; the owner already discarded the problem. Only cite its number in the report.
 6. **The body follows "Security and privacy"** of [AGENTS.md](../../../AGENTS.md#security-and-privacy): no personal data, passwords, tokens or connection strings.
@@ -59,13 +61,15 @@ Each command's report lists every out-of-scope problem with the number of the is
 
 ## Dependencies
 
+**Every issue is created with its dependencies recorded**, in any milestone or outside one, drafts and findings included. `/levantar-issue` confirms or corrects them later. Record only the direct ones: the indirect ones follow from the chain.
+
 The GitHub relation **"Blocked by"** is the official record:
 
 ```bash
 gh issue edit <n> --add-blocked-by <m>
 ```
 
-The "Dependências" section of the issue body stays, to say why, one line per issue: `- #65 — porquê`. The check reads every `#<number>` in that section as a dependency, so mention there only issues the work depends on.
+The "Dependências" section of the issue body says why, one line per issue: `- #65 — porquê`. With no open issue to depend on, it says `- Nenhuma issue aberta.`, which shows that someone checked. The check reads every `#<number>` in that section as a dependency, so mention there only issues the work depends on.
 
 An issue comes after every open issue that blocks it.
 
@@ -87,7 +91,7 @@ An issue comes after every open issue that blocks it.
 
 ## Proposing an order
 
-`/triar-issues` and `/concluir-issue` follow these criteria, in this order:
+`/abrir-milestone`, `/triar-issues` and `/concluir-issue` follow these criteria, in this order:
 
 1. Dependencies come before the issues that depend on them.
 2. What blocks other merges, or is a security flaw.
@@ -105,12 +109,12 @@ From the repository root:
 powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
 ```
 
-`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`; `/concluir-issue` runs it after removing the line of the issue it concluded. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
+`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`; `/concluir-issue` runs it after removing the line of the issue it concluded, and `/abrir-milestone` after writing the new queue. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
 
 | Output | Exit code | When |
 |---|---|---|
 | `queue ok: milestone "<title>", <N> issues` | 0 | No difference; warnings, if any, come before it |
-| `warning: ...` | 0 | There are issues in `triage`; an open dependency is in "Dependências" and not in "Blocked by", or the opposite |
+| `warning: ...` | 0 | There are issues in `triage`; an open issue has no "Dependências" section; an open dependency is in "Dependências" and not in "Blocked by", or the opposite |
 | `problem: ...` | 1 | An open issue of the milestone is not in the queue; an issue of the queue is closed, does not exist, is not in the milestone or appears twice; there is an orphan; an issue comes before an open issue that blocks it, or is blocked by an open issue that is not in the queue |
 | `error: ...` | 2 | It could not check: `gh` failed, there is not exactly one open milestone, there is no `Queue:` line, or a line after it is out of format or sequence |
 
@@ -132,8 +136,10 @@ The other fixes are `gh issue edit <n>` with `--milestone`, `--add-label` or `--
 
 ## Closing and opening a milestone
 
+**`/abrir-milestone`** does both, in a conversation of its own ([the skill](../../../.claude/skills/abrir-milestone/SKILL.md)).
+
 - **Closing is mechanical:** when no issue of the milestone is open, it is closed. Never close one with an open issue: the check does not look inside closed milestones.
-- **Opening the next one is a product decision,** taken with the owner in a conversation of its own. No command does it. Until it is open, the check answers `error` and the commands stop.
+- **Opening the next one is a product decision:** the owner decides the goal, the screens, the issues and the order, and nothing is created before that. Until the new queue is written, the check answers `error` and the other commands stop.
 
 ## Exceptions in the current milestone
 

@@ -106,7 +106,9 @@ try {
     $heading = "Depend$([char]0x00EA)ncias"
     $warnings = @()
     foreach ($issue in $openIssues) {
-        $section = [regex]::Match("$($issue.body)", "(?ms)^##[ \t]+$heading[ \t]*\r?`$(.*?)(?=^##[ \t]|\z)").Groups[1].Value
+        $sectionMatch = [regex]::Match("$($issue.body)", "(?ms)^##[ \t]+$heading[ \t]*\r?`$(.*?)(?=^##[ \t]|\z)")
+        if (-not $sectionMatch.Success) { $warnings += "#$($issue.number) has no `"$heading`" section" }
+        $section = $sectionMatch.Groups[1].Value
         # Closed dependencies are not compared: they no longer change the order of the work.
         $listed = @([regex]::Matches($section, '(?<![\w/])#(\d+)') |
             ForEach-Object { [int]$_.Groups[1].Value } |

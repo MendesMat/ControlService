@@ -22,7 +22,7 @@ Control Service is an ERP for service companies and the owner's **public portfol
 | `docs/api/` | What every endpoint shares: routes, paging, versions, errors |
 | `docs/decisoes-de-arquitetura.md` | Architecture decisions, in Portuguese: what, why, cost and alternatives |
 | `docs/agents/` | Guides for agents, and the owner's guide |
-| `.claude/skills/` | The five workflow commands |
+| `.claude/skills/` | The workflow commands |
 | `scripts/` | The issue queue check |
 | `docs/frontend/` | Structure, commands and navigation rules (`NAV`) of the front-end, and the temporary prototype |
 
@@ -54,9 +54,9 @@ Before adding any complexity, answer: is it needed for the current requirement? 
 - Follow the pattern of the nearest similar feature when it fits. When the current architecture makes a requirement needlessly complex, stop and say so instead of working around it.
 - An improvement that the task does not need is reported as a future recommendation, never slipped into the change.
 
-## Workflow: five commands
+## Workflow: the commands
 
-All work on issues goes through these commands and no others. Each one is a skill in `.claude/skills/<command>/SKILL.md`; an agent without skill support reads that file. What they produce for the owner (issue bodies and reports) is in Portuguese.
+All work on issues and milestones goes through these commands and no others. Each one is a skill in `.claude/skills/<command>/SKILL.md`; an agent without skill support reads that file. What they produce for the owner (issue bodies and reports) is in Portuguese.
 
 **The commands run only when the owner asks for them by name**, because they change labels and publish on GitHub. Their skills set `disable-model-invocation: true`, so the agent cannot start one on its own.
 
@@ -67,6 +67,7 @@ All work on issues goes through these commands and no others. Each one is a skil
 
 | Command | What it does | Ends with |
 |---|---|---|
+| `/abrir-milestone` | Once per milestone, with no issue of the current one open: agrees with the owner on the goal and the screens, cuts the work into draft issues with dependencies and order; **waits for the owner**, then closes the finished milestone and creates the new one | The milestone, the drafts in `status:survey`, the "Blocked by" relations and the queue on GitHub; the queue check ends with `queue ok` |
 | `/levantar-issue <n>` | Reads the documents and the code, defines scope, dependencies, risks, the numbered test list and the acceptance criteria | The issue body rewritten on GitHub, after the owner approves the draft; label `status:ready` |
 | `/executar-issue <n>` | Implements the issue test-first, **without pausing for approval**, runs every test of the issue and the whole suite; in re-execution, applies the review findings the owner chose | The pull request open with CI green, the final report as a pull request comment; label `status:in-review` |
 | `/revisar-issue <n>` | Reviews the pull request against the issue, the rules and this file. **It only reports: it changes no code** | Findings by severity, as a pull request comment; label `status:approved` or `status:changes-requested` |
@@ -77,7 +78,7 @@ All work on issues goes through these commands and no others. Each one is a skil
 
 | Command | Model | Effort |
 |---|---|---|
-| `/levantar-issue`, `/revisar-issue` | `opus` | `high` |
+| `/abrir-milestone`, `/levantar-issue`, `/revisar-issue` | `opus` | `high` |
 | `/triar-issues` | `opus` | `medium` |
 | `/executar-issue`, `/concluir-issue` | `sonnet` | `medium` |
 
@@ -95,7 +96,7 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 
 | Label | Means | Set by |
 |---|---|---|
-| `status:survey` | Waiting for `/levantar-issue` | The owner, when prioritizing an issue; `/triar-issues`, when the owner prioritizes a `triage` issue |
+| `status:survey` | Waiting for `/levantar-issue` | `/abrir-milestone`, in the drafts it creates; the owner, when prioritizing an issue; `/triar-issues`, when the owner prioritizes a `triage` issue |
 | `status:ready` | Surveyed and approved; waiting for `/executar-issue` | `/levantar-issue`, after the owner approves the draft |
 | `status:in-progress` | Being executed | `/executar-issue`, when it starts |
 | `status:in-review` | Pull request open with CI green; waiting for `/revisar-issue` | `/executar-issue`, when it delivers |
@@ -106,7 +107,7 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 - **At most one `status:*` label per issue.** After the merge, `Closes #<n>` closes the issue and the label stays as it is. Each command's first label change removes the current `status:*` label, the one its entry check read, not a fixed one, so a command started from another state on the owner's order does not leave two labels.
 - **Entry state.** Each command starts only from its entry label: `/levantar-issue` from `status:survey`, an open issue with no `status:*` label, or the text of a new issue; `/executar-issue` from `status:ready` or `status:changes-requested`; `/revisar-issue` from `status:in-review`; `/triar-issues` from the `triage` label; `/concluir-issue` from `status:approved`. In any other state the command says which state the issue is in and which command fits, and stops; `/triar-issues` only leaves that issue out and goes on with the others. It goes on only on the owner's explicit order in the conversation, recorded in a comment on the issue. `/concluir-issue` accepts no such exception: without `status:approved` it never concludes.
 - **One issue at a time.** `/levantar-issue` and `/executar-issue` check whether another open issue is in `status:in-progress`, `status:in-review`, `status:changes-requested` or `status:approved` (work still outside `main`). If one is, they remind the owner of this rule and ask whether to go on, before starting.
-- **Dependencies.** The GitHub relation "Blocked by" is the official record, and `/levantar-issue` writes it; the "Dependências" section of the body only says why. `/levantar-issue` warns about an open dependency when presenting the draft; `/executar-issue` stops and names it.
+- **Dependencies.** Every issue, drafts included, is created with its "Dependências" section and its "Blocked by" relations, in any milestone or outside one ([how](docs/agents/workflows/issue-queue.md#dependencies)). The GitHub relation "Blocked by" is the official record; the section only says why. `/levantar-issue` confirms or corrects both. `/levantar-issue` warns about an open dependency when presenting the draft; `/executar-issue` stops and names it.
 - **The queue.** An issue created outside `/levantar-issue` is born with the label `triage` and without a milestone; `postponed` marks an issue left aside on purpose. `/triar-issues` decides, with the owner, where each `triage` issue goes. When the queue check reports a difference, propose the fix with the reason, and edit the queue, the milestone or the labels only after the owner approves. The one exception: `/concluir-issue` removes the line of the issue it concluded without asking.
 - **The final label is set in the last step** of each command (`/executar-issue` also sets `status:in-progress` when it starts), and the final message says the new label. The exception is `/concluir-issue`: a concluded issue closes with `status:approved`, so there is no new label to set or say.
 
