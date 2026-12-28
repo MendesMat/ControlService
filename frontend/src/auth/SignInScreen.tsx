@@ -84,7 +84,7 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
                 setErrors((current) => ({ ...current, password: undefined }));
             }}
           />
-          <Button type="submit" disabled={isSending}>
+          <Button type="submit" busy={isSending}>
             Entrar
           </Button>
         </form>

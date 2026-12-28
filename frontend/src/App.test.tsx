@@ -139,8 +139,10 @@ test("keeps what was typed when sign-in is refused", async () => {
     "senha-errada",
   );
   expect(
-    screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" }).disabled,
-  ).toBe(false);
+    screen
+      .getByRole("button", { name: "Entrar" })
+      .getAttribute("aria-disabled"),
+  ).toBeNull();
 });
 
 // #143-T06
@@ -228,12 +230,11 @@ test("prevents a second submission while waiting for the answer", async () => {
   const requests = fakeApi(noAnswerYet, noAnswerYet);
 
   const user = await submitSignIn();
-  const button = screen.getByRole<HTMLButtonElement>("button", {
-    name: "Entrar",
-  });
+  const button = screen.getByRole("button", { name: "Entrar" });
   await user.click(button);
+  await user.type(screen.getByLabelText("Senha"), "{Enter}");
 
-  expect(button.disabled).toBe(true);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
   expect(requests).toHaveLength(1);
 });
 
@@ -304,4 +305,34 @@ test("focuses the title of the system after signing in", async () => {
   const title = await screen.findByRole("heading", { name: "Control Service" });
 
   expect(document.activeElement).toBe(title);
+});
+
+// #143-T21
+test("prevents a second sign-out while waiting for the answer", async () => {
+  const requests = fakeApi(signedIn, noAnswerYet, noAnswerYet);
+  const user = await submitSignIn();
+  const button = await screen.findByRole("button", { name: "Sair" });
+
+  await user.click(button);
+  await user.click(button);
+
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(requests).toHaveLength(2);
+});
+
+// #143-T22
+test("keeps the focus on the button when sign-in is refused", async () => {
+  fakeApi(
+    json(401, {
+      code: "invalid_credentials",
+      message: "Login ou senha incorretos.",
+    }),
+  );
+
+  await submitSignIn();
+  await screen.findByRole("alert");
+
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Entrar" }),
+  );
 });

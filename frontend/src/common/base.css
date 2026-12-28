@@ -86,7 +86,7 @@ code {
   cursor: pointer;
 }
 
-.button:disabled {
+.button[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -96,7 +96,7 @@ code {
   background: var(--brand-bg);
 }
 
-.button-primary:hover:not(:disabled) {
+.button-primary:hover:not([aria-disabled="true"]) {
   background: var(--brand-hover);
 }
 
@@ -106,7 +106,7 @@ code {
   border-color: var(--field-border);
 }
 
-.button-secondary:hover:not(:disabled) {
+.button-secondary:hover:not([aria-disabled="true"]) {
   background: var(--row-hover);
 }
 

@@ -14,13 +14,18 @@ type HomeScreenProps = { accessToken: string; onSignOut: () => void };
 
 export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
+  const [isLeaving, setIsLeaving] = useState(false);
 
   async function leave() {
     setFailure("");
+    setIsLeaving(true);
     try {
       await signOut(accessToken);
     } catch (error) {
-      if (!isSessionOver(error)) return setFailure((error as Error).message);
+      if (!isSessionOver(error)) {
+        setIsLeaving(false);
+        return setFailure((error as Error).message);
+      }
     }
     onSignOut();
   }
@@ -28,7 +33,12 @@ export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
   return (
     <>
       <TopBar>
-        <Button type="button" variant="secondary" onClick={leave}>
+        <Button
+          type="button"
+          variant="secondary"
+          busy={isLeaving}
+          onClick={leave}
+        >
           Sair
         </Button>
       </TopBar>
