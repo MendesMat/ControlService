@@ -1,4 +1,5 @@
 using System.Net;
+using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.Common;
 
 namespace ControlService.Api.IntegrationTests;
@@ -42,5 +43,18 @@ public sealed class FrontEndTests(FrontEndFactory factory) : IClassFixture<Front
         using var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         response.Headers.CacheControl.ShouldNotBeNull().NoCache.ShouldBeTrue();
+    }
+
+    // #142-T04
+    [Theory]
+    [InlineData("/api/v1/not-a-real-route")]
+    [InlineData("/not-a-real-page")]
+    public async Task An_unknown_address_is_not_answered_with_the_start_page(string address) // API-12, API-16
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(address, TestContext.Current.CancellationToken);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found", "Registro não encontrado.");
     }
 }
