@@ -9,7 +9,7 @@ effort: medium
 
 # /executar-issue
 
-Second of the five commands (`AGENTS.md`, "Workflow: five commands"). Execution is **continuous**: never ask for approval test by test. The owner reviews afterwards, from the final report, so the report must let them check each test on its own.
+One of the workflow commands (`AGENTS.md`, "Workflow: the commands"). Execution is **continuous**: never ask for approval test by test. The owner reviews afterwards, from the final report, so the report must let them check each test on its own.
 
 Issue: `$ARGUMENTS`
 

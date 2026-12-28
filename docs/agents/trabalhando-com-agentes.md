@@ -9,16 +9,17 @@ O agente é rápido, mas não lê pensamentos, e para quando o trabalho *parece*
 1. **Uma issue precisa:** o que fazer, o que fica de fora e o que conta como pronto.
 2. **Uma forma de verificar:** a lista numerada de testes. Com ela, o agente confere o próprio trabalho, e você confere o do agente.
 
-## Os cinco comandos
+## Os comandos
 
-Todo trabalho em uma issue passa por `/levantar-issue`, `/executar-issue`, `/revisar-issue` e `/concluir-issue`, nesta ordem; o `/triar-issues` decide o destino das issues `triage`. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
+Todo trabalho em uma issue passa por `/levantar-issue`, `/executar-issue`, `/revisar-issue` e `/concluir-issue`, nesta ordem; o `/triar-issues` decide o destino das issues `triage`, e o `/abrir-milestone` começa cada milestone. O procedimento completo de cada um está em `.claude/skills/<comando>/SKILL.md`, em inglês como as demais instruções para agentes. As issues e os relatórios que eles produzem são em português.
 
-**Peça o comando pelo nome.** Os cinco comandos só rodam quando você diz o nome deles, porque trocam labels e publicam no GitHub. Vale digitar (`/levantar-issue 59`) ou pedir por texto ou por voz ("rode o comando levantar issue 59"), inclusive para rodar em outra conversa. Se você pedir com outras palavras ("levante a issue 59"), o agente não começa: ele responde com o comando a digitar.
+**Peça o comando pelo nome.** Os comandos só rodam quando você diz o nome deles, porque trocam labels e publicam no GitHub. Vale digitar (`/levantar-issue 59`) ou pedir por texto ou por voz ("rode o comando levantar issue 59"), inclusive para rodar em outra conversa. Se você pedir com outras palavras ("levante a issue 59"), o agente não começa: ele responde com o comando a digitar.
 
 **Cuidado na chamada de voz:** uma palavra mal entendida pode iniciar um comando, e o `/concluir-issue` faz o merge. Ele só aceita uma issue já aprovada na revisão, mas diga o número quando quiser ter certeza de qual é.
 
 | Comando | O que o agente faz | O que você faz | Termina com |
 |---|---|---|---|
+| `/abrir-milestone` | Uma vez por milestone, quando o atual não tem mais issue aberta: pergunta o objetivo e as telas que entram, e divide o trabalho em rascunhos de issue, com dependências e ordem | Decide o objetivo, o que entra e o que fica de fora, e aprova a lista | O milestone anterior fechado e o novo criado no GitHub, com os rascunhos em `status:survey`, os bloqueios e a fila conferida em `queue ok` |
 | `/levantar-issue <n>` | Lê a documentação e o código, aponta as lacunas, propõe o escopo e a lista de testes | Responde às perguntas e aprova o rascunho | A issue reescrita no GitHub, em `status:ready` |
 | `/executar-issue <n>` | Implementa tudo sem parar: teste antes do código, um teste por vez | Nada, até o relatório chegar | O pull request aberto, com o CI verde, o relatório final publicado no pull request, e a issue em `status:in-review` |
 | `/revisar-issue <n>` | Compara o pull request com a issue e com as regras, **sem alterar código** | Lê os achados e decide quais aplicar | O relatório de revisão publicado no pull request, e a issue em `status:approved` ou `status:changes-requested` |
@@ -35,7 +36,7 @@ Cada issue tem no máximo uma label `status:*`, que diz em que passo ela está. 
 
 | Label | Significa | Quem põe |
 |---|---|---|
-| `status:survey` | Aguarda `/levantar-issue` | Você, ao priorizar uma issue |
+| `status:survey` | Aguarda `/levantar-issue` | `/abrir-milestone`, nos rascunhos que cria; você, ao priorizar uma issue |
 | `status:ready` | Levantada e aprovada; aguarda `/executar-issue` | `/levantar-issue`, depois que você aprova o rascunho |
 | `status:in-progress` | Em execução | `/executar-issue`, ao começar |
 | `status:in-review` | Pull request aberto, com CI verde; aguarda `/revisar-issue` | `/executar-issue`, ao entregar |
@@ -61,7 +62,7 @@ A ordem do trabalho fica na descrição do milestone aberto: depois da linha `Qu
 - **Triagem.** Rode `/triar-issues` quando a conferência avisar `warning: N issue(s) waiting for triage`. Ele mostra uma tabela com a recomendação para cada issue e espera a sua decisão: priorizar (entra na fila em `status:survey`), deixar em `triage`, adiar, ou fechar como resolvida, duplicata ou descartada. Para pular a triagem, rode `/levantar-issue <n>` direto na issue `triage`.
 - **Conferência.** Antes de começar, `/levantar-issue`, `/executar-issue` e `/triar-issues` rodam um script que compara a fila com o GitHub (o `/concluir-issue` roda o mesmo script no fim). Se houver diferença, o agente propõe a correção e só a faz depois da sua aprovação.
 - **Depois de cada merge,** o `/concluir-issue` tira a linha da issue concluída sem pedir aprovação. Uma nova ordem da fila, ao contrário, sempre espera a sua decisão; os critérios estão em [issue-queue.md](workflows/issue-queue.md#proposing-an-order). Se o merge foi feito sem o comando, a conferência acusa a issue fechada: rode `/concluir-issue <n>`.
-- **Milestones.** Só um fica aberto. Fechar é mecânico, quando todas as issues dele estão fechadas. Abrir o próximo é uma decisão sua sobre o produto, numa conversa à parte.
+- **Milestones.** Só um fica aberto. Fechar é mecânico, quando todas as issues dele estão fechadas. Abrir o próximo é uma decisão sua sobre o produto: rode `/abrir-milestone` numa conversa nova. Ele não cria nem fecha nada antes da sua aprovação, e não levanta as issues: isso continua sendo uma por vez, com o `/levantar-issue`.
 
 Para conferir você mesmo, na raiz do repositório:
 
@@ -131,6 +132,7 @@ Se o pull request já foi mesclado quando a revisão rodou, o relatório fica no
 
 | Comando | Modelo | Esforço | Motivo |
 |---|---|---|---|
+| `/abrir-milestone` | Opus | Alto | Exige julgamento: a divisão e a ordem das issues valem para o milestone inteiro |
 | `/levantar-issue` | Opus | Alto | Exige julgamento: um erro no escopo passa para todas as etapas seguintes |
 | `/executar-issue` | Sonnet | Médio | É trabalho guiado por uma lista de testes detalhada |
 | `/revisar-issue` | Opus, em conversa nova | Alto | É a última barreira antes da `main`, com olhos frescos |

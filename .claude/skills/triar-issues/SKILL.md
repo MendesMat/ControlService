@@ -9,7 +9,7 @@ effort: medium
 
 # /triar-issues
 
-Fourth of the five commands (`AGENTS.md`, "Workflow: five commands"). The first three record out-of-scope problems as `triage` issues (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"); this one lets the owner decide where each one goes, from the agent's recommendation.
+One of the workflow commands (`AGENTS.md`, "Workflow: the commands"). `/levantar-issue`, `/executar-issue` and `/revisar-issue` record out-of-scope problems as `triage` issues (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"); this one lets the owner decide where each one goes, from the agent's recommendation.
 
 Issues: `$ARGUMENTS`
 

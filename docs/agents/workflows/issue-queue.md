@@ -87,7 +87,7 @@ An issue comes after every open issue that blocks it.
 
 ## Proposing an order
 
-`/triar-issues` and `/concluir-issue` follow these criteria, in this order:
+`/abrir-milestone`, `/triar-issues` and `/concluir-issue` follow these criteria, in this order:
 
 1. Dependencies come before the issues that depend on them.
 2. What blocks other merges, or is a security flaw.
@@ -105,7 +105,7 @@ From the repository root:
 powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
 ```
 
-`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`; `/concluir-issue` runs it after removing the line of the issue it concluded. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
+`/levantar-issue`, `/executar-issue` and `/triar-issues` run it before starting, and stop on `problem` or `error`; `/concluir-issue` runs it after removing the line of the issue it concluded, and `/abrir-milestone` after writing the new queue. A `warning` does not stop them; they tell the owner. The messages are in English; agents report them to the owner in Brazilian Portuguese.
 
 | Output | Exit code | When |
 |---|---|---|
@@ -132,8 +132,10 @@ The other fixes are `gh issue edit <n>` with `--milestone`, `--add-label` or `--
 
 ## Closing and opening a milestone
 
+**`/abrir-milestone`** does both, in a conversation of its own ([the skill](../../../.claude/skills/abrir-milestone/SKILL.md)).
+
 - **Closing is mechanical:** when no issue of the milestone is open, it is closed. Never close one with an open issue: the check does not look inside closed milestones.
-- **Opening the next one is a product decision,** taken with the owner in a conversation of its own. No command does it. Until it is open, the check answers `error` and the commands stop.
+- **Opening the next one is a product decision:** the owner decides the goal, the screens, the issues and the order, and nothing is created before that. Until the new queue is written, the check answers `error` and the other commands stop.
 
 ## Exceptions in the current milestone
 
