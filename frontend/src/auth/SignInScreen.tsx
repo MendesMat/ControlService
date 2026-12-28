@@ -1,5 +1,6 @@
 import { type FormEvent, useRef, useState } from "react";
 import { Notice } from "../common/Notice";
+import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { signIn } from "./authApi";
 
@@ -45,7 +46,7 @@ export function SignInScreen({ onSignIn }: { onSignIn: (accessToken: string) => 
 
   return (
     <main>
-      <h1>Entrar</h1>
+      <PageTitle>Entrar</PageTitle>
       <p>Use o seu login e a sua senha.</p>
       {refusal && <Notice tone="error" message={refusal} />}
       <form onSubmit={submit}>

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { App } from "./App";
-import { fakeApi, html, json, networkFailure, noAnswerYet } from "./testing/fakeApi";
+import { fakeApi, html, json, networkFailure, noAnswerYet, noContent } from "./testing/fakeApi";
 
 const noAnswerMessage =
   "Não foi possível concluir agora. Verifique a internet e tente de novo.";
@@ -28,6 +28,11 @@ function fieldError(label: string) {
   if (field.getAttribute("aria-invalid") !== "true") return null;
   const id = field.getAttribute("aria-describedby") ?? "";
   return document.getElementById(id)?.textContent ?? null;
+}
+
+async function signInAndOut() {
+  const user = await submitSignIn();
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
 }
 
 // #143-T01
@@ -187,4 +192,61 @@ test("prevents a second submission while waiting for the answer", async () => {
 
   expect(button.disabled).toBe(true);
   expect(requests).toHaveLength(1);
+});
+
+// #143-T14
+test("signs out of the system", async () => {
+  const requests = fakeApi(signedIn, noContent);
+
+  await signInAndOut();
+
+  expect((await screen.findByRole("status")).textContent).toBe("Você saiu do sistema.");
+  expect(screen.getByRole("button", { name: "Entrar" })).toBeDefined();
+  expect(requests[1]).toMatchObject({ url: "/api/v1/auth/sign-out", method: "POST" });
+  expect(requests[1].headers.get("Authorization")).toBe("Bearer token-de-teste");
+});
+
+// #143-T15
+test("signs out even when the session has already ended", async () => {
+  fakeApi(signedIn, json(401, { code: "session_expired", message: "Sua sessão terminou." }));
+
+  await signInAndOut();
+
+  expect((await screen.findByRole("status")).textContent).toBe("Você saiu do sistema.");
+});
+
+// #143-T16
+test("keeps the person signed in when signing out fails", async () => {
+  fakeApi(signedIn, networkFailure);
+
+  await signInAndOut();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+  expect(screen.getByRole("button", { name: "Sair" })).toBeDefined();
+});
+
+// #143-T17
+test("focuses the title of the sign-in screen when opening and after signing out", async () => {
+  fakeApi(signedIn, noContent);
+  const title = () => screen.getByRole("heading", { name: "Entrar" });
+  const user = userEvent.setup();
+  render(<App />);
+  expect(document.activeElement).toBe(title());
+
+  await user.type(screen.getByLabelText("Login"), "admin");
+  await user.type(screen.getByLabelText("Senha"), "admin123{Enter}");
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
+  await screen.findByRole("status");
+
+  expect(document.activeElement).toBe(title());
+});
+
+// #143-T20
+test("focuses the title of the system after signing in", async () => {
+  fakeApi(signedIn);
+
+  await submitSignIn();
+  const title = await screen.findByRole("heading", { name: "Control Service" });
+
+  expect(document.activeElement).toBe(title);
 });

@@ -1,3 +1,6 @@
+import { ApiError } from "./common/ApiError";
+import { Notice } from "./common/Notice";
+import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
 
 export function HomeScreen() {
@@ -7,7 +10,8 @@ export function HomeScreen() {
         <button type="button">Sair</button>
       </TopBar>
       <main>
-        <h1>Control Service</h1>
+        {failure && <Notice tone="error" message={failure} />}
+        <PageTitle>Control Service</PageTitle>
       </main>
     </>
   );

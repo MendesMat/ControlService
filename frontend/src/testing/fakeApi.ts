@@ -13,6 +13,8 @@ export function html(status: number): Answer {
   return () => Promise.resolve(new Response("<h1>Bad Gateway</h1>", { status, headers }));
 }
 
+export const noContent: Answer = () => Promise.resolve(new Response(null, { status: 204 }));
+
 export const noAnswerYet: Answer = () => new Promise<Response>(() => {});
 
 export const networkFailure: Answer = () => Promise.reject(new TypeError("Failed to fetch"));
