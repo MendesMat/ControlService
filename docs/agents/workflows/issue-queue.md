@@ -51,6 +51,8 @@ A problem a command sees outside the scope of its issue is recorded on GitHub, n
    gh issue create --title "<title in English>" --body-file <file> --label triage
    ```
 
+   Fill in the "Dependências" section of the template, and record the "Blocked by" relations if there are any ([Dependencies](#dependencies)).
+
 4. **A similar open issue:** comment on it where the problem appeared again: `gh issue comment <m> --body-file <file>`.
 5. **A similar issue closed as not planned:** neither create nor comment; the owner already discarded the problem. Only cite its number in the report.
 6. **The body follows "Security and privacy"** of [AGENTS.md](../../../AGENTS.md#security-and-privacy): no personal data, passwords, tokens or connection strings.
@@ -59,13 +61,15 @@ Each command's report lists every out-of-scope problem with the number of the is
 
 ## Dependencies
 
+**Every issue is created with its dependencies recorded**, in any milestone or outside one, drafts and findings included. `/levantar-issue` confirms or corrects them later. Record only the direct ones: the indirect ones follow from the chain.
+
 The GitHub relation **"Blocked by"** is the official record:
 
 ```bash
 gh issue edit <n> --add-blocked-by <m>
 ```
 
-The "Dependências" section of the issue body stays, to say why, one line per issue: `- #65 — porquê`. The check reads every `#<number>` in that section as a dependency, so mention there only issues the work depends on.
+The "Dependências" section of the issue body says why, one line per issue: `- #65 — porquê`. With no open issue to depend on, it says `- Nenhuma issue aberta.`, which shows that someone checked. The check reads every `#<number>` in that section as a dependency, so mention there only issues the work depends on.
 
 An issue comes after every open issue that blocks it.
 
@@ -110,7 +114,7 @@ powershell.exe -NoProfile -File scripts/check-issue-queue.ps1
 | Output | Exit code | When |
 |---|---|---|
 | `queue ok: milestone "<title>", <N> issues` | 0 | No difference; warnings, if any, come before it |
-| `warning: ...` | 0 | There are issues in `triage`; an open dependency is in "Dependências" and not in "Blocked by", or the opposite |
+| `warning: ...` | 0 | There are issues in `triage`; an open issue has no "Dependências" section; an open dependency is in "Dependências" and not in "Blocked by", or the opposite |
 | `problem: ...` | 1 | An open issue of the milestone is not in the queue; an issue of the queue is closed, does not exist, is not in the milestone or appears twice; there is an orphan; an issue comes before an open issue that blocks it, or is blocked by an open issue that is not in the queue |
 | `error: ...` | 2 | It could not check: `gh` failed, there is not exactly one open milestone, there is no `Queue:` line, or a line after it is out of format or sequence |
 

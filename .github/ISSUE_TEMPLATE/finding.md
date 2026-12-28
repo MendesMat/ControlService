@@ -19,6 +19,12 @@ labels: triage
 
 <!-- O que quebra, ou o que fica mais caro, se ficar como está. -->
 
+## Dependências
+
+<!-- Uma linha por issue aberta que precisa vir antes, também registrada em "Blocked by": "- #65 — porquê". Sem nenhuma, deixe a linha abaixo. -->
+
+- Nenhuma issue aberta.
+
 ## Sugestão
 
 <!-- Opcional: a menor correção que se enxerga. -->
