@@ -8,6 +8,13 @@ export function json(status: number, body: unknown): Answer {
   return () => Promise.resolve(Response.json(body, { status }));
 }
 
+export function html(status: number): Answer {
+  const headers = { "Content-Type": "text/html" };
+  return () => Promise.resolve(new Response("<h1>Bad Gateway</h1>", { status, headers }));
+}
+
+export const networkFailure: Answer = () => Promise.reject(new TypeError("Failed to fetch"));
+
 /** Replaces `fetch`: records each request and gives the next answer, in order. */
 export function fakeApi(...answers: Answer[]): SentRequest[] {
   const requests: SentRequest[] = [];

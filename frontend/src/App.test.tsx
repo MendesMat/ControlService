@@ -2,7 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { App } from "./App";
-import { fakeApi, json } from "./testing/fakeApi";
+import { fakeApi, html, json, networkFailure } from "./testing/fakeApi";
+
+const noAnswerMessage =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
 
 const signedIn = json(200, {
   accessToken: "token-de-teste",
@@ -56,4 +59,50 @@ test("signs in with the right login and password", async () => {
     method: "POST",
     body: { login: "admin", password: "admin123" },
   });
+});
+
+// #143-T04
+test.each([
+  [401, "invalid_credentials", "Login ou senha incorretos."],
+  [403, "account_inactive", "Este acesso está desativado. Fale com o responsável pelo sistema."],
+  [429, "locked_out", "Muitas tentativas sem sucesso. Aguarde 15 minutos e tente de novo."],
+  [429, "locked_out", "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo."],
+  [500, "unexpected_error", "Não foi possível concluir a operação. Tente de novo em alguns minutos."],
+])("shows the API message when sign-in is refused (%i %s: %s)", async (status, code, message) => {
+  fakeApi(json(status, { status, code, message }));
+
+  await submitSignIn();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
+});
+
+// #143-T05
+test("keeps what was typed when sign-in is refused", async () => {
+  fakeApi(json(401, { code: "invalid_credentials", message: "Login ou senha incorretos." }));
+
+  await submitSignIn("ana.souza", "senha-errada");
+  await screen.findByRole("alert");
+
+  expect(screen.getByLabelText<HTMLInputElement>("Login").value).toBe("ana.souza");
+  expect(screen.getByLabelText<HTMLInputElement>("Senha").value).toBe("senha-errada");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" }).disabled).toBe(false);
+});
+
+// #143-T06
+test("shows the generic message when the API does not answer", async () => {
+  fakeApi(networkFailure);
+
+  await submitSignIn();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+});
+
+// #143-T07
+test("shows the generic message when the answer is not in the API format", async () => {
+  fakeApi(html(502));
+
+  await submitSignIn();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
 });
