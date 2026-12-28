@@ -37,6 +37,7 @@ public sealed class AuditFieldsPersistenceTests(PersistenceApiFactory factory) :
         }
     }
 
+    // #154-T01
     [Fact]
     public async Task Changing_a_record_updates_only_the_last_change_authorship() // CNV-10
     {
@@ -45,20 +46,19 @@ public sealed class AuditFieldsPersistenceTests(PersistenceApiFactory factory) :
         factory.Clock.Set(createdAt);
         factory.CurrentUser.UserId = SystemIds.AdminUser;
 
-        var bruno = User.Create(
-            Login.Create("bruno.lima").Value, EmailAddress.Create("bruno.lima@example.com").Value, "Bruno Lima", "Bruno Lima");
         var carla = User.Create(
             Login.Create("carla.dias").Value, EmailAddress.Create("carla.dias@example.com").Value, "Carla Dias", "Carla Dias");
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.Users.AddRange(bruno, carla);
+            db.Users.Add(carla);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         factory.Clock.Set(updatedAt);
-        factory.CurrentUser.UserId = bruno.Id;
+        var helenaId = await GetOrCreateUserAsync("helena.prado", "Helena Prado");
+        factory.CurrentUser.UserId = helenaId;
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -76,7 +76,7 @@ public sealed class AuditFieldsPersistenceTests(PersistenceApiFactory factory) :
             saved.CreatedAt.ShouldBe(createdAt);
             saved.CreatedBy.ShouldBe(SystemIds.AdminUser);
             saved.UpdatedAt.ShouldBe(updatedAt);
-            saved.UpdatedBy.ShouldBe(bruno.Id);
+            saved.UpdatedBy.ShouldBe(helenaId);
         }
     }
 
@@ -185,7 +185,7 @@ public sealed class AuditFieldsPersistenceTests(PersistenceApiFactory factory) :
         (await verifyDb.PermissionProfiles.AnyAsync(p => p.Id == profile.Id, TestContext.Current.CancellationToken)).ShouldBeFalse();
     }
 
-    // The editor must exist in `users`, since the authorship columns are foreign keys to it. Both tests
+    // The editor must exist in `users`, since the authorship columns are foreign keys to it. Three tests
     // reuse the same row, because the display name is unique across the shared database.
     private async Task<Guid> GetOrCreateUserAsync(string login, string displayName)
     {
