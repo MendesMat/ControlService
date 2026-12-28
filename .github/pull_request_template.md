@@ -22,6 +22,7 @@ Closes #<!-- issue number; use "Part of #N" when this pull request delivers only
 
 - [ ] Developed test-first: every behavior has a test that failed before the code existed
 - [ ] `check.ps1` passes locally: build without warnings and all tests
+- [ ] When `frontend/` changed: `npm run check` passes locally
 - [ ] Nothing beyond the issue: no package, abstraction, migration or contract change it does not authorize
 - [ ] Documentation updated (`docs/`, README) when behavior or decisions changed
 - [ ] User-facing messages are verbatim from the feature document (CNV-16)

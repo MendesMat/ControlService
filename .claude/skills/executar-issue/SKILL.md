@@ -41,7 +41,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
    - **Refactor:** with the tests green, remove duplication and improve names. "Nothing to refactor" is a valid result.
    - Commit at the end of a green cycle, or of a few cycles of the same behavior.
    - Note for the report: the test method, the file, and whether there was a Red.
-5. **Run everything:** `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`. Fix what breaks, including older tests.
+5. **Run everything:** `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`, and, when `frontend/` changed, `npm run check` in `frontend/`. Fix what breaks, including older tests.
 6. **Check end to end** when the issue delivers an endpoint or a screen: start the AppHost, exercise it and stop it.
 7. **Update `docs/`** in the same pull request (`docs/agents/guides/documentation.md`).
 8. **Open the pull request** with `Closes #<n>`, the title in English in the Conventional Commits format, and the test list with the result of each test. Wait for CI. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho" (step 9), set `status:blocked` instead of `status:in-review`, and say why. The pull request stays open: to resume, fix the cause (or wait for the fix on `main`), update the branch and, with CI green, set `status:in-review`; do not start "Steps" again.
@@ -74,7 +74,7 @@ When the issue is in `status:changes-requested`, the pull request is already ope
 3. **Read the owner's choices:** the pull request comments posted after that report, or the request in this conversation. Read also the issue comments (`gh issue view <n> --comments`): if there is a stop comment after the latest review report, the re-execution resumes after a stop; that comment says which findings were already applied, and the owner's answer is in it or in the comments after it. If none of them says which findings to apply, ask. **A finding the owner did not choose is not applied.**
 4. **Mark the issue:** `gh issue edit <n> --remove-label <current> --add-label status:in-progress`.
 5. **Fix each chosen finding** on the same branch, test-first, with the rules below. A new test takes the next free ID of the issue list. Commit per finding.
-6. **Run `check.ps1`**, push and wait for CI.
+6. **Run `check.ps1`** (and `npm run check` in `frontend/`, when it changed), push and wait for CI.
 7. **Publish the re-execution report** on the pull request (`gh pr comment <pr> --body-file <file>`), from the template below.
 8. **Mark the issue** `gh issue edit <n> --remove-label status:in-progress --add-label status:in-review`, deliver the report in the conversation with the new label, and stop. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho", set `status:blocked` instead of `status:in-review`, and say why, as in step 8 of "Steps"; it resumes the same way, with `status:in-review` once CI is green.
 

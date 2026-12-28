@@ -66,6 +66,12 @@ From `backend/ControlService`, the check must end with zero warnings, all tests 
 powershell.exe -NoProfile -File check.ps1
 ```
 
+When the change touches `frontend/`, also run this from `frontend/`; it must end with exit code 0 and no warnings, and the files it formatted are committed:
+
+```bash
+npm run check
+```
+
 ## 5. Push and open the pull request
 
 ```bash

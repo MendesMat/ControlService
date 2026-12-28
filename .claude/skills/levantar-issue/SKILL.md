@@ -118,6 +118,7 @@ Sem teste próprio: <peça> — coberta por <ID>.
 
 - [ ] Os testes T01 a Tnn passam.
 - [ ] `check.ps1` termina sem avisos, com todos os testes do projeto verdes.
+- [ ] <só quando `frontend/` muda> `npm run check`, em `frontend/`, termina com código 0 e sem avisos.
 - [ ] <critério observável, específico desta issue>
 - [ ] `docs/` atualizado no mesmo pull request: <arquivos>.
 

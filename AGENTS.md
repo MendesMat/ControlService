@@ -7,7 +7,7 @@ Instructions for AI coding agents working on this repository. Read this file com
 Control Service is an ERP for service companies and the owner's **public portfolio**. The owner is a junior developer looking for a first job, so the goal is a **finished product**: functional, secure, tested, presentable, and simple enough for the owner to explain every part of it.
 
 - **Product goal, in this order:** sign-in and security → the records the planned screens need → clients and services → the commercial and financial workflow → reports → the whole cycle closed and demonstrable.
-- **Stack:** .NET 10 / C# 14, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18, .NET Aspire 17, xUnit v3 on Microsoft.Testing.Platform. Four projects by layer (Domain, Application, Infrastructure, API) with feature folders. Front-end: React with TypeScript and Vite, served by the API (decisions 35 and 36; not built yet).
+- **Stack:** .NET 10 / C# 14, ASP.NET Core Minimal APIs, EF Core 10, PostgreSQL 18, .NET Aspire 17, xUnit v3 on Microsoft.Testing.Platform. Four projects by layer (Domain, Application, Infrastructure, API) with feature folders. Front-end: React with TypeScript and Vite, served by the API (decisions 35 and 36; only the project and its start page exist so far).
 - **Business rules:** `docs/product/` is the source of truth: one document per feature in `docs/product/features/`, plus the rules shared by all in `docs/product/conventions.md`. Rules have stable IDs (`USR-06`, `PERM-05`); cite them in tests and pull requests. User-facing messages are in Portuguese, verbatim. Terms: [domain glossary](docs/product/glossary.md). Start at the [docs index](docs/README.md).
 - **Technical decisions:** [docs/decisoes-de-arquitetura.md](docs/decisoes-de-arquitetura.md), one document in Portuguese that explains each decision in six points. Where an older issue disagrees with this file, this file wins.
 - **Work items:** GitHub issues, ordered in one queue written in the description of the only open milestone. Unless the owner names an issue, take it from that queue, never by its number. Format, labels and check: [issue queue](docs/agents/workflows/issue-queue.md).
@@ -17,6 +17,7 @@ Control Service is an ERP for service companies and the owner's **public portfol
 |---|---|
 | `backend/ControlService/src/` | Domain, Application, Infrastructure, API, AppHost, ServiceDefaults |
 | `backend/ControlService/tests/` | Domain, Application, API integration and architecture tests |
+| `frontend/` | React with TypeScript and Vite; tests next to the components |
 | `docs/product/` | Business rules: overview, glossary, conventions, features, open questions, screen catalog |
 | `docs/api/` | What every endpoint shares: routes, paging, versions, errors |
 | `docs/decisoes-de-arquitetura.md` | Architecture decisions, in Portuguese: what, why, cost and alternatives |
@@ -161,7 +162,7 @@ Prefer the filtered test run while iterating; run everything before opening a pu
 5. Change the machine's security settings, such as `dotnet dev-certs https --trust`, firewall or antivirus. Give the owner the command.
 6. Delete data or published resources without an explicit request: the Docker volume `controlservice-postgres-data`, repositories, releases, other people's branches.
 7. Invent business rules or present assumptions as rules.
-8. Declare package versions outside `backend/ControlService/Directory.Packages.props`.
+8. Declare .NET package versions outside `backend/ControlService/Directory.Packages.props`. The front-end declares its own in `frontend/package.json`.
 9. Invent APIs: .NET 10 and Aspire 17 are recent, so check the current documentation or `--help` instead of relying on memory.
 
 In Claude Code, `.claude/settings.json` also **blocks** pushing to `main`, force pushing and trusting certificates, and turns off the attribution lines of item 3 (`attribution`).

@@ -37,6 +37,24 @@ updates:
       - dependency-name: "EFCore.NamingConventions"
         update-types: ["version-update:semver-major"]
 
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      testing:
+        patterns: ["vitest", "jsdom", "@testing-library/*"]
+      tooling:
+        patterns: ["vite", "@vitejs/*", "typescript", "oxlint", "prettier", "@types/node"]
+    # The major version of @types/node follows Node.js, and the project uses Node.js 24.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

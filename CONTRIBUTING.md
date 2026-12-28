@@ -45,5 +45,5 @@
 - Code, identifiers, commits and documentation in English; user-facing messages in Portuguese, verbatim from `docs/product/`.
 - Business rules have stable IDs (`USR-06`, `PERM-05`): cite them in tests and pull requests ([docs index](docs/README.md#rule-ids)).
 - Development is test-driven: every behavior starts as a failing test, and each issue carries a numbered test list ([AGENTS.md](AGENTS.md#tests)). Business rules live in the Domain project.
-- Package versions are declared only in `Directory.Packages.props`.
+- Versions of .NET packages are declared only in `Directory.Packages.props`; the front-end declares its own in `frontend/package.json`.
 - A significant technical decision is recorded in the [decisions document](docs/decisoes-de-arquitetura.md), which is in Portuguese ([how](docs/agents/workflows/record-a-decision.md)).
