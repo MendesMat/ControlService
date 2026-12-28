@@ -336,3 +336,12 @@ test("keeps the focus on the button when sign-in is refused", async () => {
     screen.getByRole("button", { name: "Entrar" }),
   );
 });
+
+// #143-T23
+test("shows the generic message when an unexpected error happens", async () => {
+  fakeApi(json(200, null));
+
+  await submitSignIn();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+});

@@ -1,5 +1,6 @@
 import { type FormEvent, useRef, useState } from "react";
 import { Button } from "../common/Button";
+import { errorMessage } from "../common/errorMessage";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
@@ -48,7 +49,7 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
       const session = await signIn(trimmedLogin, password);
       onSignIn(session.accessToken);
     } catch (error) {
-      setNotice({ tone: "error", message: (error as Error).message });
+      setNotice({ tone: "error", message: errorMessage(error) });
       setIsSending(false);
     }
   }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { signOut } from "./auth/authApi";
 import { ApiError } from "./common/ApiError";
 import { Button } from "./common/Button";
+import { errorMessage } from "./common/errorMessage";
 import { Notice } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
@@ -24,7 +25,7 @@ export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
     } catch (error) {
       if (!isSessionOver(error)) {
         setIsLeaving(false);
-        return setFailure((error as Error).message);
+        return setFailure(errorMessage(error));
       }
     }
     onSignOut();

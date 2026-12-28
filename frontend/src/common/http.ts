@@ -1,7 +1,5 @@
 import { ApiError } from "./ApiError";
-
-const noAnswerMessage =
-  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+import { noAnswerMessage } from "./errorMessage";
 
 type RequestOptions = { body?: unknown; accessToken?: string };
 
