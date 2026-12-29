@@ -17,17 +17,18 @@ function findBlankFields(login: string, password: string): FieldErrors {
 }
 
 type SignInScreenProps = {
-  farewell: string;
+  initialNotice: NoticeProps | null;
   onSignIn: (accessToken: string) => void;
 };
 
-export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
+export function SignInScreen({
+  initialNotice,
+  onSignIn,
+}: SignInScreenProps) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
 
-  const [notice, setNotice] = useState<NoticeProps | null>(
-    farewell ? { tone: "info", message: farewell } : null,
-  );
+  const [notice, setNotice] = useState(initialNotice);
 
   const [errors, setErrors] = useState<FieldErrors>({});
 
