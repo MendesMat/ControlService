@@ -107,6 +107,7 @@ export function Workspace({
           <main className="page">
             {arrivalNotice && <Notice {...arrivalNotice} />}
             {failure && <Notice tone="error" message={failure} />}
+            {tabs.notice && <Notice tone="error" message={tabs.notice} />}
             {openScreens.length === 0 && (
               <HomePage
                 displayName={menu.person.displayName}

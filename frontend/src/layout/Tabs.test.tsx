@@ -143,3 +143,42 @@ test("goes back to the home screen when the last tab is closed", async () => {
   );
   expect(title()).toBe("Olá, Ana");
 });
+
+const limitMessage =
+  "Você já tem 15 abas abertas. Feche alguma que não esteja usando para abrir outra.";
+
+/** Opens the system with 15 tabs of Clientes. */
+async function openFifteenTabs() {
+  const user = await openTabs("Clientes");
+  for (let count = 1; count < 15; count += 1) {
+    await user.click(screenButton("Clientes"));
+  }
+  return user;
+}
+
+// #146-T07
+test("refuses the sixteenth tab", async () => {
+  const user = await openFifteenTabs();
+  await user.click(tabs()[2]);
+
+  await user.click(screenButton("Clientes"));
+
+  expect(tabs()).toHaveLength(15);
+  expect(screen.getByRole("alert").textContent).toBe(limitMessage);
+  expect(selectedTab()).toBe(tabs()[2]);
+  expect(document.activeElement).toBe(selectedTab());
+});
+
+// #146-T08
+test("opens another tab after one is closed at the limit", async () => {
+  const user = await openFifteenTabs();
+  await user.click(screenButton("Clientes"));
+
+  await closeTab(user, 0);
+  expect(screen.queryByRole("alert")).toBeNull();
+  await user.click(screenButton("Renovações"));
+
+  expect(tabs()).toHaveLength(15);
+  expect(selectedTab().textContent).toBe("Renovações");
+  expect(screen.queryByRole("alert")).toBeNull();
+});

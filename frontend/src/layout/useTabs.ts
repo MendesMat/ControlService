@@ -8,11 +8,27 @@ type Tabs = {
   nextId: number;
   /** Set when the focus has to go somewhere that does not take it by itself. */
   focusRequest: { on: "tab" } | null;
+  /** Why the last screen asked for did not open. */
+  notice: string;
 };
 
-const none: Tabs = { open: [], activeId: null, nextId: 1, focusRequest: null };
+const none: Tabs = {
+  open: [],
+  activeId: null,
+  nextId: 1,
+  focusRequest: null,
+  notice: "",
+};
+
+const limit = 15;
+const limitNotice = `Você já tem ${limit} abas abertas. Feche alguma que não esteja usando para abrir outra.`;
 
 function opened(tabs: Tabs, screenKey: string): Tabs {
+  // NAV-11
+  if (tabs.open.length === limit) {
+    return { ...tabs, notice: limitNotice, focusRequest: { on: "tab" } };
+  }
+
   const tab = { id: tabs.nextId, screenKey };
 
   return {
@@ -20,6 +36,7 @@ function opened(tabs: Tabs, screenKey: string): Tabs {
     activeId: tab.id,
     nextId: tab.id + 1,
     focusRequest: null,
+    notice: "",
   };
 }
 
@@ -31,7 +48,13 @@ function closed(tabs: Tabs, id: number): Tabs {
   const activeId =
     id === tabs.activeId ? (neighbor?.id ?? null) : tabs.activeId;
 
-  return { ...tabs, open, activeId, focusRequest: { on: "tab" } };
+  return {
+    ...tabs,
+    open,
+    activeId,
+    focusRequest: { on: "tab" },
+    notice: "",
+  };
 }
 
 /** The tabs open inside the system; every choice of a screen opens one more (NAV-02). */
@@ -42,10 +65,16 @@ export function useTabs() {
     open: tabs.open,
     active: tabs.open.find((tab) => tab.id === tabs.activeId),
     focusRequest: tabs.focusRequest,
+    notice: tabs.notice,
     openTab: (screenKey: string) =>
       setTabs((current) => opened(current, screenKey)),
     selectTab: (id: number) =>
-      setTabs((current) => ({ ...current, activeId: id, focusRequest: null })),
+      setTabs((current) => ({
+        ...current,
+        activeId: id,
+        focusRequest: null,
+        notice: "",
+      })),
     closeTab: (id: number) => setTabs((current) => closed(current, id)),
   };
 }
