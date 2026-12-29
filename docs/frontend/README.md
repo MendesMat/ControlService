@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change and the frame of the system (top bar, menu by permission and home screen), with every screen still under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change and the frame of the system (top bar, menu by permission, tabs and home screen), with every screen still under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -9,10 +9,10 @@ Back-end work does not need this document: the contract between both sides is in
 | Path | Content |
 |---|---|
 | `frontend/src/App.tsx` | Puts the system together, as `Program.cs` does in the back-end, and may import everything |
-| `frontend/src/layout/` | The frame of the system shown after sign-in: top bar, side menu with the screen search, theme button, home screen and the screen under construction. It reads `GET /api/v1/me` and `GET /api/v1/screens`. It puts features inside the frame, so it may import them |
+| `frontend/src/layout/` | The frame of the system shown after sign-in: top bar, side menu with the screen search, theme button, tab bar, routes, home screen, the screen under construction and the screen without access. It reads `GET /api/v1/me` and `GET /api/v1/screens`. It puts features inside the frame, so it may import them |
 | `frontend/src/auth/` | The sign-in and new password screens, the **Sair** button and the calls `signIn`, `changePassword` and `signOut` |
 | `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, notice, title, top bar, colors and measures |
-| `frontend/src/testing/` | The hand-written substitutes of `fetch`, `navigator.locks` and `matchMedia` used by the tests, and the menu data they answer with |
+| `frontend/src/testing/` | The hand-written substitutes of `fetch`, `navigator.locks` and `matchMedia` used by the tests, the menu data they answer with, the helpers that open the system and the setup that clears the address before each test |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
 | `frontend/package.json` | Packages, their versions and the commands |
@@ -50,7 +50,7 @@ The menu is a list of areas, each with name, icon and screens. Each screen decla
 
 The menu shows only the screens the person can access and hides areas without any visible screen (PERM-08). It has a screen search, "Buscar tela…" (NAV-01). Areas and screens come from `GET /api/v1/screens`, in the order of the API; each area has an icon, drawn in `layout/Icon.tsx`. Areas start closed and only one stays open at a time; opening a screen keeps its area open. During a search the areas with results are open, clicking one of them clears the search and opens it, and Enter with a blank search does nothing. Someone without any screen sees an empty menu, without the search (PERM-10).
 
-Until the tabs ([issue 146](https://github.com/MendesMat/ControlService/issues/146)), the screen chosen replaces the previous one and the page address does not change.
+Each choice opens a [tab](#tabs-and-navigation). The menu marks with `aria-current` the screen of the active tab.
 
 ### Rules of the frame
 
@@ -75,6 +75,10 @@ Until the tabs ([issue 146](https://github.com/MendesMat/ControlService/issues/1
 | Theme button | Mudar para tema escuro / Mudar para tema claro |
 | Below the title of a screen | Área: *{área}* |
 | Screen under construction | **Tela em construção** Esta tela ainda não tem conteúdo. Ela já está no lugar certo do menu e será preenchida nas próximas etapas. |
+| Name of the tab bar for screen readers | Abas abertas |
+| Button that closes a tab | Fechar aba *{nome}* |
+| Tab limit (NAV-11) | Você já tem 15 abas abertas. Feche alguma que não esteja usando para abrir outra. |
+| Address that does not exist (NAV-13) | Esta tela não existe. Confira o endereço ou escolha uma tela no menu. |
 
 ## Tabs and navigation
 
@@ -84,18 +88,20 @@ These rules were defined with the product owner and apply to every screen. "Part
 |---|---|---|
 | NAV-01 | **Screen search.** "Buscar tela…" filters the menu's screens while the person types, ignoring accents and case; typing an area name shows all its screens, and Enter opens the first result in a new tab. | [Issue 145](https://github.com/MendesMat/ControlService/issues/145) |
 | NAV-02 | **Only the menu opens tabs** (the exceptions are in NAV-04). Each click on a menu screen opens a new tab, even if that screen is already open. That is how someone works with the same screen twice, such as two user records at once. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
-| NAV-03 | **Inside a tab, navigation stays in the tab.** "Novo usuário", clicking a list row, "Duplicar perfil", "Cancelar" and the breadcrumb links replace the tab's content. The tab name follows the screen shown. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-03 | **Inside a tab, navigation stays in the tab.** "Novo usuário", clicking a list row, "Duplicar perfil", "Cancelar" and the breadcrumb links replace the tab's content. The tab name follows the screen shown. | With the screens that navigate, from [issue 147](https://github.com/MendesMat/ControlService/issues/147) |
 | NAV-04 | **Exceptions that open a new tab:** the "Permissões" link inside the user form (so the person does not lose what they typed; the text next to it says so, and it appears only to people with access to Permissões), and Ctrl + click, Shift + click or middle click on any link or list row, as in a browser. | With the screens that have these links |
 | NAV-05 | **Back.** Each tab keeps its own history of up to 20 steps. When there is a previous screen, a left-arrow button appears next to the title; on hover it shows the destination ("Voltar para Usuários"). The browser's Back button does the same. | Part 3, [issue 152](https://github.com/MendesMat/ControlService/issues/152) |
 | NAV-06 | After saving, deleting, deactivating or reactivating, **the form leaves the history**, so going back from the list does not reopen a finished record. | Part 3, [issue 152](https://github.com/MendesMat/ControlService/issues/152) |
 | NAV-07 | **Unsaved changes.** Editing a form adds a dot next to the tab name. Closing the tab, going back or leaving the screen asks for confirmation ("Descartar as alterações?"). | Part 2, [issue 148](https://github.com/MendesMat/ControlService/issues/148) |
 | NAV-08 | With unsaved changes, **closing or reloading the page** makes the browser warn too. | Part 2, [issue 148](https://github.com/MendesMat/ControlService/issues/148) |
 | NAV-09 | **After saving, deleting, deactivating or reactivating,** the tab returns to the updated list. Lists open in other tabs refresh when the person returns to them. Forms open in other tabs never refresh, so nothing being typed is lost. | With the screens, from [issue 147](https://github.com/MendesMat/ControlService/issues/147) |
-| NAV-10 | **Home.** The welcome screen appears only when no tab is open, and then the tab bar is hidden. Closing the last tab shows Home again. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
-| NAV-11 | **Limit.** At most 15 tabs. Opening more asks to close one first. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
-| NAV-12 | **Keyboard.** With the focus on a tab, the arrow keys switch tabs, Home and End go to the first and last, and Delete closes the tab. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
-| NAV-13 | **The page address follows the active tab** ([routes](#routes)). Opening the system with one of these addresses opens that screen in a tab after the person signs in. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-10 | **Home.** The welcome screen appears only when no tab is open, and then the tab bar is hidden. Closing the last tab shows Home again. Closing the active tab opens the one on its right or, without it, on its left, and the focus goes to it; closing another tab keeps the active one, which takes the focus. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-11 | **Limit.** At most 15 tabs. Opening more asks to close one first: the notice appears at the top of the content, the focus goes to the active tab and, on a narrow screen, the menu closes. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-12 | **Keyboard.** With the focus on a tab, the arrow keys switch tabs, Home and End go to the first and last, and Delete closes the tab. The arrows go around: after the last comes the first. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
+| NAV-13 | **The page address follows the active tab** ([routes](#routes)), without adding steps to the history of the browser. Opening the system with one of these addresses opens that screen in a tab, when the session is resumed or after the person signs in. With the system open, a changed address goes to the tab that already shows the screen or opens one; `#/` with tabs open changes nothing. An address that does not exist shows a notice and opens no tab. A screen without access opens a tab with its name and the message of PERM-09. **Sair** takes the address to `#/`. | Part 1, [issue 146](https://github.com/MendesMat/ControlService/issues/146) |
 | NAV-14 | **Each person's tabs are kept**, with route and history, and the active tab, and are reopened when the same person signs in again. If someone else signs in, the tabs are replaced by theirs. | Part 4, [issue 153](https://github.com/MendesMat/ControlService/issues/153) |
+
+Opening, switching or closing a tab also removes the notices at the top of the content, such as "Senha criada. Tudo pronto para começar." or why **Sair** failed.
 
 ## Routes
 
@@ -109,7 +115,9 @@ The page address follows the active tab (NAV-13):
 #/                                    Home (no tabs)
 ```
 
-The sign-in screen has its own route, `#/entrar`, which does not open a tab.
+The sign-in screen has no route: it does not change the address, which keeps where someone who is about to sign in wants to go.
+
+**So far** only the lists (`#/{area}/{screen}`) and Home exist; any other address is one that does not exist. The routes are in `layout/routes.ts`, without a package (decision 38).
 
 ## Preferences stored in the browser
 
@@ -136,7 +144,7 @@ Use only these measures:
 
 ## Accessibility
 
-The menu uses buttons with `aria-expanded` for the drawers and marks the current screen with `aria-current`. The tab bar follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`). Form errors are linked to their fields with `aria-describedby` and marked with `aria-invalid`. When the screen changes, and on the access screens, the focus goes to the title for screen reader users. All animations are disabled when the operating system asks for reduced motion.
+The menu uses buttons with `aria-expanded` for the drawers and marks the current screen with `aria-current`. The tab bar follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`): only the active tab and its close button are reached with the Tab key, and on a narrow screen the bar scrolls to the side. Every tab stays mounted and only the active one shows, so switching keeps what was in it. Form errors are linked to their fields with `aria-describedby` and marked with `aria-invalid`. When the screen changes, and on the access screens, the focus goes to the title for screen reader users. All animations are disabled when the operating system asks for reduced motion.
 
 ## Access and session
 
