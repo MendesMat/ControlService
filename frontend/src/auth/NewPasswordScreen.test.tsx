@@ -2,7 +2,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
-import { fakeApi, json, noContent } from "../testing/fakeApi";
+import {
+  fakeApi,
+  json,
+  networkFailure,
+  noAnswerYet,
+  noContent,
+} from "../testing/fakeApi";
 import { fakeLocks } from "../testing/fakeLocks";
 
 beforeEach(fakeLocks);
@@ -197,3 +203,28 @@ test.each([
     expect(screen.queryByText(different) !== null).toBe(confirmationKeeps);
   },
 );
+
+// #144-T18
+test("keeps what was typed when replacing the password fails", async () => {
+  fakeApi(sessionExpired, temporary, networkFailure);
+
+  await changePassword("uma senha nova", "outra senha");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Não foi possível concluir agora. Verifique a internet e tente de novo.",
+  );
+  expect(newPassword().value).toBe("uma senha nova");
+  expect(confirmation().value).toBe("outra senha");
+  expect(saveButton().getAttribute("aria-disabled")).toBeNull();
+});
+
+// #144-T19
+test("prevents a second submission while waiting for the answer", async () => {
+  const requests = fakeApi(sessionExpired, temporary, noAnswerYet, noAnswerYet);
+
+  const user = await changePassword("uma senha nova");
+  await user.click(saveButton());
+
+  expect(saveButton().getAttribute("aria-disabled")).toBe("true");
+  expect(requests).toHaveLength(3);
+});

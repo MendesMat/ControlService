@@ -1,6 +1,7 @@
 import { type FormEvent, useRef, useState } from "react";
 import { ApiError } from "../common/ApiError";
 import { Button } from "../common/Button";
+import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
@@ -28,6 +29,7 @@ export function NewPasswordScreen({
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [failure, setFailure] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [isSending, setIsSending] = useState(false);
   const passwordField = useRef<HTMLInputElement>(null);
   const confirmationField = useRef<HTMLInputElement>(null);
 
@@ -40,11 +42,14 @@ export function NewPasswordScreen({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setFailure("");
+    setIsSending(true);
     try {
       onPasswordChanged(await changePassword(password, passwordConfirmation));
     } catch (error) {
-      if (!isRefusedFields(error)) throw error;
-      showFieldErrors(error.details.fields!);
+      setIsSending(false);
+      if (isRefusedFields(error)) showFieldErrors(error.details.fields!);
+      else setFailure(errorMessage(error));
     }
   }
 
@@ -90,7 +95,9 @@ export function NewPasswordScreen({
                 }));
               }}
             />
-            <Button type="submit">Salvar senha e continuar</Button>
+            <Button type="submit" busy={isSending}>
+              Salvar senha e continuar
+            </Button>
           </form>
         </section>
       </main>
