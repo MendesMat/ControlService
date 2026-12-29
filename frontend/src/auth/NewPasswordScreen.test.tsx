@@ -124,3 +124,76 @@ test("uses the new token after replacing the password", async () => {
 
   expect(requests[3].headers.get("Authorization")).toBe("Bearer token-novo");
 });
+
+const tooShort = "A senha precisa ter pelo menos 8 caracteres.";
+const different = "As duas senhas não são iguais. Digite de novo.";
+
+function refused(errors: Record<string, string[]>) {
+  return json(400, {
+    code: "validation_failed",
+    message: "Alguns campos precisam ser corrigidos.",
+    errors,
+  });
+}
+
+/** The message a screen reader announces with the field, when the field is marked as invalid. */
+function fieldError(field: HTMLInputElement, message: string) {
+  if (field.getAttribute("aria-invalid") !== "true") return false;
+  const ids = field.getAttribute("aria-describedby")?.split(" ") ?? [];
+  return ids.some((id) => document.getElementById(id)?.textContent === message);
+}
+
+const bothRefused = refused({
+  password: [tooShort, "Outra mensagem."],
+  passwordConfirmation: [different],
+});
+
+// #144-T15
+test("shows the API messages under the fields", async () => {
+  fakeApi(sessionExpired, temporary, bothRefused);
+
+  await changePassword("curta", "outra");
+  await screen.findByText(tooShort);
+
+  expect(fieldError(newPassword(), tooShort)).toBe(true);
+  expect(fieldError(confirmation(), different)).toBe(true);
+  expect(document.activeElement).toBe(newPassword());
+  expect(
+    screen.queryByText("Alguns campos precisam ser corrigidos."),
+  ).toBeNull();
+  expect(screen.queryByText("Outra mensagem.")).toBeNull();
+});
+
+// #144-T16
+test("takes the person to the confirmation when only it has an error", async () => {
+  fakeApi(
+    sessionExpired,
+    temporary,
+    refused({ passwordConfirmation: [different] }),
+  );
+
+  await changePassword("uma senha nova", "outra senha");
+  await screen.findByText(different);
+
+  expect(document.activeElement).toBe(confirmation());
+});
+
+// #144-T17
+test.each([
+  ["Senha nova", newPassword, false, false],
+  ["Digite a senha de novo", confirmation, true, false],
+])(
+  "removes the message when %s is corrected",
+  async (_, field, passwordKeeps, confirmationKeeps) => {
+    fakeApi(sessionExpired, temporary, bothRefused);
+    const user = await changePassword("curta", "outra");
+    await screen.findByText(tooShort);
+
+    await user.type(field(), "a");
+
+    expect(fieldError(newPassword(), tooShort)).toBe(passwordKeeps);
+    expect(screen.queryByText(tooShort) !== null).toBe(passwordKeeps);
+    expect(fieldError(confirmation(), different)).toBe(confirmationKeeps);
+    expect(screen.queryByText(different) !== null).toBe(confirmationKeeps);
+  },
+);

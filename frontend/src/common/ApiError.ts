@@ -1,11 +1,23 @@
+type ApiErrorDetails = {
+  /** The first message of each field the API refused. */
+  fields?: Record<string, string | undefined>;
+};
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly details: ApiErrorDetails;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details: ApiErrorDetails = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }

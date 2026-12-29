@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
+import { ApiError } from "../common/ApiError";
 import { Button } from "../common/Button";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
@@ -8,10 +9,16 @@ import type { Session } from "../common/session";
 import { changePassword } from "./authApi";
 import { SignOutButton } from "./SignOutButton";
 
+type FieldErrors = { password?: string; passwordConfirmation?: string };
+
 type NewPasswordScreenProps = {
   onPasswordChanged: (session: Session) => void;
   onSignOut: () => void;
 };
+
+function isRefusedFields(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === "validation_failed";
+}
 
 export function NewPasswordScreen({
   onPasswordChanged,
@@ -20,10 +27,25 @@ export function NewPasswordScreen({
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [failure, setFailure] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const passwordField = useRef<HTMLInputElement>(null);
+  const confirmationField = useRef<HTMLInputElement>(null);
+
+  /** Only two fields, so the person goes to the first one with an error, without a summary. */
+  function showFieldErrors(found: FieldErrors) {
+    setErrors(found);
+    const first = found.password ? passwordField : confirmationField;
+    first.current?.focus();
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    onPasswordChanged(await changePassword(password, passwordConfirmation));
+    try {
+      onPasswordChanged(await changePassword(password, passwordConfirmation));
+    } catch (error) {
+      if (!isRefusedFields(error)) throw error;
+      showFieldErrors(error.details.fields!);
+    }
   }
 
   return (
@@ -45,15 +67,28 @@ export function NewPasswordScreen({
               type="password"
               autoComplete="new-password"
               hint="Pelo menos 8 caracteres. Uma frase curta é fácil de lembrar e difícil de adivinhar."
+              ref={passwordField}
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              error={errors.password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setErrors({});
+              }}
             />
             <TextField
               label="Digite a senha de novo"
               type="password"
               autoComplete="new-password"
+              ref={confirmationField}
               value={passwordConfirmation}
-              onChange={(event) => setPasswordConfirmation(event.target.value)}
+              error={errors.passwordConfirmation}
+              onChange={(event) => {
+                setPasswordConfirmation(event.target.value);
+                setErrors((current) => ({
+                  ...current,
+                  passwordConfirmation: undefined,
+                }));
+              }}
             />
             <Button type="submit">Salvar senha e continuar</Button>
           </form>
