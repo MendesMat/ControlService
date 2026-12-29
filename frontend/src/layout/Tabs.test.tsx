@@ -182,3 +182,40 @@ test("opens another tab after one is closed at the limit", async () => {
   expect(selectedTab().textContent).toBe("Renovações");
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// #146-T09
+test("switches tabs with the arrows, going around", async () => {
+  const user = await openTabs("Clientes", "Veículos", "Renovações");
+
+  await user.click(tabs()[2]);
+  await user.keyboard("{ArrowRight}");
+  isSelectedWithFocus("Clientes");
+  await user.keyboard("{ArrowLeft}");
+  isSelectedWithFocus("Renovações");
+  await user.keyboard("{ArrowLeft}");
+  isSelectedWithFocus("Veículos");
+  await user.keyboard("{ArrowRight}");
+  isSelectedWithFocus("Renovações");
+});
+
+// #146-T10
+test("goes to the first and last tabs with Home and End", async () => {
+  const user = await openTabs("Clientes", "Veículos", "Renovações");
+  await user.click(tabs()[1]);
+
+  await user.keyboard("{Home}");
+  isSelectedWithFocus("Clientes");
+  await user.keyboard("{End}");
+  isSelectedWithFocus("Renovações");
+});
+
+// #146-T11
+test("closes the tab with Delete", async () => {
+  const user = await openTabs("Clientes", "Veículos", "Renovações");
+  await user.click(tabs()[1]);
+
+  await user.keyboard("{Delete}");
+
+  expect(tabNames()).toEqual(["Clientes", "Renovações"]);
+  isSelectedWithFocus("Renovações");
+});
