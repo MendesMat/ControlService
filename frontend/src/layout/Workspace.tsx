@@ -1,0 +1,127 @@
+import { type ReactNode, useId } from "react";
+import { Button } from "../common/Button";
+import { Notice, type NoticeProps } from "../common/Notice";
+import { TopBar } from "../common/TopBar";
+import { allowedAreas } from "./allowedAreas";
+import { HomePage } from "./HomePage";
+import { Icon } from "./Icon";
+import { initials } from "./initials";
+import { Menu } from "./Menu";
+import type { MenuData, OpenScreen } from "./menuApi";
+import { ScreenPlaceholder } from "./ScreenPlaceholder";
+import { panelElementId, TabBar, tabElementId } from "./TabBar";
+import { ThemeButton } from "./ThemeButton";
+import { useSideMenu } from "./useSideMenu";
+import { useTabs } from "./useTabs";
+import "./layout.css";
+
+type WorkspaceProps = {
+  menu: MenuData;
+  arrivalNotice?: NoticeProps;
+  failure: string;
+  signOutButton: ReactNode;
+};
+
+/** The system with the menu loaded: top bar, side menu, tabs and their screens. */
+export function Workspace({
+  menu,
+  arrivalNotice,
+  failure,
+  signOutButton,
+}: WorkspaceProps) {
+  const sideMenu = useSideMenu();
+  const menuId = useId();
+  const tabs = useTabs();
+
+  const areas = allowedAreas(menu.areas, menu.person.levels);
+  const screens = new Map(
+    menu.areas.flatMap((area) =>
+      area.screens.map((screen) => [
+        screen.key,
+        { ...screen, areaLabel: area.label },
+      ]),
+    ),
+  );
+  const openScreens = tabs.open.map((tab) => ({
+    ...tab,
+    screen: screens.get(tab.screenKey)!,
+  }));
+
+  function showScreen(chosen: OpenScreen) {
+    tabs.openTab(chosen.key);
+    sideMenu.closeOnTop();
+  }
+
+  return (
+    <div className="system">
+      <TopBar
+        start={
+          <Button
+            type="button"
+            variant="secondary"
+            aria-controls={menuId}
+            aria-expanded={sideMenu.isVisible}
+            onClick={sideMenu.toggle}
+          >
+            <Icon name="menu" />
+            Menu
+          </Button>
+        }
+      >
+        <ThemeButton />
+        <span className="person">
+          <span className="person-initials" aria-hidden="true">
+            {initials(menu.person.displayName)}
+          </span>
+          <span className="person-name">{menu.person.displayName}</span>
+        </span>
+        {signOutButton}
+      </TopBar>
+      <div className="system-body">
+        <Menu
+          id={menuId}
+          hidden={!sideMenu.isVisible}
+          areas={areas}
+          currentKey={tabs.active?.screenKey}
+          onOpen={showScreen}
+        />
+        <div className="system-content">
+          {openScreens.length > 0 && (
+            <TabBar
+              tabs={openScreens.map((tab) => ({
+                ...tab,
+                name: tab.screen.label,
+              }))}
+              activeId={tabs.active?.id}
+              onSelect={tabs.selectTab}
+            />
+          )}
+          <main className="page">
+            {arrivalNotice && <Notice {...arrivalNotice} />}
+            {failure && <Notice tone="error" message={failure} />}
+            {openScreens.length === 0 && (
+              <HomePage
+                displayName={menu.person.displayName}
+                hasScreens={areas.length > 0}
+              />
+            )}
+            {openScreens.map((tab) => (
+              <div
+                key={tab.id}
+                role="tabpanel"
+                id={panelElementId(tab.id)}
+                aria-labelledby={tabElementId(tab.id)}
+                hidden={tab.id !== tabs.active?.id}
+              >
+                <ScreenPlaceholder
+                  label={tab.screen.label}
+                  areaLabel={tab.screen.areaLabel}
+                />
+              </div>
+            ))}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
