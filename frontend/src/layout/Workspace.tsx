@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect } from "react";
 import { Button } from "../common/Button";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { TopBar } from "../common/TopBar";
@@ -9,6 +9,7 @@ import { initials } from "./initials";
 import { Menu } from "./Menu";
 import type { MenuData, OpenScreen } from "./menuApi";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
+import { showAddress } from "./routes";
 import { panelElementId, TabBar, tabElementId } from "./TabBar";
 import { ThemeButton } from "./ThemeButton";
 import { useSideMenu } from "./useSideMenu";
@@ -39,6 +40,9 @@ export function Workspace({
       document.getElementById(tabElementId(activeId))?.focus();
     }
   }, [tabs.focusRequest, activeId]);
+
+  const activeKey = tabs.active?.screenKey;
+  useEffect(() => showAddress(activeKey), [activeKey]);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
   const screens = new Map(
@@ -89,7 +93,7 @@ export function Workspace({
           id={menuId}
           hidden={!sideMenu.isVisible}
           areas={areas}
-          currentKey={tabs.active?.screenKey}
+          currentKey={activeKey}
           onOpen={showScreen}
         />
         <div className="system-content">

@@ -219,3 +219,20 @@ test("closes the tab with Delete", async () => {
   expect(tabNames()).toEqual(["Clientes", "Renovações"]);
   isSelectedWithFocus("Renovações");
 });
+
+// #146-T12
+test("changes the address with the active tab", async () => {
+  const user = await openMenu();
+  const steps = history.length;
+
+  await choose(user, "Clientes");
+  expect(location.hash).toBe("#/comercial/clientes");
+  await choose(user, "Contas a Pagar");
+  expect(location.hash).toBe("#/financeiro/contas-a-pagar");
+  await user.click(tabs()[0]);
+  expect(location.hash).toBe("#/comercial/clientes");
+  await closeTab(user, 0);
+  await closeTab(user, 0);
+  expect(location.hash).toBe("#/");
+  expect(history.length).toBe(steps);
+});
