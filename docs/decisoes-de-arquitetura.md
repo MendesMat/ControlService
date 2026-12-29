@@ -863,8 +863,6 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
-**Já existem a tela de entrada e a saída; as demais telas ainda não estão construídas.**
-
 1. **O que é.** Três ferramentas. O *React* é uma biblioteca que monta a tela em *componentes*, pedaços reutilizáveis como um campo, uma tabela ou uma aba. O *TypeScript* é o JavaScript com tipos, conferidos antes de o programa rodar, como o compilador faz no C#. O *Vite* serve a página enquanto se desenvolve e gera o *build*: os arquivos finais que o navegador baixa.
 2. **Que problema resolve.** O protótipo é um arquivo único de 5.278 linhas, difícil de testar e de crescer para 20 telas.
 3. **O que acontece sem isso.** Cada tela nova aumentaria o mesmo arquivo, sem tipos para acusar um erro antes de rodar.
