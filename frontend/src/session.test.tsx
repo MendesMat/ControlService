@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, expect, test } from "vitest";
@@ -221,4 +221,43 @@ test("signs out without ending the session of another person", async () => {
     "/api/v1/auth/sign-out",
     "/api/v1/auth/refresh",
   ]);
+});
+
+/** What the other tabs of the browser send when someone signs in. */
+function signInElsewhere(userId: string) {
+  const otherTab = new BroadcastChannel("control-service:session");
+  otherTab.postMessage({ userId });
+  otherTab.close();
+}
+
+// #144-T37
+test("returns to the sign-in screen when another person signs in on another tab", async () => {
+  const requests = fakeApi(resumed);
+  render(<App />);
+  await screen.findByRole("button", { name: "Sair" });
+
+  signInElsewhere("bruno");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
+  );
+  expect(title()).toBe("Entrar");
+  expect(requests).toHaveLength(1);
+});
+
+// #144-T38
+test("stays in the system when the same person signs in on another tab", async () => {
+  fakeApi(resumed);
+  render(<App />);
+  await screen.findByRole("button", { name: "Sair" });
+  // Created after the channel of the page, so it receives the message after the page did.
+  const witness = new BroadcastChannel("control-service:session");
+  const delivered = new Promise((resolve) => (witness.onmessage = resolve));
+
+  signInElsewhere("ana");
+  await act(() => delivered);
+  witness.close();
+
+  expect(signOutButton()).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
 });

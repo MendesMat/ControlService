@@ -18,7 +18,7 @@ export function startSession(session: Session) {
 
 let sessionOver: (message: string) => void = () => {};
 
-/** `listener` receives the message of the API when the session of the person ends. */
+/** `listener` receives the message to show when the session of the person ends. */
 export function onSessionOver(listener: (message: string) => void) {
   sessionOver = listener;
 }
@@ -26,6 +26,25 @@ export function onSessionOver(listener: (message: string) => void) {
 export function forgetSession() {
   current = null;
 }
+
+// The cookie is one per browser, so only one person stays signed in: who signed in last.
+const otherTabs = new BroadcastChannel("control-service:session");
+
+/** Starts the session of who has just signed in and tells the other tabs whose it is. */
+export function startSignedInSession(session: Session) {
+  startSession(session);
+  // Only the person goes: never the token, the login or the name.
+  otherTabs.postMessage({ userId: session.userId });
+}
+
+otherTabs.onmessage = ({ data }: MessageEvent<Pick<Session, "userId">>) => {
+  if (!current || current.userId === data.userId) return;
+
+  forgetSession();
+  sessionOver(
+    "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
+  );
+};
 
 /**
  * One renewal at a time, in this page and in the other tabs of the browser: each one rotates the
