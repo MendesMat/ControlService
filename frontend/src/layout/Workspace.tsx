@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useLayoutEffect } from "react";
 import { Button } from "../common/Button";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { TopBar } from "../common/TopBar";
@@ -32,6 +32,13 @@ export function Workspace({
   const sideMenu = useSideMenu();
   const menuId = useId();
   const tabs = useTabs();
+
+  const activeId = tabs.active?.id;
+  useLayoutEffect(() => {
+    if (tabs.focusRequest && activeId !== undefined) {
+      document.getElementById(tabElementId(activeId))?.focus();
+    }
+  }, [tabs.focusRequest, activeId]);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
   const screens = new Map(
@@ -92,8 +99,9 @@ export function Workspace({
                 ...tab,
                 name: tab.screen.label,
               }))}
-              activeId={tabs.active?.id}
+              activeId={activeId}
               onSelect={tabs.selectTab}
+              onClose={tabs.closeTab}
             />
           )}
           <main className="page">

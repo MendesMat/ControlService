@@ -79,7 +79,67 @@ test("keeps the content when switching tabs", async () => {
 
   expect(panel()).toBe(clients);
   expect(screen.queryByRole("heading", { name: "Veículos" })).toBeNull();
+  await user.click(areaButton("Comercial"));
   expect(screenButton("Clientes").getAttribute("aria-current")).toBe("page");
   await user.click(areaButton("Gerenciamento"));
   expect(screenButton("Veículos").getAttribute("aria-current")).toBeNull();
+});
+
+const closeTab = (user: UserEvent, index: number) =>
+  user.click(
+    screen.getAllByRole("button", { name: /^Fechar aba / })[index],
+  );
+
+/** Opens the system with a tab for each of the screens, in order. */
+async function openTabs(...names: string[]) {
+  const user = await openMenu();
+  for (const name of names) await choose(user, name);
+  return user;
+}
+
+const isSelectedWithFocus = (name: string) => {
+  expect(selectedTab().textContent).toBe(name);
+  expect(document.activeElement).toBe(selectedTab());
+};
+
+// #146-T04
+test("opens the neighbor tab when the active one is closed", async () => {
+  const user = await openTabs("Clientes", "Veículos", "Renovações");
+  await user.click(screen.getByRole("tab", { name: "Veículos" }));
+
+  expect(
+    screen.getByRole("button", { name: "Fechar aba Veículos" }),
+  ).toBeDefined();
+  await closeTab(user, 1);
+
+  expect(tabNames()).toEqual(["Clientes", "Renovações"]);
+  isSelectedWithFocus("Renovações");
+
+  await closeTab(user, 1);
+
+  isSelectedWithFocus("Clientes");
+});
+
+// #146-T05
+test("keeps the active tab when another one is closed", async () => {
+  const user = await openTabs("Clientes", "Veículos", "Renovações");
+
+  await closeTab(user, 0);
+
+  expect(tabNames()).toEqual(["Veículos", "Renovações"]);
+  isSelectedWithFocus("Renovações");
+});
+
+// #146-T06
+test("goes back to the home screen when the last tab is closed", async () => {
+  const user = await openTabs("Clientes");
+
+  await closeTab(user, 0);
+
+  expect(queryTabBar()).toBeNull();
+  expect(screen.queryByRole("tabpanel")).toBeNull();
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "Olá, Ana" }),
+  );
+  expect(title()).toBe("Olá, Ana");
 });
