@@ -20,6 +20,7 @@ const sessionExpired = json(401, {
 });
 
 const temporary = json(200, {
+  userId: "ana",
   accessToken: "token-temporario",
   expiresIn: 900,
   mustChangePassword: true,
@@ -66,12 +67,14 @@ test("asks whoever signs in with a temporary password for a new one", async () =
 });
 
 const resumedTemporary = json(200, {
+  userId: "ana",
   accessToken: "token-temporario",
   expiresIn: 900,
   mustChangePassword: true,
 });
 
 const changed = json(200, {
+  userId: "ana",
   accessToken: "token-novo",
   expiresIn: 900,
   mustChangePassword: false,
@@ -230,6 +233,7 @@ test("prevents a second submission while waiting for the answer", async () => {
 });
 
 const renewedTemporary = json(200, {
+  userId: "ana",
   accessToken: "token-renovado",
   expiresIn: 900,
   mustChangePassword: true,
@@ -356,6 +360,7 @@ test("enters the system when the password was already replaced in another tab", 
     temporary,
     sessionExpired,
     json(200, {
+      userId: "ana",
       accessToken: "token-renovado",
       expiresIn: 900,
       mustChangePassword: false,

@@ -15,6 +15,7 @@ import { fakeLocks } from "./testing/fakeLocks";
 beforeEach(fakeLocks);
 
 const resumed = json(200, {
+  userId: "ana",
   accessToken: "token-retomado",
   expiresIn: 900,
   mustChangePassword: false,
@@ -133,6 +134,7 @@ test("renews only once when the page asks twice at the same time", async () => {
 });
 
 const renewed = json(200, {
+  userId: "ana",
   accessToken: "token-novo",
   expiresIn: 900,
   mustChangePassword: false,
