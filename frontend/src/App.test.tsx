@@ -92,10 +92,10 @@ test("signs in with the right login and password", async () => {
 
   expect(await screen.findByRole("button", { name: "Sair" })).toBeDefined();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-    "Control Service",
+    "Olá, Ana",
   );
   expect(screen.queryByLabelText("Login")).toBeNull();
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(4);
   expect(requests[1]).toMatchObject({
     url: "/api/v1/auth/sign-in",
     method: "POST",
@@ -268,11 +268,11 @@ test("signs out of the system", async () => {
     "Você saiu do sistema.",
   );
   expect(screen.getByRole("button", { name: "Entrar" })).toBeDefined();
-  expect(requests[2]).toMatchObject({
+  expect(requests[4]).toMatchObject({
     url: "/api/v1/auth/sign-out",
     method: "POST",
   });
-  expect(requests[2].headers.get("Authorization")).toBe(
+  expect(requests[4].headers.get("Authorization")).toBe(
     "Bearer token-de-teste",
   );
 });
@@ -299,7 +299,7 @@ test("focuses the title of the system after signing in", async () => {
   fakeApi(noSession, signedIn);
 
   await submitSignIn();
-  const title = await screen.findByRole("heading", { name: "Control Service" });
+  const title = await screen.findByRole("heading", { name: "Olá, Ana" });
 
   expect(document.activeElement).toBe(title);
 });
@@ -314,7 +314,7 @@ test("prevents a second sign-out while waiting for the answer", async () => {
   await user.click(button);
 
   expect(button.getAttribute("aria-disabled")).toBe("true");
-  expect(requests).toHaveLength(3);
+  expect(requests).toHaveLength(5);
 });
 
 // #143-T22

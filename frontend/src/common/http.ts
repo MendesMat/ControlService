@@ -3,12 +3,21 @@ import { noAnswerMessage } from "./errorMessage";
 
 type RequestOptions = { body?: unknown; accessToken?: string };
 
-export async function post<T>(
+export function get<T>(path: string, options: RequestOptions = {}) {
+  return send<T>("GET", path, options);
+}
+
+export function post<T>(path: string, options: RequestOptions = {}) {
+  return send<T>("POST", path, options);
+}
+
+async function send<T>(
+  method: "GET" | "POST",
   path: string,
-  { body, accessToken }: RequestOptions = {},
+  { body, accessToken }: RequestOptions,
 ): Promise<T> {
   const response = await fetch(path, {
-    method: "POST",
+    method,
     headers: headersFor(accessToken),
     body: JSON.stringify(body),
   }).catch(() => {

@@ -30,9 +30,13 @@ test("resumes the session when the page opens", async () => {
   render(<App />);
 
   expect(await screen.findByRole("button", { name: "Sair" })).toBeDefined();
-  expect(title()).toBe("Control Service");
+  expect(title()).toBe("Olá, Ana");
   expect(screen.queryByLabelText("Login")).toBeNull();
-  expect(requests).toHaveLength(1);
+  expect(requests.map((request) => request.url)).toEqual([
+    "/api/v1/auth/refresh",
+    "/api/v1/me",
+    "/api/v1/screens",
+  ]);
   expect(requests[0]).toMatchObject({
     url: "/api/v1/auth/refresh",
     method: "POST",
@@ -130,7 +134,11 @@ test("renews only once when the page asks twice at the same time", async () => {
   );
   await screen.findByRole("button", { name: "Sair" });
 
-  expect(requests).toHaveLength(1);
+  // Strict mode reads the menu twice, so only the renewals are counted.
+  const renewals = requests.filter(
+    (request) => request.url === "/api/v1/auth/refresh",
+  );
+  expect(renewals).toHaveLength(1);
 });
 
 const renewed = json(200, {
@@ -158,11 +166,13 @@ test("renews the expired token before signing out", async () => {
   expect(await farewell()).toBe("Você saiu do sistema.");
   expect(requests.map((request) => request.url)).toEqual([
     "/api/v1/auth/refresh",
+    "/api/v1/me",
+    "/api/v1/screens",
     "/api/v1/auth/sign-out",
     "/api/v1/auth/refresh",
     "/api/v1/auth/sign-out",
   ]);
-  expect(requests[3].headers.get("Authorization")).toBe("Bearer token-novo");
+  expect(requests[5].headers.get("Authorization")).toBe("Bearer token-novo");
 });
 
 // #144-T08
@@ -172,7 +182,7 @@ test("signs out when the session has already ended on the server", async () => {
   await openAndSignOut();
 
   expect(await farewell()).toBe("Você saiu do sistema.");
-  expect(requests).toHaveLength(3);
+  expect(requests).toHaveLength(5);
 });
 
 const noAnswerMessage =
@@ -218,6 +228,8 @@ test("signs out without ending the session of another person", async () => {
   expect(await farewell()).toBe("Você saiu do sistema.");
   expect(requests.map((request) => request.url)).toEqual([
     "/api/v1/auth/refresh",
+    "/api/v1/me",
+    "/api/v1/screens",
     "/api/v1/auth/sign-out",
     "/api/v1/auth/refresh",
   ]);
@@ -242,7 +254,7 @@ test("returns to the sign-in screen when another person signs in on another tab"
     "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
   );
   expect(title()).toBe("Entrar");
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(3);
 });
 
 // #144-T38

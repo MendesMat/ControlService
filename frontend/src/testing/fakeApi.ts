@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { catalog, me } from "./menu";
 
 export type SentRequest = {
   url: string;
@@ -8,6 +9,9 @@ export type SentRequest = {
 };
 
 type Answer = () => Promise<Response>;
+
+/** The answers to each address read with GET, in order; the last one repeats. */
+const reads = new Map<string, Answer[]>();
 
 export function json(status: number, body: unknown): Answer {
   return () => Promise.resolve(Response.json(body, { status }));
@@ -27,9 +31,24 @@ export const noAnswerYet: Answer = () => new Promise<Response>(() => {});
 export const networkFailure: Answer = () =>
   Promise.reject(new TypeError("Failed to fetch"));
 
-/** Replaces `fetch`: records each request and gives the next answer, in order. */
+export function fakeRead(url: string, ...answers: Answer[]) {
+  reads.set(url, answers);
+}
+
+function nextRead(url: string) {
+  const answers = reads.get(url) ?? [];
+  return answers.length > 1 ? answers.shift() : answers[0];
+}
+
+/**
+ * Replaces `fetch`: records each request. A GET is answered by its address, as set with
+ * `fakeRead`; any other request takes the next answer, in order. The menu of Ana is read
+ * unless the test says otherwise.
+ */
 export function fakeApi(...answers: Answer[]): SentRequest[] {
   const requests: SentRequest[] = [];
+  fakeRead("/api/v1/me", json(200, me()));
+  fakeRead("/api/v1/screens", json(200, catalog));
 
   vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) => {
     requests.push({
@@ -38,7 +57,8 @@ export function fakeApi(...answers: Answer[]): SentRequest[] {
       headers: new Headers(init.headers),
       body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
     });
-    const answer = answers.shift();
+    const isRead = (init.method ?? "GET") === "GET";
+    const answer = isRead ? nextRead(url) : answers.shift();
     return answer
       ? answer()
       : Promise.reject(new Error(`Unexpected request to ${url}`));

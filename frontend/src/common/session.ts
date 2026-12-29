@@ -1,5 +1,5 @@
 import { ApiError } from "./ApiError";
-import { post } from "./http";
+import { get, post } from "./http";
 
 export type Session = {
   /** The person of the session: the cookie is one per browser, so a renewal can bring another. */
@@ -46,9 +46,7 @@ otherTabs.onmessage = ({ data }: MessageEvent<Pick<Session, "userId">>) => {
  * One renewal at a time, in this page and in the other tabs of the browser: each one rotates the
  * cookie, so two at once would have the second refused.
  */
-export function renewSession(): Promise<Session> {
-  const stale = current;
-
+export function renewSession(stale = current): Promise<Session> {
   return navigator.locks.request("control-service:refresh", async () => {
     // Whoever waited uses the session that arrived in the meantime.
     if (current && current !== stale) return current;
@@ -59,42 +57,47 @@ export function renewSession(): Promise<Session> {
   });
 }
 
+type Request<T> = (accessToken: string) => Promise<T>;
+
 /**
  * Sends a request of someone signed in. When the token has expired, renews it and repeats the
  * request once. Never renews by timer or by the clock: only the API says that a token stopped
  * being valid. When the renewal brings another person, the request is not repeated, so it never
  * acts on their account.
  */
-export async function postRenewingToken<T>(
-  path: string,
-  body?: unknown,
-): Promise<T> {
-  const send = (session: Session) =>
-    post<T>(path, { body, accessToken: session.accessToken });
-
+async function renewingToken<T>(request: Request<T>): Promise<T> {
   const asked = current!;
   try {
-    return await send(asked);
+    return await request(asked.accessToken);
   } catch (error) {
     if (!isSessionExpired(error)) throw error;
 
-    const renewed = await renewSession();
+    const renewed = await renewSession(asked);
     if (renewed.userId !== asked.userId) throw error;
-    return send(renewed);
+    return request(renewed.accessToken);
   }
 }
 
-/** Like `postRenewingToken`, and also tells the system when the session is over. */
-export async function postWithSession<T>(
-  path: string,
-  body?: unknown,
-): Promise<T> {
+/** Like `renewingToken`, and also tells the system when the session is over. */
+async function withSession<T>(request: Request<T>): Promise<T> {
   try {
-    return await postRenewingToken<T>(path, body);
+    return await renewingToken(request);
   } catch (error) {
     if (isSessionOver(error)) sessionOver(error.message);
     throw error;
   }
+}
+
+export function postRenewingToken<T>(path: string, body?: unknown) {
+  return renewingToken((accessToken) => post<T>(path, { body, accessToken }));
+}
+
+export function postWithSession<T>(path: string, body?: unknown) {
+  return withSession((accessToken) => post<T>(path, { body, accessToken }));
+}
+
+export function getWithSession<T>(path: string) {
+  return withSession((accessToken) => get<T>(path, { accessToken }));
 }
 
 function isSessionExpired(error: unknown): error is ApiError {
