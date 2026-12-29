@@ -471,15 +471,20 @@ test("shows the name and the menu of who signs in later on the same page", async
 // #145-T31
 test("renews only once when both menu requests find the token expired", async () => {
   const requests = fakeApi(session(), session());
+  const renewals = () =>
+    requests.filter((request) => request.url === "/api/v1/auth/refresh");
+  // This answer only arrives after the other request has already renewed the token.
+  const lateExpired = async () => {
+    await vi.waitFor(() => expect(renewals()).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return sessionExpired();
+  };
   fakeRead("/api/v1/me", sessionExpired, json(200, me()));
-  fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
+  fakeRead("/api/v1/screens", lateExpired, json(200, catalog));
 
   await openSystem();
   await screen.findByRole("banner");
 
-  const renewals = requests.filter(
-    (request) => request.url === "/api/v1/auth/refresh",
-  );
   // One when the page opens and one for the two expired requests.
-  expect(renewals).toHaveLength(2);
+  expect(renewals()).toHaveLength(2);
 });
