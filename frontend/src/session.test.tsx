@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import {
   fakeApi,
@@ -260,4 +260,64 @@ test("stays in the system when the same person signs in on another tab", async (
 
   expect(signOutButton()).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+/** What this tab tells the other tabs of the browser, from now on. */
+function listenElsewhere() {
+  const heard: unknown[] = [];
+  const otherTab = new BroadcastChannel("control-service:session");
+  otherTab.onmessage = ({ data }) => heard.push(data);
+  return { heard, close: () => otherTab.close() };
+}
+
+// #145-T01
+test("tells the other tabs on sign-in", async () => {
+  fakeApi(sessionExpired, resumed);
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(await screen.findByLabelText("Login"), "ana.souza");
+  const otherTabs = listenElsewhere();
+
+  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+
+  await vi.waitFor(() => expect(otherTabs.heard).toEqual([{ userId: "ana" }]));
+  otherTabs.close();
+});
+
+// #145-T02
+test("tells the other tabs when the new password is saved", async () => {
+  const session = (mustChangePassword: boolean) =>
+    json(200, {
+      userId: "ana",
+      accessToken: "token",
+      expiresIn: 900,
+      mustChangePassword,
+    });
+  fakeApi(session(true), session(false));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(await screen.findByLabelText("Senha nova"), "frase-nova-1");
+  await user.type(
+    screen.getByLabelText("Digite a senha de novo"),
+    "frase-nova-1",
+  );
+  const otherTabs = listenElsewhere();
+
+  await user.click(
+    screen.getByRole("button", { name: "Salvar senha e continuar" }),
+  );
+
+  await vi.waitFor(() => expect(otherTabs.heard).toEqual([{ userId: "ana" }]));
+  otherTabs.close();
+});
+
+// #145-T03
+test("tells the other tabs when the session is resumed", async () => {
+  fakeApi(resumed);
+  const otherTabs = listenElsewhere();
+
+  render(<App />);
+
+  await vi.waitFor(() => expect(otherTabs.heard).toEqual([{ userId: "ana" }]));
+  otherTabs.close();
 });

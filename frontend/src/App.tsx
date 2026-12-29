@@ -11,7 +11,6 @@ import {
   renewSession,
   type Session,
   startSession,
-  startSignedInSession,
 } from "./common/session";
 import { HomeScreen } from "./HomeScreen";
 
@@ -47,7 +46,7 @@ export function App() {
   }
 
   function signedIn(session: Session) {
-    startSignedInSession(session);
+    startSession(session);
     enter(session);
   }
 

@@ -12,10 +12,6 @@ export type Session = {
 // Only in memory: the token never reaches a storage that a script could read later.
 let current: Session | null = null;
 
-export function startSession(session: Session) {
-  current = session;
-}
-
 let sessionOver: (message: string) => void = () => {};
 
 /** `listener` receives the message to show when the session of the person ends. */
@@ -30,9 +26,9 @@ export function forgetSession() {
 // The cookie is one per browser, so only one person stays signed in: who signed in last.
 const otherTabs = new BroadcastChannel("control-service:session");
 
-/** Starts the session of who has just signed in and tells the other tabs whose it is. */
-export function startSignedInSession(session: Session) {
-  startSession(session);
+/** Every session that arrives goes through here, so the other tabs always hear whose it is. */
+export function startSession(session: Session) {
+  current = session;
   // Only the person goes: never the token, the login or the name.
   otherTabs.postMessage({ userId: session.userId });
 }
@@ -57,8 +53,9 @@ export function renewSession(): Promise<Session> {
     // Whoever waited uses the session that arrived in the meantime.
     if (current && current !== stale) return current;
 
-    current = await post<Session>("/api/v1/auth/refresh");
-    return current;
+    const renewed = await post<Session>("/api/v1/auth/refresh");
+    startSession(renewed);
+    return renewed;
   });
 }
 
