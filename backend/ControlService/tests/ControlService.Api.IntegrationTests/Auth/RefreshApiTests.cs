@@ -31,29 +31,30 @@ public sealed class RefreshApiTests(AuthApiFactory factory) : IClassFixture<Auth
     }
 
     [Fact]
-    public async Task Refresh_slides_the_session_for_another_8_hours() // AUTH-17
+    public async Task Refresh_slides_the_session_for_another_6_hours() // AUTH-17
     {
         var user = await AuthTestSupport.CreateUserAsync(factory.Services);
         using var client = factory.CreateHttpsClient();
         using var signIn = await client.SignInAsync(user.Login, user.Password);
         var cookie = signIn.RefreshCookie()!.Value.Value!;
 
-        factory.Clock.Advance(TimeSpan.FromHours(7));
+        factory.Clock.Advance(TimeSpan.FromHours(5));
         using var first = await client.RefreshAsync(cookie);
         first.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        factory.Clock.Advance(TimeSpan.FromHours(7));
+        factory.Clock.Advance(TimeSpan.FromHours(5));
         using var second = await client.RefreshAsync(first.RefreshCookie()!.Value.Value);
         second.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    // #144-T28
     [Fact]
-    public async Task Refresh_after_8_idle_hours_returns_401_session_expired() // AUTH-17
+    public async Task Refresh_after_6_idle_hours_returns_401_session_expired() // AUTH-17
     {
         var user = await AuthTestSupport.CreateUserAsync(factory.Services);
         using var client = factory.CreateHttpsClient();
         using var signIn = await client.SignInAsync(user.Login, user.Password);
-        factory.Clock.Advance(TimeSpan.FromHours(8));
+        factory.Clock.Advance(TimeSpan.FromHours(6));
 
         using var response = await client.RefreshAsync(signIn.RefreshCookie()!.Value.Value);
 

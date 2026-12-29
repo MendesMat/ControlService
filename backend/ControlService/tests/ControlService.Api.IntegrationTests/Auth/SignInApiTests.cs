@@ -30,7 +30,7 @@ public sealed class SignInApiTests(AuthApiFactory factory) : IClassFixture<AuthA
         cookie.Secure.ShouldBeTrue();
         cookie.SameSite.ShouldBe(SameSiteMode.Strict);
         cookie.Path.Value.ShouldBe(AuthHttp.RefreshPath);
-        cookie.Expires.ShouldBe(factory.Clock.GetUtcNow().AddHours(8));
+        cookie.Expires.ShouldBe(factory.Clock.GetUtcNow().AddHours(6));
     }
 
     [Fact]
