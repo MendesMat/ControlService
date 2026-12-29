@@ -21,7 +21,7 @@ function openingNotice(error: unknown): NoticeProps | null {
   return { tone: "error", message: errorMessage(error) };
 }
 
-type Account = Pick<Session, "mustChangePassword">;
+type Account = Pick<Session, "mustChangePassword"> & { welcome?: string };
 
 export function App() {
   // What the screen needs to know about the session; the token stays in `common/session`.
@@ -46,6 +46,14 @@ export function App() {
     enter(session);
   }
 
+  function passwordChanged(session: Session) {
+    startSession(session);
+    setAccount({
+      mustChangePassword: false,
+      welcome: "Senha criada. Tudo pronto para começar.",
+    });
+  }
+
   function signedOut() {
     forgetSession();
     setAccount(null);
@@ -66,8 +74,13 @@ export function App() {
   }
 
   if (account.mustChangePassword) {
-    return <NewPasswordScreen onSignOut={signedOut} />;
+    return (
+      <NewPasswordScreen
+        onPasswordChanged={passwordChanged}
+        onSignOut={signedOut}
+      />
+    );
   }
 
-  return <HomeScreen onSignOut={signedOut} />;
+  return <HomeScreen welcome={account.welcome} onSignOut={signedOut} />;
 }

@@ -1,17 +1,30 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Button } from "../common/Button";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { TopBar } from "../common/TopBar";
+import type { Session } from "../common/session";
+import { changePassword } from "./authApi";
 import { SignOutButton } from "./SignOutButton";
 
-type NewPasswordScreenProps = { onSignOut: () => void };
+type NewPasswordScreenProps = {
+  onPasswordChanged: (session: Session) => void;
+  onSignOut: () => void;
+};
 
-export function NewPasswordScreen({ onSignOut }: NewPasswordScreenProps) {
+export function NewPasswordScreen({
+  onPasswordChanged,
+  onSignOut,
+}: NewPasswordScreenProps) {
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [failure, setFailure] = useState("");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    onPasswordChanged(await changePassword(password, passwordConfirmation));
+  }
 
   return (
     <>
@@ -26,7 +39,7 @@ export function NewPasswordScreen({ onSignOut }: NewPasswordScreenProps) {
             continuar.
           </p>
           {failure && <Notice tone="error" message={failure} />}
-          <form className="stack">
+          <form className="stack" onSubmit={submit}>
             <TextField
               label="Senha nova"
               type="password"

@@ -4,9 +4,9 @@ import { Notice } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
 
-type HomeScreenProps = { onSignOut: () => void };
+type HomeScreenProps = { welcome?: string; onSignOut: () => void };
 
-export function HomeScreen({ onSignOut }: HomeScreenProps) {
+export function HomeScreen({ welcome, onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
 
   return (
@@ -15,6 +15,7 @@ export function HomeScreen({ onSignOut }: HomeScreenProps) {
         <SignOutButton onSignedOut={onSignOut} onFailure={setFailure} />
       </TopBar>
       <main className="page">
+        {welcome && <Notice tone="info" message={welcome} />}
         {failure && <Notice tone="error" message={failure} />}
         <PageTitle>Control Service</PageTitle>
       </main>
