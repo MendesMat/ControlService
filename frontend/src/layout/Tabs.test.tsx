@@ -2,9 +2,10 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
-import { fakeApi, json } from "../testing/fakeApi";
+import { fakeApi, fakeRead, json, noContent } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
+import { me } from "../testing/menu";
 import {
   areaButton,
   openMenu,
@@ -345,4 +346,27 @@ test("warns that the person has no access to the screen of the address", async (
     ),
   ).toBeDefined();
   expect(screen.queryByText("Tela em construção")).toBeNull();
+});
+
+// #146-T19
+test("clears the address on sign-out", async () => {
+  fakeApi(session(), noContent, session("bruno"));
+  fakeRead(
+    "/api/v1/me",
+    json(200, me()),
+    json(200, me("Bruno Lima", undefined, "bruno")),
+  );
+  history.replaceState(null, "", "#/comercial/clientes");
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("tab", { name: "Clientes" });
+
+  await user.click(screen.getByRole("button", { name: "Sair" }));
+  await screen.findByRole("status");
+  expect(location.hash).toBe("#/");
+  await user.type(screen.getByLabelText("Login"), "bruno.lima");
+  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+
+  await screen.findByRole("heading", { name: "Olá, Bruno" });
+  expect(queryTabBar()).toBeNull();
 });

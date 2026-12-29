@@ -13,6 +13,7 @@ import {
   startSession,
 } from "./common/session";
 import { HomeScreen } from "./layout/HomeScreen";
+import { showAddress } from "./layout/routes";
 import { applyTheme, chosenTheme } from "./layout/theme";
 
 /** When the page opens, having no session is not a failure: the person may never have signed in. */
@@ -79,6 +80,8 @@ export function App() {
   }
 
   function signedOut() {
+    // Who signs in next does not land on the screen of who left (NAV-13).
+    showAddress();
     leave({ tone: "info", message: "Você saiu do sistema." });
   }
 
