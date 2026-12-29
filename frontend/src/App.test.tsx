@@ -30,6 +30,7 @@ async function openSignIn() {
 }
 
 const signedIn = json(200, {
+  userId: "ana",
   accessToken: "token-de-teste",
   expiresIn: 900,
   mustChangePassword: false,
