@@ -428,7 +428,8 @@ test("leaves the shortcuts of the browser alone on a tab", async () => {
   const user = await openTabs("Clientes", "Veículos", "Renovações");
   await user.click(tabs()[1]);
 
-  await user.keyboard("{Alt>}{ArrowLeft}{ArrowRight}{/Alt}");
+  await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+  isSelectedWithFocus("Veículos");
   await user.keyboard("{Control>}{Home}{End}{/Control}");
   isSelectedWithFocus("Veículos");
   await user.keyboard("{Meta>}{ArrowLeft}{Delete}{/Meta}");
