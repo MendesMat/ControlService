@@ -50,6 +50,11 @@ Tudo o que o projeto cria no Docker começa com **`controlservice-`**, para ser 
 | `controlservice-postgres` | Container | Banco de dados PostgreSQL | Aspire, ao rodar o AppHost |
 | `controlservice-postgres-data` | Volume | Os arquivos do banco. É aqui que os dados ficam guardados. | Aspire, ao rodar o AppHost |
 | `controlservice-api:dev` | Imagem | A API e o front-end empacotados para rodar em container (usada na publicação) | Você, com `docker build` (abaixo) |
+| `controlservice-tests-postgres-<código>` | Container | Banco temporário dos testes de integração, com os dados só na memória | Os testes, que o apagam ao terminar |
+
+As imagens `postgres` (o banco do sistema e dos testes) e `testcontainers/ryuk` (apaga os containers de teste) mantêm o nome dado por quem as publica, porque é por ele que o Docker as encontra e baixa.
+
+**O que não tem uso não fica no Docker Desktop.** Depois de testar a imagem `controlservice-api:dev`, apague-a com `docker image rm controlservice-api:dev`: o `docker build` abaixo a cria de novo. Se um teste for interrompido e o container dele sobrar, pode apagá-lo.
 
 **Por que o container continua ligado depois que paro o sistema?** Ele é *persistente*: o Aspire reaproveita o mesmo container no próximo início, o que deixa a subida mais rápida e evita conflito de nomes. Ao terminar o dia, pare-o no Docker Desktop (botão ■). Da próxima vez, o Aspire o liga de novo sozinho.
 

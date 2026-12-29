@@ -606,8 +606,13 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
    As ferramentas são o xUnit v3, que é o framework de testes, e o Shouldly, que escreve as conferências (`result.IsSuccess.ShouldBeTrue()`). Os testes de integração sobem a API inteira em memória (`WebApplicationFactory`) contra um PostgreSQL real, num contêiner que o próprio teste liga e desliga (Testcontainers). Há um contêiner só para todos os testes:
 
    ```csharp
-   private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6").Build();
+   private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6")
+       .WithName($"controlservice-tests-postgres-{Guid.NewGuid():N}")
+       .WithTmpfsMount("/var/lib/postgresql")
+       .Build();
    ```
+
+   O nome diz para que o contêiner serve quando ele aparece no Docker Desktop. O `WithTmpfsMount` guarda os dados na memória, então os testes não criam volume.
 
    Cada comportamento é testado em **uma camada só**, a mais barata que o prova: a regra de um Value Object, no domínio; uma operação, pelo endpoint.
 2. **Que problema resolve.** A regra de negócio é testada rápido e sem banco. O que depende do banco (índice único, concorrência, chave estrangeira) é testado no mesmo banco que roda em produção.

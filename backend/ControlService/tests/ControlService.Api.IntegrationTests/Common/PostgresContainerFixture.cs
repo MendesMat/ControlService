@@ -15,7 +15,12 @@ namespace ControlService.Api.IntegrationTests.Common;
 /// shares it instead of starting its own, since Program now needs a database to start.</summary>
 public sealed class PostgresContainerFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6").Build();
+    // The suffix keeps two runs at once, or a container left by an interrupted run, from
+    // clashing on the name. The data stays in memory, so a run creates no anonymous volume.
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6")
+        .WithName($"controlservice-tests-postgres-{Guid.NewGuid():N}")
+        .WithTmpfsMount("/var/lib/postgresql")
+        .Build();
 
     public string ConnectionString => _container.GetConnectionString();
 
