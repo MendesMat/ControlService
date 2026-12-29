@@ -70,6 +70,11 @@ async function renewingToken<T>(request: Request<T>): Promise<T> {
   try {
     return await request(asked.accessToken);
   } catch (error) {
+    // AUTH-41: the end of the session of whoever was here before says nothing about the person
+    // here now, so the answer is discarded: it never settles, and nothing acts on it.
+    if (isSessionOver(error) && current && current.userId !== asked.userId) {
+      return new Promise<never>(() => {});
+    }
     if (!isSessionExpired(error)) throw error;
 
     const renewed = await renewSession(asked);

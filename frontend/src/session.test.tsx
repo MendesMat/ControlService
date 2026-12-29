@@ -5,12 +5,15 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import {
   fakeApi,
+  fakeRead,
   json,
   networkFailure,
   noAnswerYet,
   noContent,
 } from "./testing/fakeApi";
 import { fakeLocks } from "./testing/fakeLocks";
+import { catalog, me } from "./testing/menu";
+import { session } from "./testing/system";
 
 beforeEach(fakeLocks);
 
@@ -214,13 +217,6 @@ test("allows signing out again after a failure", async () => {
 
 // #144-T34
 test("signs out without ending the session of another person", async () => {
-  const session = (userId: string) =>
-    json(200, {
-      userId,
-      accessToken: `token-${userId}`,
-      expiresIn: 900,
-      mustChangePassword: false,
-    });
   const requests = fakeApi(session("ana"), sessionExpired, session("bruno"));
 
   await openAndSignOut();
@@ -333,3 +329,45 @@ test("tells the other tabs when the session is resumed", async () => {
   await vi.waitFor(() => expect(otherTabs.heard).toEqual([{ userId: "ana" }]));
   otherTabs.close();
 });
+
+// #146-T21
+test.each([
+  ["session_expired", sessionEndedMessage],
+  [
+    "account_inactive",
+    "Este acesso está desativado. Fale com o responsável pelo sistema.",
+  ],
+])(
+  "discards a late answer of the previous person (%s)",
+  async (code, message) => {
+    fakeApi(
+      session("ana"),
+      sessionExpired,
+      session("bruno"),
+      // Only used if the late answer wrongly renews the session of Bruno.
+      session("bruno"),
+    );
+    let answerAna = () => {};
+    const late = () =>
+      new Promise<Response>((resolve) => {
+        answerAna = () =>
+          resolve(Response.json({ code, message }, { status: 401 }));
+      });
+    fakeRead("/api/v1/me", late, json(200, me("Bruno Lima")));
+    fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByLabelText("Login"), "bruno.lima");
+    await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+    await screen.findByText("Bruno Lima");
+
+    await act(async () => {
+      answerAna();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(signOutButton()).toBeDefined();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByLabelText("Login")).toBeNull();
+  },
+);
