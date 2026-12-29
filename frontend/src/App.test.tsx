@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "./App";
@@ -283,7 +283,8 @@ test("focuses the title of the sign-in screen when opening and after signing out
   const title = () => screen.getByRole("heading", { name: "Entrar" });
   const user = userEvent.setup();
   await openSignIn();
-  expect(document.activeElement).toBe(title());
+  // The screen appears after the answer to the refresh, and the focus reaches the title next.
+  await waitFor(() => expect(document.activeElement).toBe(title()));
 
   await user.type(screen.getByLabelText("Login"), "admin");
   await user.type(screen.getByLabelText("Senha"), "admin123{Enter}");
