@@ -300,3 +300,49 @@ test("signs out from the new password screen", async () => {
   );
   expect(requests[2].url).toBe("/api/v1/auth/sign-out");
 });
+
+const signOutButton = () => screen.getByRole("button", { name: "Sair" });
+const isBlocked = (button: HTMLElement) =>
+  button.getAttribute("aria-disabled") === "true";
+
+// #144-T29
+test("prevents signing out while the password is being saved", async () => {
+  const requests = fakeApi(sessionExpired, temporary, noAnswerYet);
+
+  const user = await changePassword("uma senha nova");
+  await user.click(signOutButton());
+
+  expect(isBlocked(signOutButton())).toBe(true);
+  expect(requests).toHaveLength(3);
+});
+
+// #144-T30
+test("prevents replacing the password while the person is signing out", async () => {
+  const requests = fakeApi(sessionExpired, temporary, noAnswerYet);
+  const user = await signInWithTemporaryPassword();
+  await user.type(newPassword(), "uma senha nova");
+  await user.type(confirmation(), "uma senha nova");
+
+  await user.click(signOutButton());
+  await user.click(saveButton());
+
+  expect(isBlocked(saveButton())).toBe(true);
+  expect(requests).toHaveLength(3);
+});
+
+// #144-T31
+test.each([
+  ["replacing the password", saveButton],
+  ["signing out", signOutButton],
+])("releases both buttons when %s fails", async (_, button) => {
+  fakeApi(sessionExpired, temporary, networkFailure);
+  const user = await signInWithTemporaryPassword();
+
+  await user.click(button());
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Não foi possível concluir agora. Verifique a internet e tente de novo.",
+  );
+  expect(isBlocked(saveButton())).toBe(false);
+  expect(isBlocked(signOutButton())).toBe(false);
+});

@@ -8,11 +8,27 @@ type HomeScreenProps = { welcome?: string; onSignOut: () => void };
 
 export function HomeScreen({ welcome, onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
+  const [isWaiting, setIsWaiting] = useState(false);
+
+  function startWaiting() {
+    setFailure("");
+    setIsWaiting(true);
+  }
+
+  function fail(message: string) {
+    setIsWaiting(false);
+    setFailure(message);
+  }
 
   return (
     <>
       <TopBar>
-        <SignOutButton onSignedOut={onSignOut} onFailure={setFailure} />
+        <SignOutButton
+          busy={isWaiting}
+          onStart={startWaiting}
+          onSignedOut={onSignOut}
+          onFailure={fail}
+        />
       </TopBar>
       <main className="page">
         {welcome && <Notice tone="info" message={welcome} />}

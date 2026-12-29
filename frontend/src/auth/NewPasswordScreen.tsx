@@ -29,7 +29,9 @@ export function NewPasswordScreen({
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [failure, setFailure] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [isSending, setIsSending] = useState(false);
+  // Saving and signing out share it: signing out while the password is saved would leave the
+  // new session open.
+  const [isWaiting, setIsWaiting] = useState(false);
   const passwordField = useRef<HTMLInputElement>(null);
   const confirmationField = useRef<HTMLInputElement>(null);
 
@@ -40,23 +42,38 @@ export function NewPasswordScreen({
     first.current?.focus();
   }
 
+  function startWaiting() {
+    setFailure("");
+    setIsWaiting(true);
+  }
+
+  function fail(message: string) {
+    setIsWaiting(false);
+    setFailure(message);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setFailure("");
-    setIsSending(true);
+    startWaiting();
     try {
       onPasswordChanged(await changePassword(password, passwordConfirmation));
     } catch (error) {
-      setIsSending(false);
-      if (isRefusedFields(error)) showFieldErrors(error.details.fields!);
-      else setFailure(errorMessage(error));
+      if (isRefusedFields(error)) {
+        setIsWaiting(false);
+        showFieldErrors(error.details.fields!);
+      } else fail(errorMessage(error));
     }
   }
 
   return (
     <>
       <TopBar>
-        <SignOutButton onSignedOut={onSignOut} onFailure={setFailure} />
+        <SignOutButton
+          busy={isWaiting}
+          onStart={startWaiting}
+          onSignedOut={onSignOut}
+          onFailure={fail}
+        />
       </TopBar>
       <main className="page access">
         <section className="card">
@@ -95,7 +112,7 @@ export function NewPasswordScreen({
                 }));
               }}
             />
-            <Button type="submit" busy={isSending}>
+            <Button type="submit" busy={isWaiting}>
               Salvar senha e continuar
             </Button>
           </form>

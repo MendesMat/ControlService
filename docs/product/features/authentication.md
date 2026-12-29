@@ -74,7 +74,7 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 |---|---|
 | AUTH-16 | A password has at least **8 characters**, with no requirement for symbols or digits: long passwords are safer and easier to remember than short complicated ones. The person creating their own password types it twice to confirm. Passwords are never trimmed: spaces are part of the password. The same minimum applies to a temporary password. |
 | AUTH-25 | The new password must be different from the temporary one: *"A nova senha precisa ser diferente da senha temporária."* (field `password`) |
-| AUTH-40 | The screen "Crie uma senha nova" replaces every other screen while the change is mandatory, and keeps **Sair**. Only the server checks the password rules. Its messages appear below the fields, and the person is taken to the first field with an error; with only two fields, there is no summary at the top (CNV-18). Typing in "Senha nova" removes the messages of both fields; typing in "Digite a senha de novo" removes only its own. |
+| AUTH-40 | The screen "Crie uma senha nova" replaces every other screen while the change is mandatory, and keeps **Sair**. Only the server checks the password rules. Its messages appear below the fields, and the person is taken to the first field with an error; with only two fields, there is no summary at the top (CNV-18). Typing in "Senha nova" removes the messages of both fields; typing in "Digite a senha de novo" removes only its own. While the password is being saved or the person is signing out, both buttons are blocked, so that a password change never leaves a new session open after **Sair** (AUTH-38). |
 
 ## Sessions
 
