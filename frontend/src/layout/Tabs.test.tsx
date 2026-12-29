@@ -82,12 +82,13 @@ test("opens another tab of the same screen", async () => {
 test("keeps the content when switching tabs", async () => {
   const user = await openMenu();
   await choose(user, "Clientes");
-  const clients = panel();
+  const content = () => within(panel()).getByText("Tela em construção");
+  const clients = content();
   await choose(user, "Veículos");
 
   await user.click(screen.getByRole("tab", { name: "Clientes" }));
 
-  expect(panel()).toBe(clients);
+  expect(content()).toBe(clients);
   expect(screen.queryByRole("heading", { name: "Veículos" })).toBeNull();
   await user.click(areaButton("Comercial"));
   expect(screenButton("Clientes").getAttribute("aria-current")).toBe("page");
