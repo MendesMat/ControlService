@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **Only the project and its start page exist so far:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the screens.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen and a plain page with Sair:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -8,10 +8,16 @@ Back-end work does not need this document: the contract between both sides is in
 
 | Path | Content |
 |---|---|
-| `frontend/src/` | Components, each test next to the component it covers (`App.test.tsx`) |
+| `frontend/src/App.tsx` | Puts the system together, as `Program.cs` does in the back-end, and may import everything |
+| `frontend/src/HomeScreen.tsx` | The plain page shown after sign-in, with **Sair**. It is part of putting the system together, like `App.tsx` |
+| `frontend/src/auth/` | The sign-in screen and the calls `signIn` and `signOut` |
+| `frontend/src/common/` | What any feature uses: HTTP client, `ApiError`, error message, field, button, notice, title, top bar, colors and measures |
+| `frontend/src/testing/` | The hand-written substitute of `fetch` used by the tests |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
 | `frontend/package.json` | Packages, their versions and the commands |
+
+There is one folder per feature, with the names of the back-end. `common/` imports no feature, and a feature imports no other feature. The four layers of the back-end are not copied here: the business rules live only there (CNV-01).
 
 The project needs Node.js 24. Run the commands from `frontend/`, after `npm ci`:
 
@@ -91,7 +97,16 @@ Stored in each person's `localStorage`; not business data.
 
 ## Themes and colors
 
-Every color is a CSS variable defined in three blocks: light theme, automatic dark theme and chosen dark theme. The main tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` (borders), `--side-*` (side menu), `--active-*` (active item) and `--danger*` (errors and deletions). To change a color everywhere, change the token in the theme blocks. The font is Atkinson Hyperlegible; if it fails to load, the browser falls back to the system font.
+Every color and measure is a CSS variable in [`common/theme.css`](../../frontend/src/common/theme.css). The theme follows the device, light or dark; the button that lets the person choose comes with the top bar of [issue 145](https://github.com/MendesMat/ControlService/issues/145). The main color tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` and `--field-border` (borders) and `--danger*` (errors and deletions). The font is Atkinson Hyperlegible, served by the system itself; if it fails to load, the browser falls back to the system font.
+
+Use only these measures:
+
+| What | Values |
+|---|---|
+| Font sizes | 16, 18 and 24 px; no text below 16 px |
+| Spaces between and inside elements | 4, 8, 12, 16, 24 and 32 px |
+| Rounded corners | 8 px on fields and buttons, 12 px on cards |
+| Clickable items | At least 44 px |
 
 ## Accessibility
 

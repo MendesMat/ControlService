@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --ink: #1f2023;
+  --ink-muted: #5a5c62;
+  --line: #e1e1e4;
+  --focus: #1f2023;
+  --field-border: #85868c;
+  --input-bg: #ffffff;
+  --brand-bg: #1f2023;
+  --brand-ink: #ffffff;
+  --brand-hover: #3a3b40;
+  --row-hover: #f7f7f8;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+
+  --font:
+    "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto,
+    Arial, sans-serif;
+  --font-size-base: 1rem; /* 16px */
+  --font-size-large: 1.125rem; /* 18px */
+  --font-size-title: 1.5rem; /* 24px */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --touch-target: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1b1e;
+    --surface: #232428;
+    --ink: #ececee;
+    --ink-muted: #a9aab0;
+    --line: #35363b;
+    --focus: #ececee;
+    --field-border: #7a7b82;
+    --input-bg: #1c1d20;
+    --brand-bg: #ececee;
+    --brand-ink: #1f2023;
+    --brand-hover: #ffffff;
+    --row-hover: #2a2b2f;
+    --danger: #fda29b;
+    --danger-soft: #3b2322;
+  }
+}

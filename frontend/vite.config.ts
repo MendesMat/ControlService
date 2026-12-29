@@ -16,5 +16,6 @@ export default defineConfig({
     environment: "jsdom",
     // Testing Library only unmounts the screen after each test when `afterEach` is global.
     globals: true,
+    unstubGlobals: true,
   },
 });

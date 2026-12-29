@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63), and it is never locked out (AUTH-36, #97). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). The screens come with the front-end.
+**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63), and it is never locked out (AUTH-36, #97). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). On screen, only the sign-in and the sign-out exist so far (AUTH-07, AUTH-13, AUTH-37, AUTH-38, issue #143); keeping the session after a reload and the screen of the mandatory change come next.
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 
@@ -32,6 +32,7 @@ Access by e-mail (activation links, "Esqueci minha senha") is postponed until th
 | AUTH-07 | People sign in with **login and password**. The e-mail is not used to sign in: it is optional, and several people may share it. |
 | AUTH-08 | After **5 consecutive failed attempts**, that login is locked for **15 minutes**. The sign-in screen never reveals whether the login or the password was wrong. The **5th** wrong password already answers as locked; while locked, even the right password is refused and those attempts are not counted; a successful sign-in resets the count. The Admin is the exception (AUTH-36). |
 | AUTH-09 | A deactivated account cannot sign in, even with the correct password. |
+| AUTH-37 | The sign-in screen ignores spaces before and after the login (the password goes exactly as typed, AUTH-16). With a field left blank, it shows the message below that field, takes the person to the first field with an error and calls nothing, so an empty password never counts as an attempt. It has only two fields, so it has no summary at the top (CNV-18). |
 | AUTH-26 | Too many sign-in or refresh requests from the same address are refused (429 `locked_out`, with `Retry-After`) with *"Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo."* This is not the lockout of AUTH-08, whose message states the 15 minutes. |
 
 **Known limitation.** A login that does not exist is never locked, so five attempts show whether a login exists. This is Identity's standard behavior, and the per-address rate limit of AUTH-26 makes scanning logins slow.
@@ -60,6 +61,14 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 | AUTH-13 | While the project is a portfolio, the Admin is the **demo account**: the login `admin` and the password `admin123` are fixed and shown on the sign-in screen, so any visitor can explore the whole system (decision 21). |
 | AUTH-15 | The Admin never has a mandatory password change and cannot change its password: AUTH-24 refuses it like any account without a mandatory change, and its password cannot be reset (AUTH-29). |
 | AUTH-36 | The Admin is never locked out by failed attempts (AUTH-08): a wrong password is always answered as `invalid_credentials`. The per-address limit (AUTH-26) still applies. |
+
+## Signing out
+
+| ID | Rule |
+|---|---|
+| AUTH-38 | **Sair** ends the session on the server and shows the sign-in screen with *"Você saiu do sistema."*. A 401 answer has the same result, since there is no session left to end. On any other failure the person stays signed in and sees why: the system never says that someone left while the session may still be open. |
+
+**Known limitation.** The access token lasts 15 minutes and the session 8 hours (AUTH-17). After the first 15 minutes, **Sair** receives a 401 while the session is still open on the server. Nothing resumes a session yet, so this has no effect today. [Issue 144](https://github.com/MendesMat/ControlService/issues/144), which resumes the session when the page opens, renews the token before signing out.
 
 ## Passwords
 
@@ -100,6 +109,10 @@ Verbatim, in Portuguese.
 
 | Situation | Message |
 |---|---|
+| Below the sign-in title | Use o seu login e a sua senha. |
+| Demo notice (AUTH-13) | **Ambiente de demonstração.** Entre com o login `admin` e a senha `admin123`. Qualquer visitante usa esta conta: não cadastre dados reais. |
+| Login left blank (AUTH-37) | Informe o login. |
+| Password left blank (AUTH-37) | Informe a senha. |
 | User created | Cadastro de *{nome}* criado. Passe a senha temporária para a pessoa: ela vai criar a própria senha ao entrar. |
 | Temporary password left blank | Informe a senha temporária. |
 | Password reset (AUTH-29) | Senha temporária de *{nome}* definida. A pessoa vai criar a própria senha ao entrar. |
