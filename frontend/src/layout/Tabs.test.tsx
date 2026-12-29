@@ -395,3 +395,30 @@ test("clears the notices when a screen is opened", async () => {
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// #146-T25
+test("clears the notices when a tab is switched or closed", async () => {
+  fakeApi(session(), networkFailure, networkFailure, networkFailure);
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("button", { name: "Sair" });
+  await choose(user, "Clientes");
+  await choose(user, "Veículos");
+
+  async function failToSignOut() {
+    await user.click(screen.getByRole("button", { name: "Sair" }));
+    await screen.findByRole("alert");
+  }
+
+  await failToSignOut();
+  await user.click(screen.getByRole("tab", { name: "Clientes" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  await failToSignOut();
+  await goTo("#/gerenciamento/veiculos");
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  await failToSignOut();
+  await closeTab(user, 0);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
