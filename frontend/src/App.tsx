@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { NewPasswordScreen } from "./auth/NewPasswordScreen";
 import { SignInScreen } from "./auth/SignInScreen";
 import { ApiError } from "./common/ApiError";
@@ -11,9 +11,9 @@ import {
   renewSession,
   type Session,
   startSession,
-  startSignedInSession,
 } from "./common/session";
-import { HomeScreen } from "./HomeScreen";
+import { HomeScreen } from "./layout/HomeScreen";
+import { applyTheme, chosenTheme } from "./layout/theme";
 
 /** When the page opens, having no session is not a failure: the person may never have signed in. */
 function openingNotice(error: unknown): NoticeProps | null {
@@ -33,6 +33,9 @@ export function App() {
   const [isChecking, setIsChecking] = useState(true);
   const [notice, setNotice] = useState<NoticeProps | null>(null);
 
+  // Before the first paint, so the chosen theme also applies to the sign-in screen (NAV-16).
+  useLayoutEffect(() => applyTheme(chosenTheme()), []);
+
   useEffect(() => {
     onSessionOver((message) => leave({ tone: "error", message }));
     renewSession()
@@ -47,7 +50,7 @@ export function App() {
   }
 
   function signedIn(session: Session) {
-    startSignedInSession(session);
+    startSession(session);
     enter(session);
   }
 

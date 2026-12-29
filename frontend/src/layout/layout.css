@@ -1,0 +1,179 @@
+/* The frame of the system: the top bar, the menu at the side and the content. */
+.system {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.system-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+
+.system-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.system .topbar {
+  justify-content: flex-start;
+  gap: var(--space-3);
+}
+
+.system .topbar .button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.system .topbar .icon-button {
+  justify-content: center;
+  width: var(--touch-target);
+  padding: 0;
+  margin-left: auto;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.person-initials {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  font-weight: 700;
+  color: var(--brand-ink);
+  background: var(--brand-bg);
+  border-radius: 50%;
+}
+
+.person-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  flex-shrink: 0;
+  width: 280px;
+  padding: var(--space-4) var(--space-3);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu-list,
+.menu-screens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-list {
+  margin-top: var(--space-3);
+}
+
+.menu-screens {
+  margin-left: var(--space-5);
+  border-left: 1px solid var(--line);
+}
+
+.menu-area,
+.menu-screen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.menu-area {
+  font-weight: 700;
+}
+
+.menu-area-name {
+  flex: 1;
+}
+
+.menu-area[aria-expanded="true"] > .icon:last-child {
+  transform: rotate(180deg);
+}
+
+.menu-area:hover,
+.menu-screen:hover {
+  background: var(--row-hover);
+}
+
+.menu-screen[aria-current="page"] {
+  font-weight: 700;
+  background: var(--row-hover);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.menu-empty {
+  margin: var(--space-3);
+  color: var(--ink-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* The same width as in `useSideMenu.ts`: below it the menu opens over the content. */
+@media (max-width: 900px) {
+  .menu {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(86%, 320px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .system .topbar {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .system .topbar-name {
+    display: none;
+  }
+
+  /* Out of sight, but still read by screen readers. */
+  .person-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}

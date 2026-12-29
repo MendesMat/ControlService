@@ -108,7 +108,7 @@ test("replaces the temporary password", async () => {
   await changePassword(" uma senha nova ");
 
   expect(await created()).toBe("Senha criada. Tudo pronto para começar.");
-  expect(title().textContent).toBe("Control Service");
+  expect(title().textContent).toBe("Olá, Ana");
   expect(requests[2]).toMatchObject({
     url: "/api/v1/auth/change-password",
     method: "POST",
@@ -372,7 +372,7 @@ test("enters the system when the password was already replaced in another tab", 
   const user = await changePassword("uma senha nova");
 
   expect((await screen.findByRole("alert")).textContent).toBe(message);
-  expect(title().textContent).toBe("Control Service");
+  expect(title().textContent).toBe("Olá, Ana");
   await user.click(signOutButton());
   await screen.findByRole("heading", { name: "Entrar" });
   expect(requests[5].headers.get("Authorization")).toBe(

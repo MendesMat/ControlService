@@ -1,5 +1,5 @@
 import { ApiError } from "./ApiError";
-import { post } from "./http";
+import { get, post } from "./http";
 
 export type Session = {
   /** The person of the session: the cookie is one per browser, so a renewal can bring another. */
@@ -11,10 +11,6 @@ export type Session = {
 
 // Only in memory: the token never reaches a storage that a script could read later.
 let current: Session | null = null;
-
-export function startSession(session: Session) {
-  current = session;
-}
 
 let sessionOver: (message: string) => void = () => {};
 
@@ -30,9 +26,9 @@ export function forgetSession() {
 // The cookie is one per browser, so only one person stays signed in: who signed in last.
 const otherTabs = new BroadcastChannel("control-service:session");
 
-/** Starts the session of who has just signed in and tells the other tabs whose it is. */
-export function startSignedInSession(session: Session) {
-  startSession(session);
+/** Every session that arrives goes through here, so the other tabs always hear whose it is. */
+export function startSession(session: Session) {
+  current = session;
   // Only the person goes: never the token, the login or the name.
   otherTabs.postMessage({ userId: session.userId });
 }
@@ -50,17 +46,18 @@ otherTabs.onmessage = ({ data }: MessageEvent<Pick<Session, "userId">>) => {
  * One renewal at a time, in this page and in the other tabs of the browser: each one rotates the
  * cookie, so two at once would have the second refused.
  */
-export function renewSession(): Promise<Session> {
-  const stale = current;
-
+export function renewSession(stale = current): Promise<Session> {
   return navigator.locks.request("control-service:refresh", async () => {
     // Whoever waited uses the session that arrived in the meantime.
     if (current && current !== stale) return current;
 
-    current = await post<Session>("/api/v1/auth/refresh");
-    return current;
+    const renewed = await post<Session>("/api/v1/auth/refresh");
+    startSession(renewed);
+    return renewed;
   });
 }
+
+type Request<T> = (accessToken: string) => Promise<T>;
 
 /**
  * Sends a request of someone signed in. When the token has expired, renews it and repeats the
@@ -68,36 +65,39 @@ export function renewSession(): Promise<Session> {
  * being valid. When the renewal brings another person, the request is not repeated, so it never
  * acts on their account.
  */
-export async function postRenewingToken<T>(
-  path: string,
-  body?: unknown,
-): Promise<T> {
-  const send = (session: Session) =>
-    post<T>(path, { body, accessToken: session.accessToken });
-
+async function renewingToken<T>(request: Request<T>): Promise<T> {
   const asked = current!;
   try {
-    return await send(asked);
+    return await request(asked.accessToken);
   } catch (error) {
     if (!isSessionExpired(error)) throw error;
 
-    const renewed = await renewSession();
+    const renewed = await renewSession(asked);
     if (renewed.userId !== asked.userId) throw error;
-    return send(renewed);
+    return request(renewed.accessToken);
   }
 }
 
-/** Like `postRenewingToken`, and also tells the system when the session is over. */
-export async function postWithSession<T>(
-  path: string,
-  body?: unknown,
-): Promise<T> {
+/** Like `renewingToken`, and also tells the system when the session is over. */
+async function withSession<T>(request: Request<T>): Promise<T> {
   try {
-    return await postRenewingToken<T>(path, body);
+    return await renewingToken(request);
   } catch (error) {
     if (isSessionOver(error)) sessionOver(error.message);
     throw error;
   }
+}
+
+export function postRenewingToken<T>(path: string, body?: unknown) {
+  return renewingToken((accessToken) => post<T>(path, { body, accessToken }));
+}
+
+export function postWithSession<T>(path: string, body?: unknown) {
+  return withSession((accessToken) => post<T>(path, { body, accessToken }));
+}
+
+export function getWithSession<T>(path: string) {
+  return withSession((accessToken) => get<T>(path, { accessToken }));
 }
 
 function isSessionExpired(error: unknown): error is ApiError {

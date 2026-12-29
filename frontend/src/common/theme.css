@@ -1,20 +1,21 @@
 :root {
+  /* Each color has its light and dark value; `color-scheme` says which one counts. */
   color-scheme: light dark;
 
-  --bg: #f4f4f5;
-  --surface: #ffffff;
-  --ink: #1f2023;
-  --ink-muted: #5a5c62;
-  --line: #e1e1e4;
-  --focus: #1f2023;
-  --field-border: #85868c;
-  --input-bg: #ffffff;
-  --brand-bg: #1f2023;
-  --brand-ink: #ffffff;
-  --brand-hover: #3a3b40;
-  --row-hover: #f7f7f8;
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
+  --bg: light-dark(#f4f4f5, #1a1b1e);
+  --surface: light-dark(#ffffff, #232428);
+  --ink: light-dark(#1f2023, #ececee);
+  --ink-muted: light-dark(#5a5c62, #a9aab0);
+  --line: light-dark(#e1e1e4, #35363b);
+  --focus: light-dark(#1f2023, #ececee);
+  --field-border: light-dark(#85868c, #7a7b82);
+  --input-bg: light-dark(#ffffff, #1c1d20);
+  --brand-bg: light-dark(#1f2023, #ececee);
+  --brand-ink: light-dark(#ffffff, #1f2023);
+  --brand-hover: light-dark(#3a3b40, #ffffff);
+  --row-hover: light-dark(#f7f7f8, #2a2b2f);
+  --danger: light-dark(#b42318, #fda29b);
+  --danger-soft: light-dark(#fef3f2, #3b2322);
 
   --font:
     "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto,
@@ -35,21 +36,11 @@
   --touch-target: 44px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1b1e;
-    --surface: #232428;
-    --ink: #ececee;
-    --ink-muted: #a9aab0;
-    --line: #35363b;
-    --focus: #ececee;
-    --field-border: #7a7b82;
-    --input-bg: #1c1d20;
-    --brand-bg: #ececee;
-    --brand-ink: #1f2023;
-    --brand-hover: #ffffff;
-    --row-hover: #2a2b2f;
-    --danger: #fda29b;
-    --danger-soft: #3b2322;
-  }
+/* The person's choice (NAV-16); without it, the device decides. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
