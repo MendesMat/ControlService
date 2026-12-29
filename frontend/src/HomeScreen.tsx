@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { SignOutButton } from "./auth/SignOutButton";
-import { Notice } from "./common/Notice";
+import { Notice, type NoticeProps } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
 
-type HomeScreenProps = { welcome?: string; onSignOut: () => void };
+type HomeScreenProps = {
+  arrivalNotice?: NoticeProps;
+  onSignOut: () => void;
+};
 
-export function HomeScreen({ welcome, onSignOut }: HomeScreenProps) {
+export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
   const [isWaiting, setIsWaiting] = useState(false);
 
@@ -31,7 +34,7 @@ export function HomeScreen({ welcome, onSignOut }: HomeScreenProps) {
         />
       </TopBar>
       <main className="page">
-        {welcome && <Notice tone="info" message={welcome} />}
+        {arrivalNotice && <Notice {...arrivalNotice} />}
         {failure && <Notice tone="error" message={failure} />}
         <PageTitle>Control Service</PageTitle>
       </main>

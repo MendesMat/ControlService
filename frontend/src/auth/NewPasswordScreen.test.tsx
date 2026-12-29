@@ -346,3 +346,31 @@ test.each([
   expect(isBlocked(saveButton())).toBe(false);
   expect(isBlocked(signOutButton())).toBe(false);
 });
+
+// #144-T32
+test("enters the system when the password was already replaced in another tab", async () => {
+  const message =
+    "Sua senha já foi criada. Para trocá-la, fale com o responsável pelo sistema.";
+  const requests = fakeApi(
+    sessionExpired,
+    temporary,
+    sessionExpired,
+    json(200, {
+      accessToken: "token-renovado",
+      expiresIn: 900,
+      mustChangePassword: false,
+    }),
+    json(403, { code: "forbidden", message }),
+    noContent,
+  );
+
+  const user = await changePassword("uma senha nova");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(title().textContent).toBe("Control Service");
+  await user.click(signOutButton());
+  await screen.findByRole("heading", { name: "Entrar" });
+  expect(requests[5].headers.get("Authorization")).toBe(
+    "Bearer token-renovado",
+  );
+});

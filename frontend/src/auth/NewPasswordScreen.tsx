@@ -14,6 +14,8 @@ type FieldErrors = { password?: string; passwordConfirmation?: string };
 
 type NewPasswordScreenProps = {
   onPasswordChanged: (session: Session) => void;
+  /** Receives the message of the API when there is no temporary password left to replace. */
+  onPasswordAlreadyChanged: (message: string) => void;
   onSignOut: () => void;
 };
 
@@ -21,8 +23,14 @@ function isRefusedFields(error: unknown): error is ApiError {
   return error instanceof ApiError && error.code === "validation_failed";
 }
 
+/** The change is only for who still has the temporary password (AUTH-24). */
+function isAlreadyChanged(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === "forbidden";
+}
+
 export function NewPasswordScreen({
   onPasswordChanged,
+  onPasswordAlreadyChanged,
   onSignOut,
 }: NewPasswordScreenProps) {
   const [password, setPassword] = useState("");
@@ -61,6 +69,8 @@ export function NewPasswordScreen({
       if (isRefusedFields(error)) {
         setIsWaiting(false);
         showFieldErrors(error.details.fields!);
+      } else if (isAlreadyChanged(error)) {
+        onPasswordAlreadyChanged(error.message);
       } else fail(errorMessage(error));
     }
   }

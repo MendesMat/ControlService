@@ -22,7 +22,9 @@ function openingNotice(error: unknown): NoticeProps | null {
   return { tone: "error", message: errorMessage(error) };
 }
 
-type Account = Pick<Session, "mustChangePassword"> & { welcome?: string };
+type Account = Pick<Session, "mustChangePassword"> & {
+  arrivalNotice?: NoticeProps;
+};
 
 export function App() {
   // What the screen needs to know about the session; the token stays in `common/session`.
@@ -50,10 +52,19 @@ export function App() {
 
   function passwordChanged(session: Session) {
     startSession(session);
-    setAccount({
-      mustChangePassword: false,
-      welcome: "Senha criada. Tudo pronto para começar.",
+    enterAfterChange({
+      tone: "info",
+      message: "Senha criada. Tudo pronto para começar.",
     });
+  }
+
+  function enterAfterChange(arrivalNotice: NoticeProps) {
+    setAccount({ mustChangePassword: false, arrivalNotice });
+  }
+
+  /** What was typed here was not saved, so the person reads why, as an error. */
+  function passwordAlreadyChanged(message: string) {
+    enterAfterChange({ tone: "error", message });
   }
 
   /** Back to the sign-in screen, which says why. */
@@ -84,10 +95,13 @@ export function App() {
     return (
       <NewPasswordScreen
         onPasswordChanged={passwordChanged}
+        onPasswordAlreadyChanged={passwordAlreadyChanged}
         onSignOut={signedOut}
       />
     );
   }
 
-  return <HomeScreen welcome={account.welcome} onSignOut={signedOut} />;
+  return (
+    <HomeScreen arrivalNotice={account.arrivalNotice} onSignOut={signedOut} />
+  );
 }
