@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useId, useLayoutEffect } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+} from "react";
 import { Button } from "../common/Button";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { TopBar } from "../common/TopBar";
@@ -44,13 +50,28 @@ export function Workspace({
 
   const activeId = tabs.active?.id;
   useLayoutEffect(() => {
-    if (tabs.focusRequest && activeId !== undefined) {
-      document.getElementById(tabElementId(activeId))?.focus();
-    }
+    if (!tabs.focusRequest || activeId === undefined) return;
+
+    const target =
+      tabs.focusRequest.on === "tab"
+        ? document.getElementById(tabElementId(activeId))
+        : document.querySelector<HTMLElement>(
+            `#${panelElementId(activeId)} h1`,
+          );
+    target?.focus();
   }, [tabs.focusRequest, activeId]);
 
   const activeKey = tabs.active?.screenKey;
   useEffect(() => showAddress(activeKey), [activeKey]);
+
+  const followAddress = useEffectEvent(() =>
+    showAddress(tabs.follow(readAddress(location.hash, screens))),
+  );
+  useEffect(() => {
+    const listen = () => followAddress();
+    window.addEventListener("hashchange", listen);
+    return () => window.removeEventListener("hashchange", listen);
+  }, []);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
   const openScreens = tabs.open.map((tab) => ({

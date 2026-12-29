@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
@@ -271,4 +271,33 @@ test("opens the screen of the address after signing in", async () => {
 
   await screen.findByRole("tab", { name: "Clientes" });
   expect(tabNames()).toEqual(["Clientes"]);
+});
+
+/** Changes the address as the person does in the address bar. */
+async function goTo(hash: string) {
+  await act(async () => {
+    const changed = new Promise((resolve) =>
+      window.addEventListener("hashchange", resolve, { once: true }),
+    );
+    location.hash = hash;
+    await changed;
+  });
+}
+
+// #146-T15
+test("follows the address changed with the system open", async () => {
+  await openTabs("Veículos");
+
+  await goTo("#/comercial/clientes");
+
+  expect(tabNames()).toEqual(["Veículos", "Clientes"]);
+  expect(selectedTab().textContent).toBe("Clientes");
+
+  await goTo("#/gerenciamento/veiculos");
+
+  expect(tabNames()).toEqual(["Veículos", "Clientes"]);
+  expect(selectedTab().textContent).toBe("Veículos");
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "Veículos" }),
+  );
 });

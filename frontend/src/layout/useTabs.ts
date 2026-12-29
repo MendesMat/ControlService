@@ -8,7 +8,7 @@ type Tabs = {
   activeId: number | null;
   nextId: number;
   /** Set when the focus has to go somewhere that does not take it by itself. */
-  focusRequest: { on: "tab" } | null;
+  focusRequest: { on: "tab" | "title" } | null;
   /** Why the last screen asked for did not open. */
   notice: string;
 };
@@ -41,6 +41,25 @@ function opened(tabs: Tabs, screenKey: string): Tabs {
   };
 }
 
+/** An address goes to the tab that already shows its screen, or opens one (NAV-13). */
+function followed(tabs: Tabs, route: Route): Tabs {
+  if (typeof route === "string") return tabs;
+
+  const showing = (tab: Tab) => tab.screenKey === route.screenKey;
+  if (tabs.open.some((tab) => tab.id === tabs.activeId && showing(tab))) {
+    return tabs;
+  }
+  const already = tabs.open.find(showing);
+  if (!already) return opened(tabs, route.screenKey);
+
+  return {
+    ...tabs,
+    activeId: already.id,
+    focusRequest: { on: "title" },
+    notice: "",
+  };
+}
+
 /** Closing the active tab goes to the one on its right or, without it, on its left (NAV-10). */
 function closed(tabs: Tabs, id: number): Tabs {
   const position = tabs.open.findIndex((tab) => tab.id === id);
@@ -67,7 +86,15 @@ function openedAt(route: Route): Tabs {
 export function useTabs(openingRoute: Route) {
   const [tabs, setTabs] = useState(() => openedAt(openingRoute));
 
+  /** Returns the screen of the tab left active, for the address to go back to it. */
+  function follow(route: Route) {
+    const next = followed(tabs, route);
+    setTabs(next);
+    return next.open.find((tab) => tab.id === next.activeId)?.screenKey;
+  }
+
   return {
+    follow,
     open: tabs.open,
     active: tabs.open.find((tab) => tab.id === tabs.activeId),
     focusRequest: tabs.focusRequest,
