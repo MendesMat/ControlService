@@ -1,6 +1,6 @@
 /**
- * Replaces `matchMedia`, which jsdom does not have: says whether the device prefers the dark
- * theme and whether its screen is narrow.
+ * Replaces `matchMedia`, so a test chooses whether the device prefers the dark theme and
+ * whether its screen is narrow.
  */
 export function fakeDevice({ dark = false, narrow = false } = {}) {
   const matches = (query: string) =>

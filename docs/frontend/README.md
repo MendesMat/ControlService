@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change and a plain page with Sair:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change and the frame of the system (top bar, menu by permission and home screen), with every screen still under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -9,15 +9,15 @@ Back-end work does not need this document: the contract between both sides is in
 | Path | Content |
 |---|---|
 | `frontend/src/App.tsx` | Puts the system together, as `Program.cs` does in the back-end, and may import everything |
-| `frontend/src/HomeScreen.tsx` | The plain page shown after sign-in, with **Sair**. It is part of putting the system together, like `App.tsx` |
+| `frontend/src/layout/` | The frame of the system shown after sign-in: top bar, side menu with the screen search, theme button, home screen and the screen under construction. It reads `GET /api/v1/me` and `GET /api/v1/screens`. It puts features inside the frame, so it may import them |
 | `frontend/src/auth/` | The sign-in and new password screens, the **Sair** button and the calls `signIn`, `changePassword` and `signOut` |
 | `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, notice, title, top bar, colors and measures |
-| `frontend/src/testing/` | The hand-written substitutes of `fetch` and `navigator.locks` used by the tests |
+| `frontend/src/testing/` | The hand-written substitutes of `fetch`, `navigator.locks` and `matchMedia` used by the tests, and the menu data they answer with |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
 | `frontend/package.json` | Packages, their versions and the commands |
 
-There is one folder per feature, with the names of the back-end. `common/` imports no feature, and a feature imports no other feature. The four layers of the back-end are not copied here: the business rules live only there (CNV-01).
+There is one folder per feature, with the names of the back-end, and `layout/` for the frame. `common/` imports no feature and no frame, and a feature imports no other feature. The four layers of the back-end are not copied here: the business rules live only there (CNV-01).
 
 The project needs Node.js 24. Run the commands from `frontend/`, after `npm ci`:
 
@@ -48,7 +48,33 @@ Its access screens follow the model with e-mail links, postponed on 2026-10-05. 
 
 The menu is a list of areas, each with name, icon and screens. Each screen declares its **key** and **name** explicitly ([screen keys](../product/overview.md#screen-keys)).
 
-The menu shows only the screens the person can access and hides areas without any visible screen (PERM-08). It has a screen search, "Buscar tela…" (NAV-01).
+The menu shows only the screens the person can access and hides areas without any visible screen (PERM-08). It has a screen search, "Buscar tela…" (NAV-01). Areas and screens come from `GET /api/v1/screens`, in the order of the API; each area has an icon, drawn in `layout/Icon.tsx`. Areas start closed and only one stays open at a time; opening a screen keeps its area open. During a search the areas with results are open, clicking one of them clears the search and opens it, and Enter with a blank search does nothing. Someone without any screen sees an empty menu, without the search (PERM-10).
+
+Until the tabs ([issue 146](https://github.com/MendesMat/ControlService/issues/146)), the screen chosen replaces the previous one and the page address does not change.
+
+### Rules of the frame
+
+| ID | Rule |
+|---|---|
+| NAV-15 | **Menu button.** It hides or shows the side menu. On a computer the choice is kept in `control-service:sidebar-hidden`. Up to 900 px wide, the menu starts closed, opens over the content, closes when a screen is chosen and does not change the choice. |
+| NAV-16 | **Theme button.** It switches between light and dark and keeps the choice in `control-service:theme`. Without a choice, or with any other value stored, the system follows the device. The choice also applies to the sign-in screen. |
+| NAV-17 | **Loading the menu.** After signing in, resuming the session or changing the temporary password, the page reads who is signed in and the screens. Meanwhile it shows "Control Service" and "Carregando…"; if it fails, the message of the error, **Tentar de novo** and **Sair**. With a mandatory change, it reads only after it. |
+| NAV-18 | **Screen under construction.** Every screen not built yet, Usuários and Permissões included for now, shows its name, its area and "Tela em construção". |
+
+### Texts of the frame
+
+| Situation | Text |
+|---|---|
+| Title of the home screen | Olá, *{primeiro nome}* |
+| Home screen | Escolha uma tela no menu para começar. |
+| Menu did not load | Tentar de novo |
+| Menu button | Menu |
+| Name of the menu for screen readers | Menu principal |
+| Name of the search field | Buscar tela |
+| Search without results | Nenhuma tela encontrada para “*{busca}*”. Confira a escrita ou apague a busca. |
+| Theme button | Mudar para tema escuro / Mudar para tema claro |
+| Below the title of a screen | Área: *{área}* |
+| Screen under construction | **Tela em construção** Esta tela ainda não tem conteúdo. Ela já está no lugar certo do menu e será preenchida nas próximas etapas. |
 
 ## Tabs and navigation
 
@@ -97,7 +123,7 @@ Stored in each person's `localStorage`; not business data.
 
 ## Themes and colors
 
-Every color and measure is a CSS variable in [`common/theme.css`](../../frontend/src/common/theme.css). The theme follows the device, light or dark; the button that lets the person choose comes with the top bar of [issue 145](https://github.com/MendesMat/ControlService/issues/145). The main color tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` and `--field-border` (borders) and `--danger*` (errors and deletions). The font is Atkinson Hyperlegible, served by the system itself; if it fails to load, the browser falls back to the system font.
+Every color and measure is a CSS variable in [`common/theme.css`](../../frontend/src/common/theme.css). Each color declares its light and dark values with `light-dark()`: the theme follows the device unless the person chose one with the theme button (NAV-16). The main color tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` and `--field-border` (borders) and `--danger*` (errors and deletions). The font is Atkinson Hyperlegible, served by the system itself; if it fails to load, the browser falls back to the system font.
 
 Use only these measures:
 
@@ -115,10 +141,10 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 ## Access and session
 
 - **Token.** `common/session.ts` keeps the access token in memory only, renews it when the page opens and when the API answers `session_expired` (AUTH-17), and tells `App.tsx` when the session is over. One renewal runs at a time, across the tabs of the browser too (Web Locks).
-- **One person per browser** (AUTH-41). On a sign-in, `common/session.ts` sends the `userId`, and nothing else, to the other tabs (`BroadcastChannel`). A tab with another person's session forgets its token and goes back to the sign-in screen.
+- **One person per browser** (AUTH-41). On every session that arrives (sign-in, password change and renewal), `common/session.ts` sends the `userId`, and nothing else, to the other tabs (`BroadcastChannel`). A tab with another person's session forgets its token and goes back to the sign-in screen.
 - **Browsers, in the local environment.** The refresh cookie is `Secure`, and the page is served at `http://localhost:5173`: Safari does not accept such a cookie there, so a reload signs the person out. Only a Chromium browser was checked; Firefox was not. In the published system, over HTTPS, this does not apply.
 - **Sign-in screen.** While nobody is signed in, the sign-in screen replaces everything. Below it, the demo notice (AUTH-13).
-- **Top bar.** With someone signed in, it shows the person's initials and display name, and **Sair**. Signing out with unsaved changes asks for confirmation.
+- **Top bar.** With someone signed in, it shows **Menu**, the theme button, the person's initials and display name, and **Sair**. The initials are the first letters of the first and last names, or the first two letters of a single name. Below 600 px the display name is read only by screen readers. Signing out with unsaved changes asks for confirmation.
 - **Session ended.** If the session ends or the account is deactivated, the sign-in screen appears **over** the system without closing the tabs. If the same person signs in again, everything is where it was, including unsaved forms. If someone else signs in, the tabs are replaced by theirs (NAV-14).
 
 ## Record forms
