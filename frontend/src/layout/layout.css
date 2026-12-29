@@ -140,6 +140,67 @@
   color: var(--ink-muted);
 }
 
+/* One row that scrolls to the side when the tabs do not fit. */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+
+.tab:has([aria-selected="true"]) {
+  background: var(--surface);
+  box-shadow: inset 0 3px 0 var(--ink);
+}
+
+.tab-name,
+.tab-close {
+  min-height: var(--touch-target);
+  font: inherit;
+  color: var(--ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.tab-name {
+  padding: 0 var(--space-2) 0 var(--space-4);
+  white-space: nowrap;
+}
+
+.tab-name[aria-selected="true"] {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tab-close {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+}
+
+.tab:hover,
+.tab-close:hover {
+  background: var(--row-hover);
+}
+
+/* Inside the bar, an outline outside the item would be cut off by the scroll. */
+.tab-name:focus-visible,
+.tab-close:focus-visible {
+  outline-offset: -3px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

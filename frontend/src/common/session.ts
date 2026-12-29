@@ -19,8 +19,11 @@ export function onSessionOver(listener: (message: string) => void) {
   sessionOver = listener;
 }
 
+let sessionsLeft = 0;
+
 export function forgetSession() {
   current = null;
+  sessionsLeft += 1;
 }
 
 // The cookie is one per browser, so only one person stays signed in: who signed in last.
@@ -60,6 +63,25 @@ export function renewSession(stale = current): Promise<Session> {
 type Request<T> = (accessToken: string) => Promise<T>;
 
 /**
+ * AUTH-41: once the page leaves a session, nothing it asked for before counts anymore. The answer
+ * to what was asked until now is then discarded: it never settles, and nothing acts on it.
+ */
+function discardingAfterLeaving() {
+  const leftWhenAsked = sessionsLeft;
+  const hasLeft = () => sessionsLeft !== leftWhenAsked;
+  const never = () => new Promise<never>(() => {});
+
+  return <T>(answer: Promise<T>): Promise<T> =>
+    answer.then(
+      (value) => (hasLeft() ? never() : value),
+      (error) => {
+        if (hasLeft()) return never();
+        throw error;
+      },
+    );
+}
+
+/**
  * Sends a request of someone signed in. When the token has expired, renews it and repeats the
  * request once. Never renews by timer or by the clock: only the API says that a token stopped
  * being valid. When the renewal brings another person, the request is not repeated, so it never
@@ -67,14 +89,16 @@ type Request<T> = (accessToken: string) => Promise<T>;
  */
 async function renewingToken<T>(request: Request<T>): Promise<T> {
   const asked = current!;
+  const unlessLeft = discardingAfterLeaving();
+
   try {
-    return await request(asked.accessToken);
+    return await unlessLeft(request(asked.accessToken));
   } catch (error) {
     if (!isSessionExpired(error)) throw error;
 
-    const renewed = await renewSession(asked);
+    const renewed = await unlessLeft(renewSession(asked));
     if (renewed.userId !== asked.userId) throw error;
-    return request(renewed.accessToken);
+    return unlessLeft(request(renewed.accessToken));
   }
 }
 

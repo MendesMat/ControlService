@@ -5,12 +5,15 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import {
   fakeApi,
+  fakeRead,
   json,
   networkFailure,
   noAnswerYet,
   noContent,
 } from "./testing/fakeApi";
 import { fakeLocks } from "./testing/fakeLocks";
+import { catalog, me } from "./testing/menu";
+import { session } from "./testing/system";
 
 beforeEach(fakeLocks);
 
@@ -214,13 +217,6 @@ test("allows signing out again after a failure", async () => {
 
 // #144-T34
 test("signs out without ending the session of another person", async () => {
-  const session = (userId: string) =>
-    json(200, {
-      userId,
-      accessToken: `token-${userId}`,
-      expiresIn: 900,
-      mustChangePassword: false,
-    });
   const requests = fakeApi(session("ana"), sessionExpired, session("bruno"));
 
   await openAndSignOut();
@@ -332,4 +328,222 @@ test("tells the other tabs when the session is resumed", async () => {
 
   await vi.waitFor(() => expect(otherTabs.heard).toEqual([{ userId: "ana" }]));
   otherTabs.close();
+});
+
+// #146-T21
+test.each([
+  ["session_expired", sessionEndedMessage],
+  [
+    "account_inactive",
+    "Este acesso está desativado. Fale com o responsável pelo sistema.",
+  ],
+])(
+  "discards a late answer of the previous person (%s)",
+  async (code, message) => {
+    fakeApi(
+      session("ana"),
+      sessionExpired,
+      session("bruno"),
+      // Only used if the late answer wrongly renews the session of Bruno.
+      session("bruno"),
+    );
+    let answerAna = () => {};
+    const late = () =>
+      new Promise<Response>((resolve) => {
+        answerAna = () =>
+          resolve(Response.json({ code, message }, { status: 401 }));
+      });
+    fakeRead("/api/v1/me", late, json(200, me("Bruno Lima")));
+    fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByLabelText("Login"), "bruno.lima");
+    await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+    await screen.findByText("Bruno Lima");
+
+    await act(async () => {
+      answerAna();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(signOutButton()).toBeDefined();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByLabelText("Login")).toBeNull();
+  },
+);
+
+/** An answer that only arrives when the test releases it. */
+function held(status: number, body: unknown) {
+  let release = () => {};
+  const answer = () =>
+    new Promise<Response>((resolve) => {
+      release = () =>
+        resolve(
+          new Response(body === null ? null : JSON.stringify(body), { status }),
+        );
+    });
+  return { answer, release: () => release() };
+}
+
+const heldRefusal = () =>
+  held(401, { code: "session_expired", message: sessionEndedMessage });
+
+/** Lets a released answer, and all that follows from it, reach the page. */
+const arrive = (release: () => void) =>
+  act(async () => {
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+async function signIn(
+  user: ReturnType<typeof userEvent.setup>,
+  login: string,
+  name: string,
+) {
+  await user.type(await screen.findByLabelText("Login"), login);
+  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+  await screen.findByText(name);
+}
+
+function isStillSignedIn() {
+  expect(signOutButton()).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByLabelText("Login")).toBeNull();
+}
+
+// #146-T23
+test.each([
+  ["another person", "bruno", "Bruno Lima", "bruno.lima"],
+  ["the same person again", "ana", "Ana Souza", "ana.souza"],
+])(
+  "discards a late renewal of the previous session (%s enters)",
+  async (_, userId, name, login) => {
+    const late = heldRefusal();
+    fakeApi(session("ana"), sessionExpired, late.answer, session(userId));
+    fakeRead("/api/v1/me", sessionExpired, json(200, me(name)));
+    fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
+    const user = userEvent.setup();
+    render(<App />);
+    await signIn(user, login, name);
+
+    await arrive(late.release);
+
+    isStillSignedIn();
+  },
+);
+
+// #146-T24
+test("discards a late answer to the repeated request of the previous person", async () => {
+  const late = heldRefusal();
+  fakeApi(session("ana"), session("ana"), session("bruno"));
+  fakeRead(
+    "/api/v1/me",
+    sessionExpired,
+    late.answer,
+    json(200, me("Bruno Lima")),
+  );
+  fakeRead(
+    "/api/v1/screens",
+    sessionExpired,
+    sessionExpired,
+    json(200, catalog),
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  await signIn(user, "bruno.lima", "Bruno Lima");
+
+  await arrive(late.release);
+
+  isStillSignedIn();
+});
+
+/** A third request of Ana waits for its turn to renew while another person comes in. */
+async function renewalQueuedInTheSameTab() {
+  const user = userEvent.setup();
+  const oldScreens = heldRefusal();
+  const first = heldRefusal();
+  const second = heldRefusal();
+  fakeApi(session("ana"), first.answer, second.answer, session("bruno"));
+  fakeRead(
+    "/api/v1/me",
+    networkFailure,
+    sessionExpired,
+    json(200, me("Bruno Lima")),
+  );
+  fakeRead(
+    "/api/v1/screens",
+    oldScreens.answer,
+    sessionExpired,
+    json(200, catalog),
+  );
+  render(<App />);
+
+  await user.click(
+    await screen.findByRole("button", { name: "Tentar de novo" }),
+  );
+  await arrive(oldScreens.release);
+  await arrive(first.release);
+  await signIn(user, "bruno.lima", "Bruno Lima");
+  await arrive(second.release);
+}
+
+async function renewalQueuedWithAnotherTab() {
+  const user = userEvent.setup();
+  const first = heldRefusal();
+  const requests = fakeApi(session("ana"), first.answer, session("bruno"));
+  fakeRead("/api/v1/me", sessionExpired, json(200, me("Bruno Lima")));
+  fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
+  render(<App />);
+  // The menu only shows after the renewal, so what says that it was asked for is the request.
+  await vi.waitFor(() => expect(requests).toHaveLength(4));
+
+  signInElsewhere("carla");
+  await signIn(user, "bruno.lima", "Bruno Lima");
+  await arrive(first.release);
+}
+
+/** The repeated request of Ana is answered after she has signed in again. */
+async function repeatedRequestOfTheSamePerson() {
+  const user = userEvent.setup();
+  const repeated = heldRefusal();
+  fakeApi(session("ana"), session("ana"), session("ana"));
+  fakeRead("/api/v1/me", sessionExpired, repeated.answer, json(200, me()));
+  fakeRead(
+    "/api/v1/screens",
+    sessionExpired,
+    sessionExpired,
+    json(200, catalog),
+  );
+  render(<App />);
+
+  await signIn(user, "ana.souza", "Ana Souza");
+  await arrive(repeated.release);
+}
+
+// #146-T27
+test.each([
+  ["a renewal queued in the same tab", renewalQueuedInTheSameTab],
+  ["a renewal queued with another tab", renewalQueuedWithAnotherTab],
+  ["a repeated request of the same person", repeatedRequestOfTheSamePerson],
+])("discards what was asked before leaving a session (%s)", async (_, run) => {
+  await run();
+
+  isStillSignedIn();
+});
+
+// #146-T28
+test("discards a late sign-out of the previous session", async () => {
+  const user = userEvent.setup();
+  const signOut = held(204, null);
+  fakeApi(session("ana"), signOut.answer, session("bruno"));
+  fakeRead("/api/v1/me", json(200, me()), json(200, me("Bruno Lima")));
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
+
+  signInElsewhere("carla");
+  await signIn(user, "bruno.lima", "Bruno Lima");
+  await arrive(signOut.release);
+
+  isStillSignedIn();
+  expect(screen.queryByRole("status")).toBeNull();
 });

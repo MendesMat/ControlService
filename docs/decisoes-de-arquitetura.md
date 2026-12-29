@@ -859,7 +859,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ## Bloco E — Front-end
 
-As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página e a troca da senha temporária. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
+As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu e as abas dentro do sistema. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
@@ -902,6 +902,18 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 - **Onde ver no código:** [App.tsx](../frontend/src/App.tsx), [layout](../frontend/src/layout/), [auth](../frontend/src/auth/) e [common](../frontend/src/common/).
 - **Em uma frase:** organizo o front-end por funcionalidade, como o back-end, e o que é comum não depende de nenhuma.
+
+### 38. Abas e rotas sem pacote
+
+1. **O que é.** As abas dentro do sistema e o endereço de cada tela são código do próprio projeto, sem um pacote de *rotas* (a biblioteca que decide qual tela mostrar para cada endereço, como o React Router). O endereço fica depois do `#`, como em `#/comercial/clientes`: essa parte não vai para o servidor, que assim não precisa responder a cada endereço de tela. Todas as abas continuam *montadas* (existindo na página), e só a ativa aparece.
+2. **Que problema resolve.** Várias telas ficam abertas ao mesmo tempo, cada uma com o que a pessoa digitou. Um pacote de rotas parte de outra ideia: um endereço mostra uma tela.
+3. **O que acontece sem isso.** Com um pacote, seria preciso contorná-lo para manter as outras telas vivas. Sem as abas montadas, cada tela teria de guardar os seus campos à parte.
+4. **Quanto custa.** O projeto mantém e testa a leitura do endereço, e terá de acrescentar os endereços `/novo` e `/{id}` e o histórico de cada aba. Quinze telas montadas ocupam mais memória que uma.
+5. **Alternativas mais simples.** Não ter endereço por tela (a primeira versão do menu já funcionava assim): recarregar a página voltaria sempre ao início.
+6. **Por que escolhemos assim.** São poucas linhas, e o dono consegue explicar cada uma.
+
+- **Onde ver no código:** [routes.ts](../frontend/src/layout/routes.ts), [useTabs.ts](../frontend/src/layout/useTabs.ts) e [Workspace.tsx](../frontend/src/layout/Workspace.tsx).
+- **Em uma frase:** como várias telas ficam abertas juntas, as abas e as rotas são código meu, e cada aba continua montada.
 
 ## Antes de ir para o mundo real
 

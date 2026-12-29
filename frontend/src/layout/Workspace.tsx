@@ -1,0 +1,173 @@
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+} from "react";
+import { Button } from "../common/Button";
+import { Notice, type NoticeProps } from "../common/Notice";
+import { TopBar } from "../common/TopBar";
+import { allowedAreas } from "./allowedAreas";
+import { HomePage } from "./HomePage";
+import { Icon } from "./Icon";
+import { initials } from "./initials";
+import { Menu } from "./Menu";
+import type { MenuData, OpenScreen } from "./menuApi";
+import { ScreenDenied } from "./ScreenDenied";
+import { ScreenPlaceholder } from "./ScreenPlaceholder";
+import { readAddress, showAddress } from "./routes";
+import { TabBar } from "./TabBar";
+import { panelElementId, tabElementId } from "./tabIds";
+import { ThemeButton } from "./ThemeButton";
+import { useSideMenu } from "./useSideMenu";
+import { useTabs } from "./useTabs";
+import "./layout.css";
+
+type WorkspaceProps = {
+  menu: MenuData;
+  arrivalNotice?: NoticeProps;
+  failure: string;
+  /** Called when a tab is opened, switched or closed, for the notices above them to go. */
+  onTabChange: () => void;
+  signOutButton: ReactNode;
+};
+
+/** The system with the menu loaded: top bar, side menu, tabs and their screens. */
+export function Workspace({
+  menu,
+  arrivalNotice,
+  failure,
+  onTabChange,
+  signOutButton,
+}: WorkspaceProps) {
+  const sideMenu = useSideMenu();
+  const menuId = useId();
+  const screens = new Map(
+    menu.areas.flatMap((area) =>
+      area.screens.map((screen) => [
+        screen.key,
+        { ...screen, areaLabel: area.label },
+      ]),
+    ),
+  );
+  const tabs = useTabs(readAddress(location.hash, screens), onTabChange);
+
+  const activeId = tabs.active?.id;
+  useLayoutEffect(() => {
+    if (!tabs.focusRequest || activeId === undefined) return;
+
+    const target =
+      tabs.focusRequest.on === "tab"
+        ? document.getElementById(tabElementId(activeId))
+        : document.querySelector<HTMLElement>(
+            `#${panelElementId(activeId)} h1`,
+          );
+    target?.focus();
+  }, [tabs.focusRequest, activeId]);
+
+  const activeKey = tabs.active?.screenKey;
+  useEffect(() => showAddress(activeKey), [activeKey]);
+
+  const followAddress = useEffectEvent(() =>
+    showAddress(tabs.follow(readAddress(location.hash, screens))),
+  );
+  useEffect(() => {
+    const listen = () => followAddress();
+    window.addEventListener("hashchange", listen);
+    return () => window.removeEventListener("hashchange", listen);
+  }, []);
+
+  const areas = allowedAreas(menu.areas, menu.person.levels);
+  const allowedKeys = new Set(
+    areas.flatMap((area) => area.screens.map((screen) => screen.key)),
+  );
+  const openScreens = tabs.open.map((tab) => ({
+    ...tab,
+    screen: screens.get(tab.screenKey)!,
+  }));
+
+  function showScreen(chosen: OpenScreen) {
+    tabs.openTab(chosen.key);
+    sideMenu.closeOnTop();
+  }
+
+  return (
+    <div className="system">
+      <TopBar
+        start={
+          <Button
+            type="button"
+            variant="secondary"
+            aria-controls={menuId}
+            aria-expanded={sideMenu.isVisible}
+            onClick={sideMenu.toggle}
+          >
+            <Icon name="menu" />
+            Menu
+          </Button>
+        }
+      >
+        <ThemeButton />
+        <span className="person">
+          <span className="person-initials" aria-hidden="true">
+            {initials(menu.person.displayName)}
+          </span>
+          <span className="person-name">{menu.person.displayName}</span>
+        </span>
+        {signOutButton}
+      </TopBar>
+      <div className="system-body">
+        <Menu
+          id={menuId}
+          hidden={!sideMenu.isVisible}
+          areas={areas}
+          currentKey={activeKey}
+          onOpen={showScreen}
+        />
+        <div className="system-content">
+          {openScreens.length > 0 && (
+            <TabBar
+              tabs={openScreens.map((tab) => ({
+                ...tab,
+                name: tab.screen.label,
+              }))}
+              activeId={activeId}
+              onSelect={tabs.selectTab}
+              onClose={tabs.closeTab}
+            />
+          )}
+          <main className="page">
+            {arrivalNotice && <Notice {...arrivalNotice} />}
+            {failure && <Notice tone="error" message={failure} />}
+            {tabs.notice && <Notice tone="error" message={tabs.notice} />}
+            {openScreens.length === 0 && (
+              <HomePage
+                displayName={menu.person.displayName}
+                hasScreens={areas.length > 0}
+              />
+            )}
+            {openScreens.map((tab) => (
+              <div
+                key={tab.id}
+                role="tabpanel"
+                id={panelElementId(tab.id)}
+                aria-labelledby={tabElementId(tab.id)}
+                hidden={tab.id !== tabs.active?.id}
+              >
+                {allowedKeys.has(tab.screenKey) ? (
+                  <ScreenPlaceholder
+                    label={tab.screen.label}
+                    areaLabel={tab.screen.areaLabel}
+                  />
+                ) : (
+                  <ScreenDenied label={tab.screen.label} />
+                )}
+              </div>
+            ))}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
