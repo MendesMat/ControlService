@@ -13,6 +13,15 @@ import {
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
 import { catalog, me } from "../testing/menu";
+import {
+  areaButton,
+  menuNav,
+  openMenu,
+  openSystem,
+  screenButton,
+  session,
+  title,
+} from "../testing/system";
 
 beforeEach(() => {
   fakeLocks();
@@ -20,20 +29,6 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
 });
-
-const session = (userId = "ana", mustChangePassword = false) =>
-  json(200, {
-    userId,
-    accessToken: `token-${userId}`,
-    expiresIn: 900,
-    mustChangePassword,
-  });
-
-/** Opens the system with a session already there and waits for the home screen. */
-async function openSystem() {
-  render(<App />);
-  await screen.findByRole("button", { name: "Sair" });
-}
 
 // #145-T04
 test("shows the name of the person signed in", async () => {
@@ -63,8 +58,6 @@ test.each([
 
   expect(await screen.findByText(initials)).toBeDefined();
 });
-
-const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 // #145-T07
 test("shows that it is loading while reading the menu", async () => {
@@ -155,27 +148,11 @@ test("asks for the new password before reading the menu", async () => {
   ]);
 });
 
-const menuNav = () =>
-  screen.getByRole("navigation", { name: "Menu principal" });
-
 /** The names of the buttons of the menu, areas and screens, as shown. */
 const menuItems = () =>
   within(menuNav())
     .queryAllByRole("button")
     .map((button) => button.textContent);
-
-const areaButton = (name: string) =>
-  within(menuNav()).getByRole("button", { name });
-
-/** Opens the system for someone with the given levels on the screens. */
-async function openMenu(levels?: Record<string, string>) {
-  fakeApi(session());
-  fakeRead("/api/v1/me", json(200, me("Ana Souza", levels)));
-  const user = userEvent.setup();
-  render(<App />);
-  await screen.findByRole("navigation", { name: "Menu principal" });
-  return user;
-}
 
 // #145-T12
 test("shows only the screens with access and the areas with a screen", async () => {
@@ -318,9 +295,6 @@ test("opens the area clicked during a search", async () => {
     false,
   ]);
 });
-
-const screenButton = (name: string) =>
-  within(menuNav()).getByRole("button", { name });
 
 // #145-T22
 test("opens the screens of the menu", async () => {
