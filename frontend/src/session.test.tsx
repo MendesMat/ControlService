@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "./App";
 import {
@@ -114,3 +115,17 @@ test.each([
     expect(title()).toBe("Entrar");
   },
 );
+
+// #144-T06
+test("renews only once when the page asks twice at the same time", async () => {
+  const requests = fakeApi(resumed);
+
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  await screen.findByRole("button", { name: "Sair" });
+
+  expect(requests).toHaveLength(1);
+});
