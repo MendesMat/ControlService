@@ -11,7 +11,7 @@ The strategy is in decisions 26 to 28 of the [decisions document](../../decisoes
 | `ControlService.Api.IntegrationTests` | Real HTTP calls, authentication, authorization, persistence; also unit tests of the API's own helpers, such as the `Error` → Problem Details table (`Common/ErrorResultsTests.cs`), since there is no API unit test project | `WebApplicationFactory`, Testcontainers (PostgreSQL) |
 | `ControlService.ArchitectureTests` | Dependency rules between layers | None |
 
-The front-end tests are apart: Vitest and Testing Library, in `frontend/src/`, next to the component they cover. Run them from `frontend/` with `npm test`; `npm run check` also formats, lints and builds. Assert on what the person sees (role, text), not on component internals. The tests of a screen render the whole system (`App`), act with `@testing-library/user-event`, and replace `fetch` with `testing/fakeApi.ts`, which records each request and gives the prepared answers in order; there is no mock package.
+The front-end tests are apart: Vitest and Testing Library, in `frontend/src/`, next to the component they cover. Run them from `frontend/` with `npm test`; `npm run check` also formats, lints and builds. Assert on what the person sees (role, text), not on component internals. The tests of a screen render the whole system (`App`), act with `@testing-library/user-event`, and replace `fetch` with `testing/fakeApi.ts`, which records each request and gives the prepared answers in order; there is no mock package. Opening the system sends a refresh, so every such test prepares its answer first. jsdom has no `navigator.locks`: each test file installs `testing/fakeLocks.ts` before each test.
 
 Framework of the .NET projects: xUnit v3 on Microsoft.Testing.Platform, assertions with Shouldly. Common packages come from `tests/Directory.Build.props`; do not repeat them in each project.
 
@@ -58,7 +58,7 @@ dotnet test --solution ControlService.slnx --coverage --coverage-output-format c
 
 Effective permission: `Denied` in one profile and `Editor` in another gives `Editor`; a screen missing from a profile counts as `Denied`; the Gerenciador profile gives `Manager` on every screen, including new ones; an unknown profile id is ignored; no profiles gives `Denied` everywhere.
 
-Account flows: an unknown login and a wrong password get the same error; a refresh token works once, and the old one stops working; a session ends after 8 hours without action; changing the password ends every session; while the password change is mandatory, every endpoint except `me`, sign-out and change-password answers 401 `password_change_required`; no password, token or cookie reaches a log.
+Account flows: an unknown login and a wrong password get the same error; a refresh token works once, and the old one stops working; a session ends after 6 hours without action; changing the password ends every session; while the password change is mandatory, every endpoint except `me`, sign-out and change-password answers 401 `password_change_required`; no password, token or cookie reaches a log.
 
 Every endpoint, from issue #9 on: one allowed and one denied path for its minimum level; the 409 concurrency path for updates.
 

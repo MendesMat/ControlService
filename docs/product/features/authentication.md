@@ -6,7 +6,7 @@ Signing in, temporary passwords, lockout and sessions. The account data itself (
 - **Decisions:** in the [decisions document](../../decisoes-de-arquitetura.md): 16 (system records), 18 (Identity), 19 (access token), 20 (sessions), 21 (temporary password and the Admin demo account), 22 (lockout and rate limiting).
 - **Read with:** [conventions](../conventions.md), [API conventions](../../api/conventions.md).
 
-**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63), and it is never locked out (AUTH-36, #97). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). On screen, only the sign-in and the sign-out exist so far (AUTH-07, AUTH-13, AUTH-37, AUTH-38, issue #143); keeping the session after a reload and the screen of the mandatory change come next.
+**Already built.** Every operation of this document. A user registered through `createUser` is created active with a temporary password and the mandatory change (AUTH-02, AUTH-14, issue #11), and the Admin is the demo account, `admin`/`admin123` with no mandatory change, with the messages of this document (AUTH-13 to AUTH-15, AUTH-24, AUTH-25, #63), and it is never locked out (AUTH-36, #97). A password can be reset (AUTH-29, AUTH-31 to AUTH-34, #62), and a sign-in or password change that crosses it leaves no session and never replaces the new temporary password (AUTH-35, #120, #123), except in the short window of the known limitation under [Credentials](#credentials). On screen: the sign-in and the sign-out (AUTH-07, AUTH-13, AUTH-37, AUTH-38, issue #143), the session kept after a reload and renewed when the access token expires (AUTH-17, AUTH-27, AUTH-39) and the screen of the mandatory change (AUTH-14, AUTH-40), the last two from issue #144.
 
 Access by e-mail (activation links, "Esqueci minha senha") is postponed until the product cycle is closed; the rules that described it are retired below.
 
@@ -66,9 +66,7 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 
 | ID | Rule |
 |---|---|
-| AUTH-38 | **Sair** ends the session on the server and shows the sign-in screen with *"Você saiu do sistema."*. A 401 answer has the same result, since there is no session left to end. On any other failure the person stays signed in and sees why: the system never says that someone left while the session may still be open. |
-
-**Known limitation.** The access token lasts 15 minutes and the session 8 hours (AUTH-17). After the first 15 minutes, **Sair** receives a 401 while the session is still open on the server. Nothing resumes a session yet, so this has no effect today. [Issue 144](https://github.com/MendesMat/ControlService/issues/144), which resumes the session when the page opens, renews the token before signing out.
+| AUTH-38 | **Sair** ends the session on the server and shows the sign-in screen with *"Você saiu do sistema."*. A 401 answer has the same result, since there is no session left to end. On any other failure the person stays signed in and sees why: the system never says that someone left while the session may still be open. With an expired access token, **Sair** first renews it, so that the session really ends on the server; a 401 on that renewal has the same result as signing out (AUTH-17). |
 
 ## Passwords
 
@@ -76,17 +74,21 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 |---|---|
 | AUTH-16 | A password has at least **8 characters**, with no requirement for symbols or digits: long passwords are safer and easier to remember than short complicated ones. The person creating their own password types it twice to confirm. Passwords are never trimmed: spaces are part of the password. The same minimum applies to a temporary password. |
 | AUTH-25 | The new password must be different from the temporary one: *"A nova senha precisa ser diferente da senha temporária."* (field `password`) |
+| AUTH-40 | The screen "Crie uma senha nova" replaces every other screen while the change is mandatory, and keeps **Sair**. Only the server checks the password rules. Its messages appear below the fields, and the person is taken to the first field with an error; with only two fields, there is no summary at the top (CNV-18). Typing in "Senha nova" removes the messages of both fields; typing in "Digite a senha de novo" removes only its own. |
 
 ## Sessions
 
 | ID | Rule |
 |---|---|
-| AUTH-17 | A session ends after **8 hours without any action**. In the back-end: a 15-minute access token kept only in the page's memory, and a refresh token in an `HttpOnly` cookie, valid for 8 hours from the last refresh and rotated on each use (decisions 19 and 20). The front-end refreshes only when it needs to make a request, never on a timer. |
+| AUTH-17 | A session ends after **6 hours without any action**. In the back-end: a 15-minute access token kept only in the page's memory, and a refresh token in an `HttpOnly` cookie, valid for 6 hours from the last refresh and rotated on each use (decisions 19 and 20). The front-end refreshes only when it needs to make a request: when the page opens, and when a request is answered `session_expired`, which it then repeats once. It never refreshes on a timer or by the clock, and it makes one refresh at a time, across the tabs of the browser too. |
+| AUTH-39 | While the page checks, on opening, whether there is a session, it shows the title "Control Service" and *"Carregando…"*. With a session, the person goes in. Without one (`session_expired`), the sign-in screen appears with no notice, since the page cannot know whether there was one. With a deactivated account or any other failure, the sign-in screen shows the message. |
 | AUTH-18 | The server checks on **every request** that the account is still active. A deactivated person is rejected on their next request, even with a valid access token. Refresh is anonymous (it carries only the cookie), so it makes the same check itself: a non-active account is refused with `account_inactive` and its session is removed. |
 | AUTH-27 | The server's `message` for 401 `session_expired`, `password_change_required` and `account_inactive` (during a session) is, respectively, the "Session ended" message, the AUTH-14 text and the "Deactivated account" message. A missing, invalid or expired access token is answered as `session_expired`. |
 | AUTH-30 | When more than one refusal applies to a request, the server answers the most definitive first: `account_inactive` (AUTH-18), then `password_change_required` (AUTH-14), then `forbidden` (PERM-26). A deactivated account therefore never hears about the password change, and someone who must still replace the password never hears about their level. A user that no longer exists is answered as `session_expired`. An unreadable body is refused before these checks (API-18). |
 
 When a session ends, the sign-in screen appears **over** the system without closing the tabs. If the same person signs in again, everything is where it was, including unsaved forms.
+
+**Known limitation.** There are no tabs yet: until [issue 153](https://github.com/MendesMat/ControlService/issues/153), the sign-in screen replaces the system, although the "Session ended" message already says that the tabs stay open.
 
 ## Credentials
 
@@ -99,7 +101,7 @@ When a session ends, the sign-in screen appears **over** the system without clos
 | AUTH-34 | Changing the password requires a session that still exists: with an access token of a session that ended, it is refused as `session_expired`. Other operations accept that token until it expires, at most 15 minutes. |
 | AUTH-22 | Every duration and limit in this document is an initial value, adjustable in the server configuration. |
 | AUTH-23 | *Retired: activation links are postponed (decision 21). It refused activating a user who was not pending, as an invalid link.* |
-| AUTH-28 | Messages that state a duration or a limit show the configured value (AUTH-22): with the defaults, the texts below are exact; with 30 minutes of lockout, the message says "Aguarde 30 minutos". |
+| AUTH-28 | Messages that state a duration or a limit show the configured value (AUTH-22): with the defaults, the texts below are exact; with 30 minutes of lockout, the message says "Aguarde 30 minutos". The exception is the hint of the new password field, where the "8" is fixed: the person reads the rule before typing, and no operation exists only to deliver it. |
 
 **Known limitation.** A reset ends the sessions before and after it saves the temporary password, and a short window remains between the two: a sign-in with the old password after the first end and before the save, followed by a password change from that session before the second end, still replaces the temporary password. The risk is accepted: closing it would need a transaction with a lock on the credential.
 
@@ -126,6 +128,11 @@ Verbatim, in Portuguese.
 | Change password without a mandatory change | Sua senha já foi criada. Para trocá-la, fale com o responsável pelo sistema. |
 | Temporary password must be changed (`password_change_required`) | Por segurança, a senha temporária precisa ser trocada antes de continuar. |
 | Temporary password replaced | Senha criada. Tudo pronto para começar. |
+| Checking the session (AUTH-39) | Carregando… |
+| New password field | Senha nova |
+| Hint of the new password field | Pelo menos 8 caracteres. Uma frase curta é fácil de lembrar e difícil de adivinhar. |
+| Confirmation field | Digite a senha de novo |
+| Button of the new password screen | Salvar senha e continuar |
 | Session ended | Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas. |
 | Signed out with the Sair button | Você saiu do sistema. |
 | Sign out with unsaved changes | **Sair com alterações não salvas?** Algumas abas têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas. |
@@ -135,7 +142,7 @@ Verbatim, in Portuguese.
 | Front-end method | Route | Who | Notes |
 |---|---|---|---|
 | `signIn(login, password)` | `POST /api/v1/auth/sign-in` | Anyone | 200 `{ accessToken, expiresIn, mustChangePassword }`; sets the refresh cookie. `expiresIn` is in **seconds** (900), not a timestamp, so a wrong clock on the person's computer does not break the refresh decision |
-| `hasSession()` | `POST /api/v1/auth/refresh` | Anyone | Uses the refresh cookie; called when the page opens. Same 200 body as sign-in and a rotated cookie; without a valid session, 401 `session_expired` |
+| `renewSession()` | `POST /api/v1/auth/refresh` | Anyone | Uses the refresh cookie; called when the page opens. Same 200 body as sign-in and a rotated cookie; without a valid session, 401 `session_expired` |
 | `signOut()` | `POST /api/v1/auth/sign-out` | Signed in | 204. Ends the session named by the `sid` claim of the access token (the cookie is scoped to the refresh route and never arrives here) and expires the cookie; the person's other sessions stay open |
 | `changePassword(password, confirmation)` | `POST /api/v1/auth/change-password` | Signed in | Only for the account with a mandatory change (AUTH-24), from a session that still exists (AUTH-34). Same 200 body as sign-in; ends every session of the person and starts a new one |
 | `me()` | `GET /api/v1/me` | Signed in | `{ id, displayName, login, levels }`, where `levels` is `[{ "screen": "<key>", "level": "<wire value>" }]` with **every** screen of the catalog, in catalog order, including `negado` (same shape as a profile's `levels`) |

@@ -78,7 +78,7 @@ The front-end calls the API only through its HTTP client, a request function tha
 | 400 | `validation_failed` | Invalid fields | Shows each message under its field and, on forms, a notice at the top with how many fields need fixing (CNV-18) |
 | 400 | `invalid_request` | The body cannot be read (API-18) | Shows the message in a notice |
 | 401 | `invalid_credentials` | Wrong login or password | Shows the message on the sign-in screen |
-| 401 | `session_expired` | The session ended | Shows the sign-in screen over the system, keeping the tabs |
+| 401 | `session_expired` | The session ended | Renews the token and repeats the request once (AUTH-17). If the session is over, shows the sign-in screen over the system, keeping the tabs; until [issue 153](https://github.com/MendesMat/ControlService/issues/153), the screen replaces the system |
 | 401 | `account_inactive` | The account was deactivated **during a session** | Shows the sign-in screen with the message |
 | 401 | `password_change_required` | The temporary password was not changed yet | Shows the change-password screen |
 | 403 | `account_inactive` | **At sign-in**: correct password, deactivated account | Shows the message on the sign-in screen |
