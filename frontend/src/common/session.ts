@@ -75,12 +75,16 @@ function discarded(): Promise<never> {
  */
 async function renewingToken<T>(request: Request<T>): Promise<T> {
   const asked = current!;
+  const send = (accessToken: string) =>
+    request(accessToken).catch((error) => {
+      const isSomeoneElse = current && current.userId !== asked.userId;
+      if (isSessionOver(error) && isSomeoneElse) return discarded();
+      throw error;
+    });
+
   try {
-    return await request(asked.accessToken);
+    return await send(asked.accessToken);
   } catch (error) {
-    if (isSessionOver(error) && current && current.userId !== asked.userId) {
-      return discarded();
-    }
     if (!isSessionExpired(error)) throw error;
 
     const renewed = await renewSession(asked).catch((refusal) => {
@@ -91,7 +95,7 @@ async function renewingToken<T>(request: Request<T>): Promise<T> {
       throw refusal;
     });
     if (renewed.userId !== asked.userId) throw error;
-    return request(renewed.accessToken);
+    return send(renewed.accessToken);
   }
 }
 

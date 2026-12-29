@@ -409,3 +409,40 @@ test.each([
     expect(screen.queryByLabelText("Login")).toBeNull();
   },
 );
+
+// #146-T24
+test("discards a late answer to the repeated request of the previous person", async () => {
+  let answerAna = () => {};
+  const late = () =>
+    new Promise<Response>((resolve) => {
+      answerAna = () =>
+        resolve(
+          Response.json(
+            { code: "session_expired", message: sessionEndedMessage },
+            { status: 401 },
+          ),
+        );
+    });
+  fakeApi(session("ana"), session("ana"), session("bruno"));
+  fakeRead("/api/v1/me", sessionExpired, late, json(200, me("Bruno Lima")));
+  fakeRead(
+    "/api/v1/screens",
+    sessionExpired,
+    sessionExpired,
+    json(200, catalog),
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(await screen.findByLabelText("Login"), "bruno.lima");
+  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+  await screen.findByText("Bruno Lima");
+
+  await act(async () => {
+    answerAna();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+  expect(signOutButton()).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByLabelText("Login")).toBeNull();
+});
