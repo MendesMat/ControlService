@@ -1,0 +1,263 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
+import { beforeEach, expect, test } from "vitest";
+import { App } from "./App";
+import {
+  fakeApi,
+  json,
+  networkFailure,
+  noAnswerYet,
+  noContent,
+} from "./testing/fakeApi";
+import { fakeLocks } from "./testing/fakeLocks";
+
+beforeEach(fakeLocks);
+
+const resumed = json(200, {
+  userId: "ana",
+  accessToken: "token-retomado",
+  expiresIn: 900,
+  mustChangePassword: false,
+});
+
+const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+// #144-T01
+test("resumes the session when the page opens", async () => {
+  const requests = fakeApi(resumed);
+
+  render(<App />);
+
+  expect(await screen.findByRole("button", { name: "Sair" })).toBeDefined();
+  expect(title()).toBe("Control Service");
+  expect(screen.queryByLabelText("Login")).toBeNull();
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({
+    url: "/api/v1/auth/refresh",
+    method: "POST",
+  });
+});
+
+const sessionEndedMessage =
+  "Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.";
+
+const sessionExpired = json(401, {
+  code: "session_expired",
+  message: sessionEndedMessage,
+});
+
+// #144-T02
+test("shows the sign-in screen without a notice when there is no session", async () => {
+  fakeApi(sessionExpired);
+
+  render(<App />);
+
+  expect(await screen.findByLabelText("Login")).toBeDefined();
+  expect(title()).toBe("Entrar");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+// #144-T03
+test("shows that it is loading while checking the session", () => {
+  fakeApi(noAnswerYet);
+
+  render(<App />);
+
+  expect(title()).toBe("Control Service");
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  expect(screen.queryByLabelText("Login")).toBeNull();
+});
+
+// #144-T04
+test("warns when opening that the account was deactivated", async () => {
+  const message =
+    "Este acesso está desativado. Fale com o responsável pelo sistema.";
+  fakeApi(json(401, { code: "account_inactive", message }));
+
+  render(<App />);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(title()).toBe("Entrar");
+});
+
+// #144-T05
+test.each([
+  [
+    "no answer",
+    networkFailure,
+    "Não foi possível concluir agora. Verifique a internet e tente de novo.",
+  ],
+  [
+    "429 locked_out",
+    json(429, {
+      code: "locked_out",
+      message:
+        "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo.",
+    }),
+    "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo.",
+  ],
+  [
+    "500 unexpected_error",
+    json(500, {
+      code: "unexpected_error",
+      message:
+        "Não foi possível concluir a operação. Tente de novo em alguns minutos.",
+    }),
+    "Não foi possível concluir a operação. Tente de novo em alguns minutos.",
+  ],
+])(
+  "warns when opening that the session could not be checked (%s)",
+  async (_, answer, message) => {
+    fakeApi(answer);
+
+    render(<App />);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(title()).toBe("Entrar");
+  },
+);
+
+// #144-T06
+test("renews only once when the page asks twice at the same time", async () => {
+  const requests = fakeApi(resumed);
+
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  await screen.findByRole("button", { name: "Sair" });
+
+  expect(requests).toHaveLength(1);
+});
+
+const renewed = json(200, {
+  userId: "ana",
+  accessToken: "token-novo",
+  expiresIn: 900,
+  mustChangePassword: false,
+});
+
+async function openAndSignOut() {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
+  return user;
+}
+
+const farewell = async () => (await screen.findByRole("status")).textContent;
+
+// #144-T07
+test("renews the expired token before signing out", async () => {
+  const requests = fakeApi(resumed, sessionExpired, renewed, noContent);
+
+  await openAndSignOut();
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+  expect(requests.map((request) => request.url)).toEqual([
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/sign-out",
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/sign-out",
+  ]);
+  expect(requests[3].headers.get("Authorization")).toBe("Bearer token-novo");
+});
+
+// #144-T08
+test("signs out when the session has already ended on the server", async () => {
+  const requests = fakeApi(resumed, sessionExpired, sessionExpired);
+
+  await openAndSignOut();
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+  expect(requests).toHaveLength(3);
+});
+
+const noAnswerMessage =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+const signOutButton = () => screen.getByRole("button", { name: "Sair" });
+
+// #144-T09
+test("stays in the system when it cannot renew the token to sign out", async () => {
+  fakeApi(resumed, sessionExpired, networkFailure);
+
+  await openAndSignOut();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+  expect(signOutButton()).toBeDefined();
+});
+
+// #144-T10
+test("allows signing out again after a failure", async () => {
+  fakeApi(resumed, networkFailure, noContent);
+
+  const user = await openAndSignOut();
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+  expect(signOutButton().getAttribute("aria-disabled")).toBeNull();
+  await user.click(signOutButton());
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+});
+
+// #144-T34
+test("signs out without ending the session of another person", async () => {
+  const session = (userId: string) =>
+    json(200, {
+      userId,
+      accessToken: `token-${userId}`,
+      expiresIn: 900,
+      mustChangePassword: false,
+    });
+  const requests = fakeApi(session("ana"), sessionExpired, session("bruno"));
+
+  await openAndSignOut();
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+  expect(requests.map((request) => request.url)).toEqual([
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/sign-out",
+    "/api/v1/auth/refresh",
+  ]);
+});
+
+/** What the other tabs of the browser send when someone signs in. */
+function signInElsewhere(userId: string) {
+  const otherTab = new BroadcastChannel("control-service:session");
+  otherTab.postMessage({ userId });
+  otherTab.close();
+}
+
+// #144-T37
+test("returns to the sign-in screen when another person signs in on another tab", async () => {
+  const requests = fakeApi(resumed);
+  render(<App />);
+  await screen.findByRole("button", { name: "Sair" });
+
+  signInElsewhere("bruno");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
+  );
+  expect(title()).toBe("Entrar");
+  expect(requests).toHaveLength(1);
+});
+
+// #144-T38
+test("stays in the system when the same person signs in on another tab", async () => {
+  fakeApi(resumed);
+  render(<App />);
+  await screen.findByRole("button", { name: "Sair" });
+  // Created after the channel of the page, so it receives the message after the page did.
+  const witness = new BroadcastChannel("control-service:session");
+  const delivered = new Promise((resolve) => (witness.onmessage = resolve));
+
+  signInElsewhere("ana");
+  await act(() => delivered);
+  witness.close();
+
+  expect(signOutButton()).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

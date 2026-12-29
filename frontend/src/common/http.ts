@@ -22,7 +22,15 @@ export async function post<T>(
 
   if (response.ok) return content as T;
   if (!isProblem(content)) throw noAnswer(response.status);
-  throw new ApiError(response.status, content.code, content.message);
+  throw new ApiError(response.status, content.code, content.message, {
+    fields: firstMessages(content.errors),
+  });
+}
+
+function firstMessages(errors: Record<string, string[]> = {}) {
+  return Object.fromEntries(
+    Object.entries(errors).map(([field, [first]]) => [field, first]),
+  );
 }
 
 function headersFor(accessToken?: string) {
@@ -36,9 +44,13 @@ function noAnswer(status: number) {
   return new ApiError(status, "no_answer", noAnswerMessage);
 }
 
-function isProblem(
-  content: unknown,
-): content is { code: string; message: string } {
+type Problem = {
+  code: string;
+  message: string;
+  errors?: Record<string, string[]>;
+};
+
+function isProblem(content: unknown): content is Problem {
   const problem = content as { code?: unknown; message?: unknown } | null;
 
   return (

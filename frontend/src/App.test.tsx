@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { App } from "./App";
 import {
   fakeApi,
@@ -10,11 +10,27 @@ import {
   noAnswerYet,
   noContent,
 } from "./testing/fakeApi";
+import { fakeLocks } from "./testing/fakeLocks";
 
 const noAnswerMessage =
   "Não foi possível concluir agora. Verifique a internet e tente de novo.";
 
+beforeEach(fakeLocks);
+
+/** The answer to the refresh that the page sends when it opens. */
+const noSession = json(401, {
+  code: "session_expired",
+  message: "Sua sessão terminou.",
+});
+
+/** Opens the system without a session and waits for the sign-in screen. */
+async function openSignIn() {
+  render(<App />);
+  await screen.findByLabelText("Login");
+}
+
 const signedIn = json(200, {
+  userId: "ana",
   accessToken: "token-de-teste",
   expiresIn: 900,
   mustChangePassword: false,
@@ -22,7 +38,7 @@ const signedIn = json(200, {
 
 async function submitSignIn(login = "admin", password = "admin123") {
   const user = userEvent.setup();
-  render(<App />);
+  await openSignIn();
   if (login) await user.type(screen.getByLabelText("Login"), login);
   if (password) await user.type(screen.getByLabelText("Senha"), password);
   await user.click(screen.getByRole("button", { name: "Entrar" }));
@@ -43,8 +59,9 @@ async function signInAndOut() {
 }
 
 // #143-T01
-test("shows the sign-in screen when the system opens", () => {
-  render(<App />);
+test("shows the sign-in screen when the system opens", async () => {
+  fakeApi(noSession);
+  await openSignIn();
 
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Entrar");
   expect(screen.getByText("Use o seu login e a sua senha.")).toBeDefined();
@@ -54,8 +71,9 @@ test("shows the sign-in screen when the system opens", () => {
 });
 
 // #143-T02
-test("shows the demo account", () => {
-  render(<App />);
+test("shows the demo account", async () => {
+  fakeApi(noSession);
+  await openSignIn();
 
   const notice = screen.getByRole("complementary", {
     name: "Sobre esta demonstração",
@@ -68,7 +86,7 @@ test("shows the demo account", () => {
 
 // #143-T03
 test("signs in with the right login and password", async () => {
-  const requests = fakeApi(signedIn);
+  const requests = fakeApi(noSession, signedIn);
 
   await submitSignIn();
 
@@ -77,8 +95,8 @@ test("signs in with the right login and password", async () => {
     "Control Service",
   );
   expect(screen.queryByLabelText("Login")).toBeNull();
-  expect(requests).toHaveLength(1);
-  expect(requests[0]).toMatchObject({
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toMatchObject({
     url: "/api/v1/auth/sign-in",
     method: "POST",
     body: { login: "admin", password: "admin123" },
@@ -111,7 +129,7 @@ test.each([
 ])(
   "shows the API message when sign-in is refused (%i %s: %s)",
   async (status, code, message) => {
-    fakeApi(json(status, { status, code, message }));
+    fakeApi(noSession, json(status, { status, code, message }));
 
     await submitSignIn();
 
@@ -123,6 +141,7 @@ test.each([
 // #143-T05
 test("keeps what was typed when sign-in is refused", async () => {
   fakeApi(
+    noSession,
     json(401, {
       code: "invalid_credentials",
       message: "Login ou senha incorretos.",
@@ -147,7 +166,7 @@ test("keeps what was typed when sign-in is refused", async () => {
 
 // #143-T06
 test("shows the generic message when the API does not answer", async () => {
-  fakeApi(networkFailure);
+  fakeApi(noSession, networkFailure);
 
   await submitSignIn();
 
@@ -156,7 +175,7 @@ test("shows the generic message when the API does not answer", async () => {
 
 // #143-T07
 test("shows the generic message when the answer is not in the API format", async () => {
-  fakeApi(html(502));
+  fakeApi(noSession, html(502));
 
   await submitSignIn();
 
@@ -165,19 +184,20 @@ test("shows the generic message when the answer is not in the API format", async
 
 // #143-T08
 test("asks for the login and the password when they are blank", async () => {
-  const requests = fakeApi();
+  const requests = fakeApi(noSession);
 
   await submitSignIn("", "");
 
   expect(fieldError("Login")).toBe("Informe o login.");
   expect(fieldError("Senha")).toBe("Informe a senha.");
-  expect(requests).toHaveLength(0);
+  expect(requests).toHaveLength(1);
 });
 
 // #143-T09
 test("takes the person to the first field with an error", async () => {
+  fakeApi(noSession);
   const user = userEvent.setup();
-  render(<App />);
+  await openSignIn();
 
   await user.type(screen.getByLabelText("Login"), "admin{Enter}");
 
@@ -199,35 +219,35 @@ test("removes the field message when the field is filled", async () => {
 
 // #143-T11
 test("ignores spaces before and after the login", async () => {
-  const requests = fakeApi(signedIn);
+  const requests = fakeApi(noSession, signedIn);
 
   await submitSignIn(" admin ");
 
-  expect(requests[0].body).toMatchObject({ login: "admin" });
+  expect(requests[1].body).toMatchObject({ login: "admin" });
 });
 
 // #143-T11
 test("treats a login made of spaces as blank", async () => {
-  const requests = fakeApi();
+  const requests = fakeApi(noSession);
 
   await submitSignIn("   ");
 
   expect(fieldError("Login")).toBe("Informe o login.");
-  expect(requests).toHaveLength(0);
+  expect(requests).toHaveLength(1);
 });
 
 // #143-T12
 test("sends the password with the spaces typed", async () => {
-  const requests = fakeApi(signedIn);
+  const requests = fakeApi(noSession, signedIn);
 
   await submitSignIn("admin", " admin123 ");
 
-  expect(requests[0].body).toMatchObject({ password: " admin123 " });
+  expect(requests[1].body).toMatchObject({ password: " admin123 " });
 });
 
 // #143-T13
 test("prevents a second submission while waiting for the answer", async () => {
-  const requests = fakeApi(noAnswerYet, noAnswerYet);
+  const requests = fakeApi(noSession, noAnswerYet, noAnswerYet);
 
   const user = await submitSignIn();
   const button = screen.getByRole("button", { name: "Entrar" });
@@ -235,12 +255,12 @@ test("prevents a second submission while waiting for the answer", async () => {
   await user.type(screen.getByLabelText("Senha"), "{Enter}");
 
   expect(button.getAttribute("aria-disabled")).toBe("true");
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
 });
 
 // #143-T14
 test("signs out of the system", async () => {
-  const requests = fakeApi(signedIn, noContent);
+  const requests = fakeApi(noSession, signedIn, noContent);
 
   await signInAndOut();
 
@@ -248,46 +268,23 @@ test("signs out of the system", async () => {
     "Você saiu do sistema.",
   );
   expect(screen.getByRole("button", { name: "Entrar" })).toBeDefined();
-  expect(requests[1]).toMatchObject({
+  expect(requests[2]).toMatchObject({
     url: "/api/v1/auth/sign-out",
     method: "POST",
   });
-  expect(requests[1].headers.get("Authorization")).toBe(
+  expect(requests[2].headers.get("Authorization")).toBe(
     "Bearer token-de-teste",
   );
 });
 
-// #143-T15
-test("signs out even when the session has already ended", async () => {
-  fakeApi(
-    signedIn,
-    json(401, { code: "session_expired", message: "Sua sessão terminou." }),
-  );
-
-  await signInAndOut();
-
-  expect((await screen.findByRole("status")).textContent).toBe(
-    "Você saiu do sistema.",
-  );
-});
-
-// #143-T16
-test("keeps the person signed in when signing out fails", async () => {
-  fakeApi(signedIn, networkFailure);
-
-  await signInAndOut();
-
-  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
-  expect(screen.getByRole("button", { name: "Sair" })).toBeDefined();
-});
-
 // #143-T17
 test("focuses the title of the sign-in screen when opening and after signing out", async () => {
-  fakeApi(signedIn, noContent);
+  fakeApi(noSession, signedIn, noContent);
   const title = () => screen.getByRole("heading", { name: "Entrar" });
   const user = userEvent.setup();
-  render(<App />);
-  expect(document.activeElement).toBe(title());
+  await openSignIn();
+  // The screen appears after the answer to the refresh, and the focus reaches the title next.
+  await waitFor(() => expect(document.activeElement).toBe(title()));
 
   await user.type(screen.getByLabelText("Login"), "admin");
   await user.type(screen.getByLabelText("Senha"), "admin123{Enter}");
@@ -299,7 +296,7 @@ test("focuses the title of the sign-in screen when opening and after signing out
 
 // #143-T20
 test("focuses the title of the system after signing in", async () => {
-  fakeApi(signedIn);
+  fakeApi(noSession, signedIn);
 
   await submitSignIn();
   const title = await screen.findByRole("heading", { name: "Control Service" });
@@ -309,7 +306,7 @@ test("focuses the title of the system after signing in", async () => {
 
 // #143-T21
 test("prevents a second sign-out while waiting for the answer", async () => {
-  const requests = fakeApi(signedIn, noAnswerYet, noAnswerYet);
+  const requests = fakeApi(noSession, signedIn, noAnswerYet, noAnswerYet);
   const user = await submitSignIn();
   const button = await screen.findByRole("button", { name: "Sair" });
 
@@ -317,12 +314,13 @@ test("prevents a second sign-out while waiting for the answer", async () => {
   await user.click(button);
 
   expect(button.getAttribute("aria-disabled")).toBe("true");
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(3);
 });
 
 // #143-T22
 test("keeps the focus on the button when sign-in is refused", async () => {
   fakeApi(
+    noSession,
     json(401, {
       code: "invalid_credentials",
       message: "Login ou senha incorretos.",
@@ -339,7 +337,7 @@ test("keeps the focus on the button when sign-in is refused", async () => {
 
 // #143-T23
 test("shows the generic message when an unexpected error happens", async () => {
-  fakeApi(json(200, null));
+  fakeApi(noSession, json(200, null));
 
   await submitSignIn();
 
@@ -349,6 +347,7 @@ test("shows the generic message when an unexpected error happens", async () => {
 // #143-T24
 test("removes the previous notice when a field is left blank", async () => {
   fakeApi(
+    noSession,
     json(401, {
       code: "invalid_credentials",
       message: "Login ou senha incorretos.",
@@ -365,8 +364,9 @@ test("removes the previous notice when a field is left blank", async () => {
 });
 
 // #143-T25
-test("identifies the fields to the browser", () => {
-  render(<App />);
+test("identifies the fields to the browser", async () => {
+  fakeApi(noSession);
+  await openSignIn();
   const login = screen.getByLabelText("Login");
   const password = screen.getByLabelText("Senha");
 

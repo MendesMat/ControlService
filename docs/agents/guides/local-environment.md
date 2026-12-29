@@ -74,7 +74,7 @@ Register the API side with the Aspire client integration for this name, and chec
 | Key | Meaning | Default | Where the value lives |
 |---|---|---|---|
 | `Auth:AccessTokenMinutes` | Access token lifetime | 15 | `appsettings.json` |
-| `Auth:RefreshTokenIdleHours` | Sliding refresh token lifetime | 8 | `appsettings.json` |
+| `Auth:RefreshTokenIdleHours` | Sliding refresh token lifetime | 6 | `appsettings.json` |
 | `Auth:SigningKey` | JWT signing key: the base64 of at least 32 random bytes | none | **User secrets** |
 | `Auth:Issuer`, `Auth:Audience` | JWT issuer and audience | `control-service` | `appsettings.json` |
 | `Auth:PasswordMinLength` | Minimum password length (AUTH-16) | 8 | `appsettings.json` |

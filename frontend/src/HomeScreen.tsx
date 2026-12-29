@@ -1,49 +1,40 @@
 import { useState } from "react";
-import { signOut } from "./auth/authApi";
-import { ApiError } from "./common/ApiError";
-import { Button } from "./common/Button";
-import { errorMessage } from "./common/errorMessage";
-import { Notice } from "./common/Notice";
+import { SignOutButton } from "./auth/SignOutButton";
+import { Notice, type NoticeProps } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import { TopBar } from "./common/TopBar";
 
-function isSessionOver(error: unknown) {
-  return error instanceof ApiError && error.status === 401;
-}
+type HomeScreenProps = {
+  arrivalNotice?: NoticeProps;
+  onSignOut: () => void;
+};
 
-type HomeScreenProps = { accessToken: string; onSignOut: () => void };
-
-export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
+export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
-  const [isLeaving, setIsLeaving] = useState(false);
+  const [isWaiting, setIsWaiting] = useState(false);
 
-  async function leave() {
+  function startWaiting() {
     setFailure("");
-    setIsLeaving(true);
-    try {
-      await signOut(accessToken);
-    } catch (error) {
-      if (!isSessionOver(error)) {
-        setIsLeaving(false);
-        return setFailure(errorMessage(error));
-      }
-    }
-    onSignOut();
+    setIsWaiting(true);
+  }
+
+  function fail(message: string) {
+    setIsWaiting(false);
+    setFailure(message);
   }
 
   return (
     <>
       <TopBar>
-        <Button
-          type="button"
-          variant="secondary"
-          busy={isLeaving}
-          onClick={leave}
-        >
-          Sair
-        </Button>
+        <SignOutButton
+          busy={isWaiting}
+          onStart={startWaiting}
+          onSignedOut={onSignOut}
+          onFailure={fail}
+        />
       </TopBar>
       <main className="page">
+        {arrivalNotice && <Notice {...arrivalNotice} />}
         {failure && <Notice tone="error" message={failure} />}
         <PageTitle>Control Service</PageTitle>
       </main>

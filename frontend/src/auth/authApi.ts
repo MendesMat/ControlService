@@ -1,15 +1,25 @@
 import { post } from "../common/http";
-
-type Session = {
-  accessToken: string;
-  expiresIn: number;
-  mustChangePassword: boolean;
-};
+import {
+  postRenewingToken,
+  postWithSession,
+  type Session,
+} from "../common/session";
 
 export function signIn(login: string, password: string): Promise<Session> {
   return post<Session>("/api/v1/auth/sign-in", { body: { login, password } });
 }
 
-export function signOut(accessToken: string): Promise<void> {
-  return post<void>("/api/v1/auth/sign-out", { accessToken });
+export function changePassword(
+  password: string,
+  passwordConfirmation: string,
+): Promise<Session> {
+  return postWithSession<Session>("/api/v1/auth/change-password", {
+    password,
+    passwordConfirmation,
+  });
+}
+
+/** Leaving is what the person asked for, so a session already over is not news to the system. */
+export function signOut(): Promise<void> {
+  return postRenewingToken<void>("/api/v1/auth/sign-out");
 }

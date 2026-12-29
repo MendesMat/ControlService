@@ -3,6 +3,7 @@ import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
+import type { Session } from "../common/session";
 import { TextField } from "../common/TextField";
 import { signIn } from "./authApi";
 import "./SignInScreen.css";
@@ -17,17 +18,15 @@ function findBlankFields(login: string, password: string): FieldErrors {
 }
 
 type SignInScreenProps = {
-  farewell: string;
-  onSignIn: (accessToken: string) => void;
+  initialNotice: NoticeProps | null;
+  onSignIn: (session: Session) => void;
 };
 
-export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
+export function SignInScreen({ initialNotice, onSignIn }: SignInScreenProps) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
 
-  const [notice, setNotice] = useState<NoticeProps | null>(
-    farewell ? { tone: "info", message: farewell } : null,
-  );
+  const [notice, setNotice] = useState(initialNotice);
 
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -47,7 +46,7 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
     setIsSending(true);
     try {
       const session = await signIn(trimmedLogin, password);
-      onSignIn(session.accessToken);
+      onSignIn(session);
     } catch (error) {
       setNotice({ tone: "error", message: errorMessage(error) });
       setIsSending(false);
@@ -55,10 +54,10 @@ export function SignInScreen({ farewell, onSignIn }: SignInScreenProps) {
   }
 
   return (
-    <main className="page sign-in">
+    <main className="page access">
       <section className="card">
         <PageTitle>Entrar</PageTitle>
-        <p className="sign-in-lead">Use o seu login e a sua senha.</p>
+        <p className="lead">Use o seu login e a sua senha.</p>
         {notice && <Notice {...notice} />}
         <form className="stack" onSubmit={submit}>
           <TextField

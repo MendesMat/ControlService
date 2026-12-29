@@ -23,7 +23,7 @@ public sealed class SessionStoreTests(AuthApiFactory factory) : IClassFixture<Au
         var stored = await db.Sessions.AsNoTracking().SingleAsync(session => session.Id == started.SessionId, TestContext.Current.CancellationToken);
         stored.TokenHash.ShouldBe(SHA256.HashData(plainToken));
         stored.UserId.ShouldBe(SystemIds.AdminUser);
-        stored.ExpiresAt.ShouldBe(factory.Clock.GetUtcNow().AddHours(8));
+        stored.ExpiresAt.ShouldBe(factory.Clock.GetUtcNow().AddHours(6));
         started.ExpiresAt.ShouldBe(stored.ExpiresAt);
         (await db.Sessions.CountAsync(session => session.TokenHash == plainToken, TestContext.Current.CancellationToken)).ShouldBe(0);
     }

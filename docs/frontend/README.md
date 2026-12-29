@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen and a plain page with Sair:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change and a plain page with Sair:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -10,9 +10,9 @@ Back-end work does not need this document: the contract between both sides is in
 |---|---|
 | `frontend/src/App.tsx` | Puts the system together, as `Program.cs` does in the back-end, and may import everything |
 | `frontend/src/HomeScreen.tsx` | The plain page shown after sign-in, with **Sair**. It is part of putting the system together, like `App.tsx` |
-| `frontend/src/auth/` | The sign-in screen and the calls `signIn` and `signOut` |
-| `frontend/src/common/` | What any feature uses: HTTP client, `ApiError`, error message, field, button, notice, title, top bar, colors and measures |
-| `frontend/src/testing/` | The hand-written substitute of `fetch` used by the tests |
+| `frontend/src/auth/` | The sign-in and new password screens, the **Sair** button and the calls `signIn`, `changePassword` and `signOut` |
+| `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, notice, title, top bar, colors and measures |
+| `frontend/src/testing/` | The hand-written substitutes of `fetch` and `navigator.locks` used by the tests |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
 | `frontend/package.json` | Packages, their versions and the commands |
@@ -114,6 +114,9 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 
 ## Access and session
 
+- **Token.** `common/session.ts` keeps the access token in memory only, renews it when the page opens and when the API answers `session_expired` (AUTH-17), and tells `App.tsx` when the session is over. One renewal runs at a time, across the tabs of the browser too (Web Locks).
+- **One person per browser** (AUTH-41). On a sign-in, `common/session.ts` sends the `userId`, and nothing else, to the other tabs (`BroadcastChannel`). A tab with another person's session forgets its token and goes back to the sign-in screen.
+- **Browsers, in the local environment.** The refresh cookie is `Secure`, and the page is served at `http://localhost:5173`: Safari does not accept such a cookie there, so a reload signs the person out. Only a Chromium browser was checked; Firefox was not. In the published system, over HTTPS, this does not apply.
 - **Sign-in screen.** While nobody is signed in, the sign-in screen replaces everything. Below it, the demo notice (AUTH-13).
 - **Top bar.** With someone signed in, it shows the person's initials and display name, and **Sair**. Signing out with unsaved changes asks for confirmation.
 - **Session ended.** If the session ends or the account is deactivated, the sign-in screen appears **over** the system without closing the tabs. If the same person signs in again, everything is where it was, including unsaved forms. If someone else signs in, the tabs are replaced by theirs (NAV-14).
