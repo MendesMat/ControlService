@@ -276,16 +276,6 @@ test("signs out of the system", async () => {
   );
 });
 
-// #143-T16
-test("keeps the person signed in when signing out fails", async () => {
-  fakeApi(noSession, signedIn, networkFailure);
-
-  await signInAndOut();
-
-  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
-  expect(screen.getByRole("button", { name: "Sair" })).toBeDefined();
-});
-
 // #143-T17
 test("focuses the title of the sign-in screen when opening and after signing out", async () => {
   fakeApi(noSession, signedIn, noContent);

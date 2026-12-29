@@ -172,3 +172,30 @@ test("signs out when the session has already ended on the server", async () => {
   expect(await farewell()).toBe("Você saiu do sistema.");
   expect(requests).toHaveLength(3);
 });
+
+const noAnswerMessage =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+const signOutButton = () => screen.getByRole("button", { name: "Sair" });
+
+// #144-T09
+test("stays in the system when it cannot renew the token to sign out", async () => {
+  fakeApi(resumed, sessionExpired, networkFailure);
+
+  await openAndSignOut();
+
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+  expect(signOutButton()).toBeDefined();
+});
+
+// #144-T10
+test("allows signing out again after a failure", async () => {
+  fakeApi(resumed, networkFailure, noContent);
+
+  const user = await openAndSignOut();
+  expect((await screen.findByRole("alert")).textContent).toBe(noAnswerMessage);
+  expect(signOutButton().getAttribute("aria-disabled")).toBeNull();
+  await user.click(signOutButton());
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+});
