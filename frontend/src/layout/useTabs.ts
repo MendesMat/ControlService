@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { Route } from "./routes";
 
 export type Tab = { id: number; screenKey: string };
 
@@ -57,9 +58,14 @@ function closed(tabs: Tabs, id: number): Tabs {
   };
 }
 
+/** The tabs of a page that opens at `route` (NAV-13). */
+function openedAt(route: Route): Tabs {
+  return typeof route === "string" ? none : opened(none, route.screenKey);
+}
+
 /** The tabs open inside the system; every choice of a screen opens one more (NAV-02). */
-export function useTabs() {
-  const [tabs, setTabs] = useState(none);
+export function useTabs(openingRoute: Route) {
+  const [tabs, setTabs] = useState(() => openedAt(openingRoute));
 
   return {
     open: tabs.open,

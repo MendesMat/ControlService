@@ -1,12 +1,15 @@
-import { screen, within } from "@testing-library/react";
-import type { UserEvent } from "@testing-library/user-event";
+import { render, screen, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
+import { App } from "../App";
+import { fakeApi, json } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
 import {
   areaButton,
   openMenu,
   screenButton,
+  session,
   title,
 } from "../testing/system";
 
@@ -235,4 +238,37 @@ test("changes the address with the active tab", async () => {
   await closeTab(user, 0);
   expect(location.hash).toBe("#/");
   expect(history.length).toBe(steps);
+});
+
+/** Opens the system at an address, with a session already there. */
+async function openAt(hash: string, levels?: Record<string, string>) {
+  history.replaceState(null, "", hash);
+  return openMenu(levels);
+}
+
+// #146-T13
+test("opens the screen of the address when the session is resumed", async () => {
+  await openAt("#/comercial/clientes");
+
+  expect(tabNames()).toEqual(["Clientes"]);
+  expect(selectedTab().textContent).toBe("Clientes");
+});
+
+// #146-T14
+test("opens the screen of the address after signing in", async () => {
+  history.replaceState(null, "", "#/comercial/clientes");
+  fakeApi(
+    json(401, { code: "session_expired", message: "Sua sessão terminou." }),
+    session(),
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(await screen.findByLabelText("Login"), "ana.souza");
+  expect(title()).toBe("Entrar");
+  expect(location.hash).toBe("#/comercial/clientes");
+
+  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+
+  await screen.findByRole("tab", { name: "Clientes" });
+  expect(tabNames()).toEqual(["Clientes"]);
 });

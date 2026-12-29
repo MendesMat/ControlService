@@ -9,7 +9,7 @@ import { initials } from "./initials";
 import { Menu } from "./Menu";
 import type { MenuData, OpenScreen } from "./menuApi";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
-import { showAddress } from "./routes";
+import { readAddress, showAddress } from "./routes";
 import { panelElementId, TabBar, tabElementId } from "./TabBar";
 import { ThemeButton } from "./ThemeButton";
 import { useSideMenu } from "./useSideMenu";
@@ -32,7 +32,15 @@ export function Workspace({
 }: WorkspaceProps) {
   const sideMenu = useSideMenu();
   const menuId = useId();
-  const tabs = useTabs();
+  const screens = new Map(
+    menu.areas.flatMap((area) =>
+      area.screens.map((screen) => [
+        screen.key,
+        { ...screen, areaLabel: area.label },
+      ]),
+    ),
+  );
+  const tabs = useTabs(readAddress(location.hash, screens));
 
   const activeId = tabs.active?.id;
   useLayoutEffect(() => {
@@ -45,14 +53,6 @@ export function Workspace({
   useEffect(() => showAddress(activeKey), [activeKey]);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
-  const screens = new Map(
-    menu.areas.flatMap((area) =>
-      area.screens.map((screen) => [
-        screen.key,
-        { ...screen, areaLabel: area.label },
-      ]),
-    ),
-  );
   const openScreens = tabs.open.map((tab) => ({
     ...tab,
     screen: screens.get(tab.screenKey)!,
