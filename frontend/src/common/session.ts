@@ -19,8 +19,11 @@ export function onSessionOver(listener: (message: string) => void) {
   sessionOver = listener;
 }
 
+let sessionsLeft = 0;
+
 export function forgetSession() {
   current = null;
+  sessionsLeft += 1;
 }
 
 // The cookie is one per browser, so only one person stays signed in: who signed in last.
@@ -60,11 +63,22 @@ export function renewSession(stale = current): Promise<Session> {
 type Request<T> = (accessToken: string) => Promise<T>;
 
 /**
- * AUTH-41: the end of an earlier session says nothing about the one here now, so its answer is
- * discarded: it never settles, and nothing acts on it.
+ * AUTH-41: once the page leaves a session, nothing it asked for before counts anymore. The answer
+ * to what was asked until now is then discarded: it never settles, and nothing acts on it.
  */
-function discarded(): Promise<never> {
-  return new Promise<never>(() => {});
+function discardingAfterLeaving() {
+  const leftWhenAsked = sessionsLeft;
+  const hasLeft = () => sessionsLeft !== leftWhenAsked;
+  const never = () => new Promise<never>(() => {});
+
+  return <T>(answer: Promise<T>): Promise<T> =>
+    answer.then(
+      (value) => (hasLeft() ? never() : value),
+      (error) => {
+        if (hasLeft()) return never();
+        throw error;
+      },
+    );
 }
 
 /**
@@ -75,27 +89,16 @@ function discarded(): Promise<never> {
  */
 async function renewingToken<T>(request: Request<T>): Promise<T> {
   const asked = current!;
-  const send = (accessToken: string) =>
-    request(accessToken).catch((error) => {
-      const isSomeoneElse = current && current.userId !== asked.userId;
-      if (isSessionOver(error) && isSomeoneElse) return discarded();
-      throw error;
-    });
+  const unlessLeft = discardingAfterLeaving();
 
   try {
-    return await send(asked.accessToken);
+    return await unlessLeft(request(asked.accessToken));
   } catch (error) {
     if (!isSessionExpired(error)) throw error;
 
-    const renewed = await renewSession(asked).catch((refusal) => {
-      // Whoever signed in while the renewal was on its way, even the same person, has a new session.
-      if (isSessionOver(refusal) && current && current !== asked) {
-        return discarded();
-      }
-      throw refusal;
-    });
+    const renewed = await unlessLeft(renewSession(asked));
     if (renewed.userId !== asked.userId) throw error;
-    return send(renewed.accessToken);
+    return unlessLeft(request(renewed.accessToken));
   }
 }
 
