@@ -301,3 +301,48 @@ test("follows the address changed with the system open", async () => {
     screen.getByRole("heading", { name: "Veículos" }),
   );
 });
+
+// #146-T16
+test("keeps the active tab when the address goes to the start", async () => {
+  await openTabs("Clientes");
+
+  await goTo("#/");
+
+  expect(tabNames()).toEqual(["Clientes"]);
+  expect(location.hash).toBe("#/comercial/clientes");
+});
+
+const unknownAddress =
+  "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.";
+
+// #146-T17
+test("warns that the screen of the address does not exist", async () => {
+  const user = await openAt("#/comercial/inexistente");
+
+  expect(screen.getByRole("alert").textContent).toBe(unknownAddress);
+  expect(queryTabBar()).toBeNull();
+  expect(title()).toBe("Olá, Ana");
+  expect(location.hash).toBe("#/");
+
+  await choose(user, "Clientes");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await goTo("#/comercial/inexistente");
+
+  expect(screen.getByRole("alert").textContent).toBe(unknownAddress);
+  expect(tabNames()).toEqual(["Clientes"]);
+  expect(location.hash).toBe("#/comercial/clientes");
+});
+
+// #146-T18
+test("warns that the person has no access to the screen of the address", async () => {
+  await openAt("#/gerenciamento/veiculos", { "comercial/clientes": "leitor" });
+
+  expect(tabNames()).toEqual(["Veículos"]);
+  expect(title()).toBe("Veículos");
+  expect(
+    within(panel()).getByText(
+      "Você não tem acesso a esta tela. Se precisar dela, fale com o responsável pelo sistema.",
+    ),
+  ).toBeDefined();
+  expect(screen.queryByText("Tela em construção")).toBeNull();
+});

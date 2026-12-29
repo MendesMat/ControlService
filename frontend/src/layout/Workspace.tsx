@@ -14,6 +14,7 @@ import { Icon } from "./Icon";
 import { initials } from "./initials";
 import { Menu } from "./Menu";
 import type { MenuData, OpenScreen } from "./menuApi";
+import { ScreenDenied } from "./ScreenDenied";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
 import { readAddress, showAddress } from "./routes";
 import { panelElementId, TabBar, tabElementId } from "./TabBar";
@@ -74,6 +75,9 @@ export function Workspace({
   }, []);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
+  const allowedKeys = new Set(
+    areas.flatMap((area) => area.screens.map((screen) => screen.key)),
+  );
   const openScreens = tabs.open.map((tab) => ({
     ...tab,
     screen: screens.get(tab.screenKey)!,
@@ -147,10 +151,14 @@ export function Workspace({
                 aria-labelledby={tabElementId(tab.id)}
                 hidden={tab.id !== tabs.active?.id}
               >
-                <ScreenPlaceholder
-                  label={tab.screen.label}
-                  areaLabel={tab.screen.areaLabel}
-                />
+                {allowedKeys.has(tab.screenKey) ? (
+                  <ScreenPlaceholder
+                    label={tab.screen.label}
+                    areaLabel={tab.screen.areaLabel}
+                  />
+                ) : (
+                  <ScreenDenied label={tab.screen.label} />
+                )}
               </div>
             ))}
           </main>

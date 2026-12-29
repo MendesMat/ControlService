@@ -23,6 +23,8 @@ const none: Tabs = {
 
 const limit = 15;
 const limitNotice = `Você já tem ${limit} abas abertas. Feche alguma que não esteja usando para abrir outra.`;
+const unknownNotice =
+  "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.";
 
 function opened(tabs: Tabs, screenKey: string): Tabs {
   // NAV-11
@@ -43,7 +45,8 @@ function opened(tabs: Tabs, screenKey: string): Tabs {
 
 /** An address goes to the tab that already shows its screen, or opens one (NAV-13). */
 function followed(tabs: Tabs, route: Route): Tabs {
-  if (typeof route === "string") return tabs;
+  if (route === "home") return tabs;
+  if (route === "unknown") return { ...tabs, notice: unknownNotice };
 
   const showing = (tab: Tab) => tab.screenKey === route.screenKey;
   if (tabs.open.some((tab) => tab.id === tabs.activeId && showing(tab))) {
@@ -79,7 +82,7 @@ function closed(tabs: Tabs, id: number): Tabs {
 
 /** The tabs of a page that opens at `route` (NAV-13). */
 function openedAt(route: Route): Tabs {
-  return typeof route === "string" ? none : opened(none, route.screenKey);
+  return followed(none, route);
 }
 
 /** The tabs open inside the system; every choice of a screen opens one more (NAV-02). */
