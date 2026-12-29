@@ -374,3 +374,28 @@ test("enters the system when the password was already replaced in another tab", 
     "Bearer token-renovado",
   );
 });
+
+// #144-T33
+test("returns to the sign-in screen when the renewal brings another person", async () => {
+  const session = (userId: string) =>
+    json(200, {
+      userId,
+      accessToken: `token-${userId}`,
+      expiresIn: 900,
+      mustChangePassword: true,
+    });
+  const requests = fakeApi(
+    sessionExpired,
+    session("ana"),
+    sessionExpired,
+    session("bruno"),
+  );
+
+  await changePassword("uma senha nova");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.",
+  );
+  expect(title().textContent).toBe("Entrar");
+  expect(requests).toHaveLength(4);
+});

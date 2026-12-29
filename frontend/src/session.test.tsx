@@ -199,3 +199,24 @@ test("allows signing out again after a failure", async () => {
 
   expect(await farewell()).toBe("Você saiu do sistema.");
 });
+
+// #144-T34
+test("signs out without ending the session of another person", async () => {
+  const session = (userId: string) =>
+    json(200, {
+      userId,
+      accessToken: `token-${userId}`,
+      expiresIn: 900,
+      mustChangePassword: false,
+    });
+  const requests = fakeApi(session("ana"), sessionExpired, session("bruno"));
+
+  await openAndSignOut();
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+  expect(requests.map((request) => request.url)).toEqual([
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/sign-out",
+    "/api/v1/auth/refresh",
+  ]);
+});

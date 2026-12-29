@@ -2,6 +2,8 @@ import { ApiError } from "./ApiError";
 import { post } from "./http";
 
 export type Session = {
+  /** The person of the session: the cookie is one per browser, so a renewal can bring another. */
+  userId: string;
   accessToken: string;
   expiresIn: number;
   mustChangePassword: boolean;
@@ -44,7 +46,8 @@ export function renewSession(): Promise<Session> {
 /**
  * Sends a request of someone signed in. When the token has expired, renews it and repeats the
  * request once. Never renews by timer or by the clock: only the API says that a token stopped
- * being valid.
+ * being valid. When the renewal brings another person, the request is not repeated, so it never
+ * acts on their account.
  */
 export async function postRenewingToken<T>(
   path: string,
@@ -53,11 +56,15 @@ export async function postRenewingToken<T>(
   const send = (session: Session) =>
     post<T>(path, { body, accessToken: session.accessToken });
 
+  const asked = current!;
   try {
-    return await send(current!);
+    return await send(asked);
   } catch (error) {
     if (!isSessionExpired(error)) throw error;
-    return send(await renewSession());
+
+    const renewed = await renewSession();
+    if (renewed.userId !== asked.userId) throw error;
+    return send(renewed);
   }
 }
 

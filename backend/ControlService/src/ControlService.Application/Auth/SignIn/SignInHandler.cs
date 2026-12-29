@@ -54,6 +54,6 @@ public sealed class SignInHandler(
         var mustChangePassword = await credentials.MustChangePasswordAsync(user.Id, cancellationToken);
         var accessToken = accessTokens.Issue(user.Id, session.SessionId, mustChangePassword);
 
-        return Result<SessionGrant>.Success(SessionGrant.From(accessToken, session, mustChangePassword));
+        return Result<SessionGrant>.Success(SessionGrant.From(user.Id, accessToken, session, mustChangePassword));
     }
 }

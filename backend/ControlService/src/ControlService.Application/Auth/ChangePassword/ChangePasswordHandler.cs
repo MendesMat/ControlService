@@ -61,6 +61,6 @@ public sealed class ChangePasswordHandler(
 
         var accessToken = accessTokens.Issue(command.UserId, session.SessionId, mustChangePassword: false);
 
-        return Result<SessionGrant>.Success(SessionGrant.From(accessToken, session, mustChangePassword: false));
+        return Result<SessionGrant>.Success(SessionGrant.From(command.UserId, accessToken, session, mustChangePassword: false));
     }
 }

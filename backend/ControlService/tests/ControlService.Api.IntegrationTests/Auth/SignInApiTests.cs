@@ -21,7 +21,7 @@ public sealed class SignInApiTests(AuthApiFactory factory) : IClassFixture<AuthA
         body.GetProperty("accessToken").GetString().ShouldNotBeNullOrEmpty();
         body.GetProperty("expiresIn").GetInt32().ShouldBe(900);
         body.GetProperty("mustChangePassword").GetBoolean().ShouldBeFalse();
-        body.EnumerateObject().Select(property => property.Name).ShouldBe(["accessToken", "expiresIn", "mustChangePassword"], ignoreOrder: true);
+        body.EnumerateObject().Select(property => property.Name).ShouldBe(["userId", "accessToken", "expiresIn", "mustChangePassword"], ignoreOrder: true);
 
         var cookie = response.RefreshCookie();
         cookie.ShouldNotBeNull();
@@ -31,6 +31,32 @@ public sealed class SignInApiTests(AuthApiFactory factory) : IClassFixture<AuthA
         cookie.SameSite.ShouldBe(SameSiteMode.Strict);
         cookie.Path.Value.ShouldBe(AuthHttp.RefreshPath);
         cookie.Expires.ShouldBe(factory.Clock.GetUtcNow().AddHours(6));
+    }
+
+    // #144-T35
+    [Theory] // AUTH-17
+    [InlineData("sign-in")]
+    [InlineData("refresh")]
+    [InlineData("change-password")]
+    public async Task Session_response_says_whose_session_it_is(string operation)
+    {
+        var user = await AuthTestSupport.CreateUserAsync(factory.Services);
+        await AuthTestSupport.RequirePasswordChangeAsync(factory.Services, user.Id);
+        using var client = factory.CreateHttpsClient();
+        using var signIn = await client.SignInAsync(user.Login, user.Password);
+
+        using var response = operation switch
+        {
+            "refresh" => await client.RefreshAsync(signIn.RefreshCookie()!.Value.Value),
+            "change-password" => await client.PostWithTokenAsync(
+                "/api/v1/auth/change-password",
+                (await signIn.ReadJsonAsync()).GetProperty("accessToken").GetString()!,
+                new { password = "senha-nova-456", passwordConfirmation = "senha-nova-456" }),
+            _ => await client.SignInAsync(user.Login, user.Password),
+        };
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.ReadJsonAsync()).GetProperty("userId").GetGuid().ShouldBe(user.Id);
     }
 
     [Fact]
