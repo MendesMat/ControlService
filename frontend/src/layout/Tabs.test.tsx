@@ -96,9 +96,7 @@ test("keeps the content when switching tabs", async () => {
 });
 
 const closeTab = (user: UserEvent, index: number) =>
-  user.click(
-    screen.getAllByRole("button", { name: /^Fechar aba / })[index],
-  );
+  user.click(screen.getAllByRole("button", { name: /^Fechar aba / })[index]);
 
 /** Opens the system with a tab for each of the screens, in order. */
 async function openTabs(...names: string[]) {
