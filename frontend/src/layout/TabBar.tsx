@@ -21,6 +21,8 @@ export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
 
   /** With the focus on a tab, the keys move between the tabs (NAV-12). */
   function move(event: KeyboardEvent, position: number) {
+    // With these keys held it is a shortcut of the browser, such as Alt and an arrow to go back.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Delete") return onClose(tabs[position].id);
 
     const targets: Record<string, number> = {

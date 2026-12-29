@@ -422,3 +422,17 @@ test("clears the notices when a tab is switched or closed", async () => {
   await closeTab(user, 0);
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// #146-T26
+test("leaves the shortcuts of the browser alone on a tab", async () => {
+  const user = await openTabs("Clientes", "Veículos", "Renovações");
+  await user.click(tabs()[1]);
+
+  await user.keyboard("{Alt>}{ArrowLeft}{ArrowRight}{/Alt}");
+  await user.keyboard("{Control>}{Home}{End}{/Control}");
+  isSelectedWithFocus("Veículos");
+  await user.keyboard("{Meta>}{ArrowLeft}{Delete}{/Meta}");
+
+  isSelectedWithFocus("Veículos");
+  expect(tabNames()).toEqual(["Clientes", "Veículos", "Renovações"]);
+});
