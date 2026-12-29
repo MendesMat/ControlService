@@ -14,6 +14,13 @@ export function startSession(session: Session) {
   current = session;
 }
 
+let sessionOver: (message: string) => void = () => {};
+
+/** `listener` receives the message of the API when the session of the person ends. */
+export function onSessionOver(listener: (message: string) => void) {
+  sessionOver = listener;
+}
+
 export function forgetSession() {
   current = null;
 }
@@ -35,10 +42,11 @@ export function renewSession(): Promise<Session> {
 }
 
 /**
- * A request of someone signed in. When the token has expired, renews it and repeats the request
- * once. Never renews by timer or by the clock: only the API says that a token stopped being valid.
+ * Sends a request of someone signed in. When the token has expired, renews it and repeats the
+ * request once. Never renews by timer or by the clock: only the API says that a token stopped
+ * being valid.
  */
-export async function postWithSession<T>(
+export async function postRenewingToken<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -48,11 +56,34 @@ export async function postWithSession<T>(
   try {
     return await send(current!);
   } catch (error) {
-    if (!isExpiredToken(error)) throw error;
+    if (!isSessionExpired(error)) throw error;
     return send(await renewSession());
   }
 }
 
-function isExpiredToken(error: unknown) {
+/** Like `postRenewingToken`, and also tells the system when the session is over. */
+export async function postWithSession<T>(
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  try {
+    return await postRenewingToken<T>(path, body);
+  } catch (error) {
+    if (isSessionOver(error)) sessionOver(error.message);
+    throw error;
+  }
+}
+
+function isSessionExpired(error: unknown): error is ApiError {
   return error instanceof ApiError && error.code === "session_expired";
+}
+
+/** A deactivated account is not renewed: the answer would be the same. */
+function isSessionOver(error: unknown): error is ApiError {
+  if (isSessionExpired(error)) return true;
+  return (
+    error instanceof ApiError &&
+    error.status === 401 &&
+    error.code === "account_inactive"
+  );
 }

@@ -228,3 +228,75 @@ test("prevents a second submission while waiting for the answer", async () => {
   expect(saveButton().getAttribute("aria-disabled")).toBe("true");
   expect(requests).toHaveLength(3);
 });
+
+const renewedTemporary = json(200, {
+  accessToken: "token-renovado",
+  expiresIn: 900,
+  mustChangePassword: true,
+});
+
+// #144-T20
+test("renews the expired token and repeats the password change", async () => {
+  const requests = fakeApi(
+    sessionExpired,
+    temporary,
+    sessionExpired,
+    renewedTemporary,
+    changed,
+  );
+
+  await changePassword("uma senha nova");
+
+  expect(await created()).toBe("Senha criada. Tudo pronto para começar.");
+  expect(requests[3].url).toBe("/api/v1/auth/refresh");
+  expect(requests[4].url).toBe("/api/v1/auth/change-password");
+  expect(requests[4].body).toEqual(requests[2].body);
+  expect(requests[4].headers.get("Authorization")).toBe(
+    "Bearer token-renovado",
+  );
+});
+
+const sessionEndedMessage =
+  "Sua sessão terminou. Entre de novo para continuar. Suas abas continuam abertas.";
+
+// #144-T21
+test("returns to the sign-in screen when the session ends", async () => {
+  fakeApi(sessionExpired, temporary, sessionExpired, sessionExpired);
+
+  await changePassword("uma senha nova");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    sessionEndedMessage,
+  );
+  expect(title().textContent).toBe("Entrar");
+});
+
+// #144-T22
+test("returns to the sign-in screen when the account is deactivated", async () => {
+  const message =
+    "Este acesso está desativado. Fale com o responsável pelo sistema.";
+  const requests = fakeApi(
+    sessionExpired,
+    temporary,
+    json(401, { code: "account_inactive", message }),
+  );
+
+  await changePassword("uma senha nova");
+
+  expect(await screen.findByRole("heading", { name: "Entrar" })).toBeDefined();
+  expect(screen.getByRole("alert").textContent).toBe(message);
+  expect(requests).toHaveLength(3);
+});
+
+// #144-T23
+test("signs out from the new password screen", async () => {
+  const requests = fakeApi(sessionExpired, temporary, noContent);
+
+  const user = await signInWithTemporaryPassword();
+  await user.click(screen.getByRole("button", { name: "Sair" }));
+
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "Você saiu do sistema.",
+  );
+  expect(requests[2].url).toBe("/api/v1/auth/sign-out");
+});

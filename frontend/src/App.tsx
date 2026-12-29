@@ -7,6 +7,7 @@ import type { NoticeProps } from "./common/Notice";
 import { PageTitle } from "./common/PageTitle";
 import {
   forgetSession,
+  onSessionOver,
   renewSession,
   type Session,
   startSession,
@@ -30,6 +31,7 @@ export function App() {
   const [notice, setNotice] = useState<NoticeProps | null>(null);
 
   useEffect(() => {
+    onSessionOver((message) => leave({ tone: "error", message }));
     renewSession()
       .then(enter)
       .catch((error) => setNotice(openingNotice(error)))
@@ -54,10 +56,15 @@ export function App() {
     });
   }
 
-  function signedOut() {
+  /** Back to the sign-in screen, which says why. */
+  function leave(why: NoticeProps) {
     forgetSession();
     setAccount(null);
-    setNotice({ tone: "info", message: "Você saiu do sistema." });
+    setNotice(why);
+  }
+
+  function signedOut() {
+    leave({ tone: "info", message: "Você saiu do sistema." });
   }
 
   if (isChecking) {
