@@ -83,6 +83,7 @@ The front-end calls the API only through its HTTP client, a request function tha
 | 401 | `password_change_required` | The temporary password was not changed yet | Shows the change-password screen |
 | 403 | `account_inactive` | **At sign-in**: correct password, deactivated account | Shows the message on the sign-in screen |
 | 403 | `forbidden` | Operation above the person's level | Refreshes the menu and shows the no-access message |
+| 403 | `forbidden` | At change-password: there is no temporary password left to replace (AUTH-24) | Enters the system and shows the message (AUTH-40) |
 | 404 | `not_found` | Record or address does not exist (API-16) | Shows "Registro não encontrado" |
 | 409 | `concurrency_conflict` | Someone else changed the record, or `If-Match` is missing; `details.updatedByName` says who | Asks whether to reload or stay on the screen (CNV-14) |
 | 409 | `profile_in_use` | Profile assigned to users; `details.userNames` says who | Explains who uses the profile |
