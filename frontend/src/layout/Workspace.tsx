@@ -27,6 +27,8 @@ type WorkspaceProps = {
   menu: MenuData;
   arrivalNotice?: NoticeProps;
   failure: string;
+  /** Called when a tab is opened, switched or closed, for the notices above them to go. */
+  onTabChange: () => void;
   signOutButton: ReactNode;
 };
 
@@ -35,6 +37,7 @@ export function Workspace({
   menu,
   arrivalNotice,
   failure,
+  onTabChange,
   signOutButton,
 }: WorkspaceProps) {
   const sideMenu = useSideMenu();
@@ -47,7 +50,7 @@ export function Workspace({
       ]),
     ),
   );
-  const tabs = useTabs(readAddress(location.hash, screens));
+  const tabs = useTabs(readAddress(location.hash, screens), onTabChange);
 
   const activeId = tabs.active?.id;
   useLayoutEffect(() => {

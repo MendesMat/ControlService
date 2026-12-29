@@ -85,15 +85,39 @@ function openedAt(route: Route): Tabs {
   return followed(none, route);
 }
 
-/** The tabs open inside the system; every choice of a screen opens one more (NAV-02). */
-export function useTabs(openingRoute: Route) {
+/**
+ * The tabs open inside the system; every choice of a screen opens one more (NAV-02).
+ * `onChange` is called when the person opens, switches or closes a tab.
+ */
+export function useTabs(openingRoute: Route, onChange: () => void) {
   const [tabs, setTabs] = useState(() => openedAt(openingRoute));
 
   /** Returns the screen of the tab left active, for the address to go back to it. */
   function follow(route: Route) {
     const next = followed(tabs, route);
+    if (next.activeId !== tabs.activeId) onChange();
     setTabs(next);
     return next.open.find((tab) => tab.id === next.activeId)?.screenKey;
+  }
+
+  function openTab(screenKey: string) {
+    onChange();
+    setTabs((current) => opened(current, screenKey));
+  }
+
+  function selectTab(id: number) {
+    if (id !== tabs.activeId) onChange();
+    setTabs((current) => ({
+      ...current,
+      activeId: id,
+      focusRequest: null,
+      notice: "",
+    }));
+  }
+
+  function closeTab(id: number) {
+    onChange();
+    setTabs((current) => closed(current, id));
   }
 
   return {
@@ -102,15 +126,8 @@ export function useTabs(openingRoute: Route) {
     active: tabs.open.find((tab) => tab.id === tabs.activeId),
     focusRequest: tabs.focusRequest,
     notice: tabs.notice,
-    openTab: (screenKey: string) =>
-      setTabs((current) => opened(current, screenKey)),
-    selectTab: (id: number) =>
-      setTabs((current) => ({
-        ...current,
-        activeId: id,
-        focusRequest: null,
-        notice: "",
-      })),
-    closeTab: (id: number) => setTabs((current) => closed(current, id)),
+    openTab,
+    selectTab,
+    closeTab,
   };
 }

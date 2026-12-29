@@ -2,7 +2,13 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
-import { fakeApi, fakeRead, json, noContent } from "../testing/fakeApi";
+import {
+  fakeApi,
+  fakeRead,
+  json,
+  networkFailure,
+  noContent,
+} from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
 import { me } from "../testing/menu";
@@ -369,4 +375,24 @@ test("clears the address on sign-out", async () => {
 
   await screen.findByRole("heading", { name: "Olá, Bruno" });
   expect(queryTabBar()).toBeNull();
+});
+
+// #146-T20
+test("clears the notices when a screen is opened", async () => {
+  fakeApi(session("ana", true), session(), networkFailure);
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(await screen.findByLabelText("Senha nova"), "frase-nova-1");
+  await user.type(
+    screen.getByLabelText("Digite a senha de novo"),
+    "frase-nova-1{Enter}",
+  );
+  await screen.findByText("Senha criada. Tudo pronto para começar.");
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
+  await screen.findByRole("alert");
+
+  await choose(user, "Clientes");
+
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
 });

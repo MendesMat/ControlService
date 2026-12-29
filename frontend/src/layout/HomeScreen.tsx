@@ -12,6 +12,7 @@ type HomeScreenProps = {
 };
 
 export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
+  const [arrival, setArrival] = useState(arrivalNotice);
   const [failure, setFailure] = useState("");
   const [isWaiting, setIsWaiting] = useState(false);
 
@@ -24,6 +25,12 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
   function fail(message: string) {
     setIsWaiting(false);
     setFailure(message);
+  }
+
+  /** A notice is about what the person was seeing, so it goes when they move on. */
+  function clearNotices() {
+    setArrival(undefined);
+    setFailure("");
   }
 
   const signOutButton = (
@@ -60,8 +67,9 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
   return (
     <Workspace
       menu={menu}
-      arrivalNotice={arrivalNotice}
+      arrivalNotice={arrival}
       failure={failure}
+      onTabChange={clearNotices}
       signOutButton={signOutButton}
     />
   );
