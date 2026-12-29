@@ -371,3 +371,41 @@ test.each([
     expect(screen.queryByLabelText("Login")).toBeNull();
   },
 );
+
+// #146-T23
+test.each([
+  ["another person", "bruno", "Bruno Lima", "bruno.lima"],
+  ["the same person again", "ana", "Ana Souza", "ana.souza"],
+])(
+  "discards a late renewal of the previous session (%s enters)",
+  async (_, userId, name, login) => {
+    let refuseRenewal = () => {};
+    const late = () =>
+      new Promise<Response>((resolve) => {
+        refuseRenewal = () =>
+          resolve(
+            Response.json(
+              { code: "session_expired", message: sessionEndedMessage },
+              { status: 401 },
+            ),
+          );
+      });
+    fakeApi(session("ana"), sessionExpired, late, session(userId));
+    fakeRead("/api/v1/me", sessionExpired, json(200, me(name)));
+    fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByLabelText("Login"), login);
+    await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+    await screen.findByText(name);
+
+    await act(async () => {
+      refuseRenewal();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(signOutButton()).toBeDefined();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByLabelText("Login")).toBeNull();
+  },
+);

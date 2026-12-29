@@ -60,6 +60,14 @@ export function renewSession(stale = current): Promise<Session> {
 type Request<T> = (accessToken: string) => Promise<T>;
 
 /**
+ * AUTH-41: the end of an earlier session says nothing about the one here now, so its answer is
+ * discarded: it never settles, and nothing acts on it.
+ */
+function discarded(): Promise<never> {
+  return new Promise<never>(() => {});
+}
+
+/**
  * Sends a request of someone signed in. When the token has expired, renews it and repeats the
  * request once. Never renews by timer or by the clock: only the API says that a token stopped
  * being valid. When the renewal brings another person, the request is not repeated, so it never
@@ -70,14 +78,18 @@ async function renewingToken<T>(request: Request<T>): Promise<T> {
   try {
     return await request(asked.accessToken);
   } catch (error) {
-    // AUTH-41: the end of the session of whoever was here before says nothing about the person
-    // here now, so the answer is discarded: it never settles, and nothing acts on it.
     if (isSessionOver(error) && current && current.userId !== asked.userId) {
-      return new Promise<never>(() => {});
+      return discarded();
     }
     if (!isSessionExpired(error)) throw error;
 
-    const renewed = await renewSession(asked);
+    const renewed = await renewSession(asked).catch((refusal) => {
+      // Whoever signed in while the renewal was on its way, even the same person, has a new session.
+      if (isSessionOver(refusal) && current && current !== asked) {
+        return discarded();
+      }
+      throw refusal;
+    });
     if (renewed.userId !== asked.userId) throw error;
     return request(renewed.accessToken);
   }
