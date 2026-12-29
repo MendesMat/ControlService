@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { NewPasswordScreen } from "./auth/NewPasswordScreen";
 import { SignInScreen } from "./auth/SignInScreen";
 import { ApiError } from "./common/ApiError";
 import { errorMessage } from "./common/errorMessage";
@@ -20,27 +21,34 @@ function openingNotice(error: unknown): NoticeProps | null {
   return { tone: "error", message: errorMessage(error) };
 }
 
+type Account = Pick<Session, "mustChangePassword">;
+
 export function App() {
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  // What the screen needs to know about the session; the token stays in `common/session`.
+  const [account, setAccount] = useState<Account | null>(null);
   const [isChecking, setIsChecking] = useState(true);
   const [notice, setNotice] = useState<NoticeProps | null>(null);
 
   useEffect(() => {
     renewSession()
-      .then(() => setIsSignedIn(true))
+      .then(enter)
       .catch((error) => setNotice(openingNotice(error)))
       .finally(() => setIsChecking(false));
   }, []);
 
+  /** An answer without a body fails here, inside the screen that asked for it. */
+  function enter({ mustChangePassword }: Session) {
+    setAccount({ mustChangePassword });
+  }
+
   function signedIn(session: Session) {
     startSession(session);
-    // Reads the token here, so that an answer without it fails inside the sign-in screen.
-    setIsSignedIn(Boolean(session.accessToken));
+    enter(session);
   }
 
   function signedOut() {
     forgetSession();
-    setIsSignedIn(false);
+    setAccount(null);
     setNotice({ tone: "info", message: "Você saiu do sistema." });
   }
 
@@ -53,8 +61,12 @@ export function App() {
     );
   }
 
-  if (!isSignedIn) {
+  if (account === null) {
     return <SignInScreen initialNotice={notice} onSignIn={signedIn} />;
+  }
+
+  if (account.mustChangePassword) {
+    return <NewPasswordScreen onSignOut={signedOut} />;
   }
 
   return <HomeScreen onSignOut={signedOut} />;

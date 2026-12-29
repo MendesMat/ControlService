@@ -22,10 +22,7 @@ type SignInScreenProps = {
   onSignIn: (session: Session) => void;
 };
 
-export function SignInScreen({
-  initialNotice,
-  onSignIn,
-}: SignInScreenProps) {
+export function SignInScreen({ initialNotice, onSignIn }: SignInScreenProps) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
 
@@ -57,10 +54,10 @@ export function SignInScreen({
   }
 
   return (
-    <main className="page sign-in">
+    <main className="page access">
       <section className="card">
         <PageTitle>Entrar</PageTitle>
-        <p className="sign-in-lead">Use o seu login e a sua senha.</p>
+        <p className="lead">Use o seu login e a sua senha.</p>
         {notice && <Notice {...notice} />}
         <form className="stack" onSubmit={submit}>
           <TextField
