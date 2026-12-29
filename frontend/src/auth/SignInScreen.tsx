@@ -3,6 +3,7 @@ import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
+import type { Session } from "../common/session";
 import { TextField } from "../common/TextField";
 import { signIn } from "./authApi";
 import "./SignInScreen.css";
@@ -18,7 +19,7 @@ function findBlankFields(login: string, password: string): FieldErrors {
 
 type SignInScreenProps = {
   initialNotice: NoticeProps | null;
-  onSignIn: (accessToken: string) => void;
+  onSignIn: (session: Session) => void;
 };
 
 export function SignInScreen({
@@ -48,7 +49,7 @@ export function SignInScreen({
     setIsSending(true);
     try {
       const session = await signIn(trimmedLogin, password);
-      onSignIn(session.accessToken);
+      onSignIn(session);
     } catch (error) {
       setNotice({ tone: "error", message: errorMessage(error) });
       setIsSending(false);

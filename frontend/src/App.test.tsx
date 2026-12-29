@@ -276,21 +276,6 @@ test("signs out of the system", async () => {
   );
 });
 
-// #143-T15
-test("signs out even when the session has already ended", async () => {
-  fakeApi(
-    noSession,
-    signedIn,
-    json(401, { code: "session_expired", message: "Sua sessão terminou." }),
-  );
-
-  await signInAndOut();
-
-  expect((await screen.findByRole("status")).textContent).toBe(
-    "Você saiu do sistema.",
-  );
-});
-
 // #143-T16
 test("keeps the person signed in when signing out fails", async () => {
   fakeApi(noSession, signedIn, networkFailure);

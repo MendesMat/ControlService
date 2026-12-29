@@ -11,9 +11,9 @@ function isSessionOver(error: unknown) {
   return error instanceof ApiError && error.status === 401;
 }
 
-type HomeScreenProps = { accessToken: string; onSignOut: () => void };
+type HomeScreenProps = { onSignOut: () => void };
 
-export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
+export function HomeScreen({ onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
   const [isLeaving, setIsLeaving] = useState(false);
 
@@ -21,7 +21,7 @@ export function HomeScreen({ accessToken, onSignOut }: HomeScreenProps) {
     setFailure("");
     setIsLeaving(true);
     try {
-      await signOut(accessToken);
+      await signOut();
     } catch (error) {
       if (!isSessionOver(error)) {
         setIsLeaving(false);

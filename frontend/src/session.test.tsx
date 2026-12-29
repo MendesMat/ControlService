@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "./App";
@@ -7,6 +8,7 @@ import {
   json,
   networkFailure,
   noAnswerYet,
+  noContent,
 } from "./testing/fakeApi";
 import { fakeLocks } from "./testing/fakeLocks";
 
@@ -128,4 +130,45 @@ test("renews only once when the page asks twice at the same time", async () => {
   await screen.findByRole("button", { name: "Sair" });
 
   expect(requests).toHaveLength(1);
+});
+
+const renewed = json(200, {
+  accessToken: "token-novo",
+  expiresIn: 900,
+  mustChangePassword: false,
+});
+
+async function openAndSignOut() {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
+  return user;
+}
+
+const farewell = async () => (await screen.findByRole("status")).textContent;
+
+// #144-T07
+test("renews the expired token before signing out", async () => {
+  const requests = fakeApi(resumed, sessionExpired, renewed, noContent);
+
+  await openAndSignOut();
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+  expect(requests.map((request) => request.url)).toEqual([
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/sign-out",
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/sign-out",
+  ]);
+  expect(requests[3].headers.get("Authorization")).toBe("Bearer token-novo");
+});
+
+// #144-T08
+test("signs out when the session has already ended on the server", async () => {
+  const requests = fakeApi(resumed, sessionExpired, sessionExpired);
+
+  await openAndSignOut();
+
+  expect(await farewell()).toBe("Você saiu do sistema.");
+  expect(requests).toHaveLength(3);
 });
