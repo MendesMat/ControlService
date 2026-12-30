@@ -30,6 +30,10 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 4. **Check the dependencies:** `gh issue view <n> --json blockedBy`. Every issue in it must be closed (`state`). If one is open, stop and say which; the label stays as it is.
 5. **Check the test list:** if the issue body has no **Testes** section, stop and say so: `/levantar-issue` comes first.
 
+## Skills to load
+
+Before writing any code, in a first execution and in a re-execution, load the installed skills `test-driven-development` (in autonomous mode) and `clean-code`. Where one disagrees with this command or with the project, `docs/agents/guides/skills.md` says what wins. If one is not installed, go on without it and say so in the report.
+
 ## Steps
 
 1. **Read the issue** (`gh issue view <n> --comments`) and the documents it cites.

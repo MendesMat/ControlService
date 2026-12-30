@@ -15,6 +15,8 @@ If you think a project decision is wrong, say so to the owner, in the six points
 
 ## Required
 
+`/executar-issue` loads both skills below, and `/revisar-issue` loads `clean-code`. In code written outside the commands, load them yourself.
+
 | Skill | When | How |
 |---|---|---|
 | `clean-code` | Before writing, changing or reviewing C# or the front-end code | Naming, small functions, early returns, cohesive classes. Where it disagrees with [coding-conventions.md](coding-conventions.md), the conventions win |
