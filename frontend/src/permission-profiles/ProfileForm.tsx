@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
 import { isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
+import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
@@ -32,6 +33,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
   const [areaMessage, setAreaMessage] = useState({ areaId: "", text: "" });
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [failure, setFailure] = useState("");
   const nameField = useRef<HTMLInputElement>(null);
   const levelsTitle = useRef<HTMLHeadingElement>(null);
 
@@ -56,6 +58,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setFailure("");
     try {
       const saved = await createProfile({
         name,
@@ -66,7 +69,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
       });
       onSaved(`Perfil ${saved.name} salvo.`);
     } catch (error) {
-      if (!isRefusedFields(error)) throw error;
+      if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       const found: FieldErrors = error.details.fields!;
       setErrors(found);
       (found.name ? nameField : levelsTitle).current?.focus();
@@ -135,6 +138,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
             />
           ))}
         </section>
+        {failure && <Notice tone="error" message={failure} />}
         <div className="actions">
           <Button type="submit">Salvar perfil</Button>
           <Button type="button" variant="secondary" onClick={onBack}>

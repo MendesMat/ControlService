@@ -488,3 +488,20 @@ test("takes the person to the levels when only they have an error", async () => 
   ).toBeDefined();
   expect(document.activeElement).toBe(title);
 });
+
+// #147-T20
+test("keeps what was typed when the profile cannot be saved", async () => {
+  const { user } = await openForm(networkFailure, created());
+  await fillSeller(user);
+
+  await save(user);
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe(noAnswerMessage);
+  // Just above the buttons.
+  expect(alert.nextElementSibling?.textContent).toContain("Salvar perfil");
+  expect(nameField().value).toBe("Vendedor");
+  expect(levelOf("Clientes", "Leitor").checked).toBe(true);
+  await save(user);
+  expect(await screen.findByText(savedMessage)).toBeDefined();
+});
