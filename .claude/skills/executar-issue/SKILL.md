@@ -32,7 +32,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 
 ## Skills to load
 
-Before writing any code, in a first execution and in a re-execution, load the installed skills `test-driven-development` (in autonomous mode) and `clean-code`. Where one disagrees with this command or with the project, `docs/agents/guides/skills.md` says what wins. If one is not installed, go on without it and say so in the report.
+Before writing any code, in a first execution and in a re-execution, load the installed skills that `docs/agents/guides/skills.md` lists for this command, "Which skills each command loads". The same guide says what wins when a skill disagrees with this command or with the project.
 
 ## Steps
 
@@ -46,7 +46,7 @@ Before writing any code, in a first execution and in a re-execution, load the in
    - Commit at the end of a green cycle, or of a few cycles of the same behavior.
    - Note for the report: the test method, the file, and whether there was a Red.
 5. **Run everything:** `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService`, and, when `frontend/` changed, `npm run check` in `frontend/`. Fix what breaks, including older tests.
-6. **Check end to end** when the issue delivers an endpoint or a screen: start the AppHost, exercise it and stop it.
+6. **Check end to end** when the issue delivers an endpoint or a screen: start the AppHost, exercise it and stop it. For a screen, look at it also at 375 pixels wide. Then go through "Recurring errors" of `.claude/skills/revisar-issue/SKILL.md`: the review will look for them.
 7. **Update `docs/`** in the same pull request (`docs/agents/guides/documentation.md`).
 8. **Open the pull request** with `Closes #<n>`, the title in English in the Conventional Commits format, and the test list with the result of each test. Wait for CI. If CI stays red after you looked for the root cause, publish the report with "CI: vermelho" (step 9), set `status:blocked` instead of `status:in-review`, and say why. The pull request stays open: to resume, fix the cause (or wait for the fix on `main`), update the branch and, with CI green, set `status:in-review`; do not start "Steps" again.
 9. **Publish the final report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
@@ -103,6 +103,8 @@ In this format and order. The IDs and the sentences of the tests are the ones of
 
 Pull request: <link> · CI: <verde ou vermelho> · Branch: `<nome>`
 
+Skills carregadas: <nomes> · Não instaladas: <nomes>, ou "nenhuma"
+
 ## Implementação
 
 <3 a 6 tópicos: o que mudou, por camada ou por arquivo.>
@@ -153,6 +155,8 @@ Estado da issue: `<status:in-review ou status:blocked>`. Próximo passo: <`/revi
 # Issue #<n> — <título>: reexecução
 
 Pull request: <link> · CI: <verde ou vermelho> · Revisão respondida: <link do comentário da revisão>
+
+Skills carregadas: <nomes> · Não instaladas: <nomes>, ou "nenhuma"
 
 ## Achados aplicados
 
