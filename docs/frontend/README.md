@@ -157,7 +157,7 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 
 ## Access and session
 
-- **Token.** `common/session.ts` keeps the access token in memory only, renews it when the page opens and when the API answers `session_expired` (AUTH-17), and tells `App.tsx` when the session is over. One renewal runs at a time, across the tabs of the browser too (Web Locks).
+- **Token.** `common/session.ts` keeps the access token in memory only, renews it when the page opens and when the API answers `session_expired` (AUTH-17), and tells `App.tsx` when the session is over. One renewal runs at a time, across the tabs of the browser too (Web Locks). The sign-in takes the same lock, so it is only sent after the renewal in progress and its cookie is written last (AUTH-17, AUTH-41). A renewal that succeeds after the page left the session is neither kept nor announced.
 - **One person per browser** (AUTH-41). On every session that arrives (sign-in, password change and renewal), `common/session.ts` sends the `userId`, and nothing else, to the other tabs (`BroadcastChannel`). A tab with another person's session forgets its token and goes back to the sign-in screen.
 - **Browsers, in the local environment.** The refresh cookie is `Secure`, and the page is served at `http://localhost:5173`: Safari does not accept such a cookie there, so a reload signs the person out. Only a Chromium browser was checked; Firefox was not. In the published system, over HTTPS, this does not apply.
 - **Sign-in screen.** While nobody is signed in, the sign-in screen replaces everything. Below it, the demo notice (AUTH-13).

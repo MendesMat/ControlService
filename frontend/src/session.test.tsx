@@ -395,13 +395,21 @@ const arrive = (release: () => void) =>
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
+/** Fills in the sign-in screen and sends it, without waiting for the person to enter. */
+async function submitSignIn(
+  user: ReturnType<typeof userEvent.setup>,
+  login: string,
+) {
+  await user.type(await screen.findByLabelText("Login"), login);
+  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+}
+
 async function signIn(
   user: ReturnType<typeof userEvent.setup>,
   login: string,
   name: string,
 ) {
-  await user.type(await screen.findByLabelText("Login"), login);
-  await user.type(screen.getByLabelText("Senha"), "senha-de-teste{Enter}");
+  await submitSignIn(user, login);
   await screen.findByText(name);
 }
 
@@ -424,9 +432,9 @@ test.each([
     fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
     const user = userEvent.setup();
     render(<App />);
-    await signIn(user, login, name);
-
+    await submitSignIn(user, login);
     await arrive(late.release);
+    await screen.findByText(name);
 
     isStillSignedIn();
   },
@@ -463,7 +471,13 @@ async function renewalQueuedInTheSameTab() {
   const oldScreens = heldRefusal();
   const first = heldRefusal();
   const second = heldRefusal();
-  fakeApi(session("ana"), first.answer, second.answer, session("bruno"));
+  fakeApi(
+    session("ana"),
+    first.answer,
+    second.answer,
+    sessionExpired,
+    session("bruno"),
+  );
   fakeRead(
     "/api/v1/me",
     networkFailure,
@@ -483,14 +497,20 @@ async function renewalQueuedInTheSameTab() {
   );
   await arrive(oldScreens.release);
   await arrive(first.release);
-  await signIn(user, "bruno.lima", "Bruno Lima");
+  await submitSignIn(user, "bruno.lima");
   await arrive(second.release);
+  await screen.findByText("Bruno Lima");
 }
 
 async function renewalQueuedWithAnotherTab() {
   const user = userEvent.setup();
   const first = heldRefusal();
-  const requests = fakeApi(session("ana"), first.answer, session("bruno"));
+  const requests = fakeApi(
+    session("ana"),
+    first.answer,
+    sessionExpired,
+    session("bruno"),
+  );
   fakeRead("/api/v1/me", sessionExpired, json(200, me("Bruno Lima")));
   fakeRead("/api/v1/screens", sessionExpired, json(200, catalog));
   render(<App />);
@@ -498,8 +518,9 @@ async function renewalQueuedWithAnotherTab() {
   await vi.waitFor(() => expect(requests).toHaveLength(4));
 
   signInElsewhere("carla");
-  await signIn(user, "bruno.lima", "Bruno Lima");
+  await submitSignIn(user, "bruno.lima");
   await arrive(first.release);
+  await screen.findByText("Bruno Lima");
 }
 
 /** The repeated request of Ana is answered after she has signed in again. */
@@ -546,4 +567,93 @@ test("discards a late sign-out of the previous session", async () => {
 
   isStillSignedIn();
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+const renewedAna = () =>
+  held(200, {
+    userId: "ana",
+    accessToken: "token-atrasado",
+    expiresIn: 900,
+    mustChangePassword: false,
+  });
+
+/** The renewal of Ana is in progress when another person signs in, and succeeds after that. */
+async function renewalInProgress() {
+  const late = renewedAna();
+  const requests = fakeApi(session("ana"), late.answer);
+  fakeRead("/api/v1/me", sessionExpired);
+  render(<App />);
+  await vi.waitFor(() => expect(requests).toHaveLength(4));
+  return { requests, renewalArrives: () => arrive(late.release) };
+}
+
+/** The renewal of Ana waits for its turn when another person signs in, and succeeds after that. */
+async function renewalQueued() {
+  const first = heldRefusal();
+  const queued = renewedAna();
+  const requests = fakeApi(session("ana"), first.answer, queued.answer);
+  fakeRead("/api/v1/me", sessionExpired);
+  fakeRead("/api/v1/screens", sessionExpired);
+  render(<App />);
+  await vi.waitFor(() => expect(requests).toHaveLength(4));
+
+  const renewalArrives = async () => {
+    await arrive(first.release);
+    await arrive(queued.release);
+  };
+  return { requests, renewalArrives };
+}
+
+// #179-T01
+test.each([
+  ["a renewal in progress", renewalInProgress],
+  ["a renewal queued behind another", renewalQueued],
+])(
+  "discards, without telling the other tabs, a late successful renewal (%s)",
+  async (_, open) => {
+    const { requests, renewalArrives } = await open();
+    const otherTabs = listenElsewhere();
+    signInElsewhere("bruno");
+    await screen.findByLabelText("Login");
+
+    await renewalArrives();
+
+    expect(title()).toBe("Entrar");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
+    );
+    expect(otherTabs.heard).toEqual([{ userId: "bruno" }]);
+    // AUTH-41: nothing of the previous person is repeated; the renewal is the last request.
+    expect(requests.at(-1)!.url).toBe("/api/v1/auth/refresh");
+    otherTabs.close();
+  },
+);
+
+// #179-T02
+test("waits for the renewal in progress before sending the sign-in", async () => {
+  const late = renewedAna();
+  const requests = fakeApi(
+    session("ana"),
+    late.answer,
+    session("bruno"),
+    noContent,
+  );
+  fakeRead("/api/v1/me", sessionExpired, json(200, me("Bruno Lima")));
+  const signInSent = () =>
+    requests.some((request) => request.url === "/api/v1/auth/sign-in");
+  const user = userEvent.setup();
+  render(<App />);
+  await vi.waitFor(() => expect(requests).toHaveLength(4));
+  signInElsewhere("carla");
+
+  await submitSignIn(user, "bruno.lima");
+  expect(signInSent()).toBe(false);
+  await arrive(late.release);
+
+  expect(await screen.findByText("Bruno Lima")).toBeDefined();
+  expect(signInSent()).toBe(true);
+  await user.click(signOutButton());
+  expect(requests.at(-1)!.headers.get("Authorization")).toBe(
+    "Bearer token-bruno",
+  );
 });
