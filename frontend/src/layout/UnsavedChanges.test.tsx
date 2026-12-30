@@ -192,3 +192,69 @@ test("closes the tab when the person discards", async () => {
   expect(neighbor.getAttribute("aria-selected")).toBe("true");
   expect(document.activeElement).toBe(neighbor);
 });
+
+// #148-T08
+test("asks when closing with Delete", async () => {
+  const { user } = await openForm();
+  await user.type(nameField(), "Vendedor");
+  const tab = screen.getByRole("tab");
+  act(() => tab.focus());
+
+  await user.keyboard("{Delete}");
+
+  expect(dialog()).toBeDefined();
+  await click(user, "Continuar editando");
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
+  expect(document.activeElement).toBe(tab);
+});
+
+// #148-T09
+test("asks when closing a tab that is not the active one", async () => {
+  const { user } = await openForm();
+  await user.type(nameField(), "Vendedor");
+  await openListTab(user);
+  const selected = () =>
+    screen.getByRole("tab", { selected: true }).textContent;
+
+  await user.click(closeButton());
+
+  expect(dialog()).toBeDefined();
+  expect(selected()).toBe("Permissões");
+  await click(user, "Descartar alterações");
+  expect(tabNames()).toEqual(["Permissões"]);
+  expect(selected()).toBe("Permissões");
+});
+
+// #148-T10
+test("asks when cancelling with changes", async () => {
+  const { user, requests } = await openForm();
+  await user.type(nameField(), "Vendedor");
+
+  await click(user, "Cancelar");
+
+  expect(dialog()).toBeDefined();
+  await click(user, "Continuar editando");
+  expect(nameField().value).toBe("Vendedor");
+  expect(document.activeElement).toBe(button("Cancelar"));
+
+  await click(user, "Cancelar");
+  await click(user, "Descartar alterações");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(tabNames()).toEqual(["Permissões"]);
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1, name: "Permissões" }),
+    ),
+  );
+  expect(posts(requests)).toHaveLength(0);
+  await user.click(await screen.findByRole("button", { name: "Novo perfil" }));
+  expect(nameField().value).toBe("");
+  expect(tabNames()).toEqual(["Novo perfil"]);
+});
+
+function posts(requests: SentRequest[]) {
+  return requests.filter(
+    ({ url, method }) => url === profilesUrl && method === "POST",
+  );
+}

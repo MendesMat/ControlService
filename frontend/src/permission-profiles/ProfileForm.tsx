@@ -77,7 +77,11 @@ export function ProfileForm({
     Object.values(levels).some((level) => level !== "negado");
   const state: FormState = isDirty ? "dirty" : "clean";
   const report = useEffectEvent(onStateChange);
-  useEffect(() => report(state), [state]);
+  useEffect(() => {
+    report(state);
+    // A form that leaves the screen has nothing left to lose.
+    return () => report("clean");
+  }, [state]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

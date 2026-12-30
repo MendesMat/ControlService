@@ -59,8 +59,11 @@ export function Workspace({
   );
   const tabs = useTabs(readAddress(location.hash, screens), onTabChange);
 
-  /** The tab whose changes the person is being asked about. */
-  const [askingAbout, setAskingAbout] = useState<number | null>(null);
+  /** What the person is being asked about: a tab, and what discarding its changes does. */
+  const [question, setQuestion] = useState<{
+    tabId: number;
+    discard: () => void;
+  } | null>(null);
 
   const activeId = tabs.active?.id;
   useLayoutEffect(() => {
@@ -126,7 +129,7 @@ export function Workspace({
         areas={menu.areas}
         isNew={isNew}
         onNew={() => tabs.navigate(id, true)}
-        onBack={() => tabs.navigate(id, false)}
+        onBack={() => discarding(id, () => tabs.navigate(id, false))}
         onSaved={(message) => {
           tabs.showSaved(id, message);
           onRecordSaved();
@@ -138,13 +141,17 @@ export function Workspace({
 
   const tabName = (tab: (typeof openScreens)[number]) =>
     tab.isNew ? readyScreens[tab.screenKey].newTitle : tab.screen.label;
-  const asked = openScreens.find((tab) => tab.id === askingAbout);
+  const asked = openScreens.find((tab) => tab.id === question?.tabId);
 
-  /** NAV-07 */
+  /** What loses the changes of a tab is only done after the person agrees (NAV-07). */
+  function discarding(tabId: number, discard: () => void) {
+    const tab = openScreens.find((open) => open.id === tabId);
+    if (tab?.formState === "dirty") return setQuestion({ tabId, discard });
+    discard();
+  }
+
   function closeTab(id: number) {
-    const tab = openScreens.find((open) => open.id === id);
-    if (tab?.formState === "dirty") return setAskingAbout(id);
-    tabs.closeTab(id);
+    discarding(id, () => tabs.closeTab(id));
   }
 
   function showScreen(chosen: OpenScreen) {
@@ -222,15 +229,15 @@ export function Workspace({
               </div>
             ))}
           </main>
-          {asked && (
+          {question && asked && (
             <ConfirmDialog
               title="Descartar as alterações?"
               keepLabel="Continuar editando"
               discardLabel="Descartar alterações"
-              onKeep={() => setAskingAbout(null)}
+              onKeep={() => setQuestion(null)}
               onDiscard={() => {
-                setAskingAbout(null);
-                tabs.closeTab(asked.id);
+                setQuestion(null);
+                question.discard();
               }}
             >
               As alterações em “<em>{tabName(asked)}</em>” ainda não foram salvas
