@@ -377,3 +377,60 @@ test("asks before signing out with changes", async () => {
   expect(button("Sair sem salvar")).toBeDefined();
   expect(signOutRequests(requests)).toHaveLength(0);
 });
+
+// #148-T17
+test("stays in the system when the person goes on", async () => {
+  const { user, requests } = await askToSignOut();
+
+  await click(user, "Continuar aqui");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(signOutRequests(requests)).toHaveLength(0);
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)", "Permissões"]);
+  expect(document.activeElement).toBe(button("Sair"));
+  await user.click(screen.getByRole("tab", { name: /Novo perfil/ }));
+  expect(nameField().value).toBe("Vendedor");
+});
+
+// #148-T18
+test("signs out when the person confirms", async () => {
+  const { user, requests } = await askToSignOut(noContent);
+
+  await click(user, "Sair sem salvar");
+
+  expect(await screen.findByText("Você saiu do sistema.")).toBeDefined();
+  expect(signOutRequests(requests)).toHaveLength(1);
+});
+
+// #148-T19
+test("keeps the form when signing out fails", async () => {
+  const { user } = await askToSignOut(networkFailure);
+
+  await click(user, "Sair sem salvar");
+
+  expect(await screen.findByText(noAnswerMessage)).toBeDefined();
+  await user.click(screen.getByRole("tab", { name: /Novo perfil/ }));
+  expect(nameField().value).toBe("Vendedor");
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)", "Permissões"]);
+});
+
+// #148-T20
+test("does not sign out while a tab saves", async () => {
+  let answer!: (response: Response) => void;
+  const delayed = () =>
+    new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+  const { user, requests } = await openForm(delayed, noContent);
+  await saveSeller(user);
+
+  expect(button("Sair").getAttribute("aria-disabled")).toBe("true");
+  await click(user, "Sair");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(signOutRequests(requests)).toHaveLength(0);
+  await act(async () => answer(await saved()));
+  expect(button("Sair").getAttribute("aria-disabled")).toBeNull();
+  await click(user, "Sair");
+  expect(await screen.findByText("Você saiu do sistema.")).toBeDefined();
+});

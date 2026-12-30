@@ -47,7 +47,13 @@ export function SignOutButton({
 
   return (
     <>
-      <Button type="button" variant="secondary" busy={busy} onClick={choose}>
+      <Button
+        type="button"
+        variant="secondary"
+        // Leaving while a record is saved would hide whether it was stored (NAV-19).
+        busy={busy || forms === "saving"}
+        onClick={choose}
+      >
         Sair
       </Button>
       {isAsking && (
