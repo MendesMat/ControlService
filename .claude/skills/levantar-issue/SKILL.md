@@ -30,7 +30,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
 
 1. **Read the issue** and its comments: `gh issue view <n> --comments`.
 2. **Read the documentation it touches:** the feature document in `docs/product/features/`, `docs/product/conventions.md`, `docs/api/conventions.md`, the decisions that apply in `docs/decisoes-de-arquitetura.md` and `docs/product/open-questions.md`. The scope decisions in `AGENTS.md` override older issues.
-3. **Read the related code:** the files the issue will touch, and the nearest similar feature already built, which is the pattern to follow.
+3. **Read the related code:** the files the issue will touch, and the nearest similar feature already built, which is the pattern to follow. Then load the installed skills that `docs/agents/guides/skills.md` lists for this command, "Which skills each command loads".
 4. **Survey:**
    - the requirement or the problem, in one sentence;
    - the smallest scope that solves it;
@@ -72,6 +72,7 @@ The states and their rules are in `AGENTS.md`, "Issue states".
   | Aplicação (handler with fakes) | Only when the logic cannot be reached reasonably through HTTP: the passage of time, a failing dependency |
 
 - **Never repeat** the same behavior in two layers.
+- **More than about 20 tests** is a sign that the issue is too large for one pull request: in step 7, propose cutting it by operation (such as "change" and then "delete"), with the tests of each part. The owner decides.
 - **Pieces without a test of their own** (service registration, configuration, a migration): list each one with the ID of the test that covers it.
 
 ## Issue body template

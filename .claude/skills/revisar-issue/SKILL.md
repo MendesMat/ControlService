@@ -29,7 +29,7 @@ Talk to the owner in Brazilian Portuguese. The review report is written in Brazi
 3. **Read the pull request:** `gh pr view <pr> --comments`, `gh pr diff <pr>` and the CI status. The comments hold the execution report and any earlier review.
 4. **Read the documents** the issue cites. The review is against the written rule, not against a memory of it.
 5. **Bring the code:** `gh pr checkout <pr>`, note the commit under review (`git rev-parse HEAD`; for a merged pull request, its `headRefOid`), then run `powershell.exe -NoProfile -File check.ps1` in `backend/ControlService` and, when the pull request changes `frontend/`, `npm ci` and `npm run check` in `frontend/`.
-6. **Check** the list below. A problem outside the scope of the issue is not a finding: record it as a `triage` issue, without asking (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"), and list it in "Fora do escopo" of the report.
+6. **Check** the two lists below. First, load the installed skills that `docs/agents/guides/skills.md` lists for this command, "Which skills each command loads". A problem outside the scope of the issue is not a finding: record it as a `triage` issue, without asking (`docs/agents/workflows/issue-queue.md`, "Recording an out-of-scope finding"), and list it in "Fora do escopo" of the report.
 7. **Publish the report** on the pull request: write it to a file outside the repository and run `gh pr comment <pr> --body-file <file>`.
 8. **Mark the issue** from the verdict: "Pode ir para a main" → `gh issue edit <n> --remove-label <current> --add-label status:approved`; "Corrigir antes do merge" → `--add-label status:changes-requested` instead. For a pull request already merged, change no label.
 9. **Deliver the report** in the conversation, with the link to the comment and the new label, and stop. The next step goes in the last line of the report:
@@ -44,7 +44,7 @@ Talk to the owner in Brazilian Portuguese. The review report is written in Brazi
 - **Tests:** each ID of the issue has a method with the comment `// #<n>-Txx`, and the test **asserts the expected result of the issue**, not only "no error". Check that what the execution report said is true.
 - **Business rules:** the behavior matches the rule cited, including the error cases. Messages equal the ones in the document, character by character.
 - **Bugs:** null and empty values, limits, the order of the checks, concurrency, the error path of each call.
-- **Security:** the permission declared on each endpoint, personal data or passwords in logs and responses, unvalidated input, information that reveals whether a login exists.
+- **Security:** the permission declared on each endpoint, personal data or passwords in logs and responses, unvalidated input, information that reveals whether a login exists. Security alerts of the pull request: `gh api 'repos/{owner}/{repo}/code-scanning/alerts?state=open&ref=refs/pull/<pr>/merge'`, compared with the ones already on `main` (the same command without `ref`).
 - **Architecture:** a dependency in the wrong direction between layers, a business rule outside the domain, a departure from the pattern of the neighboring feature without a reason.
 - **Needless complexity:** an abstraction, interface, layer or pattern the issue did not ask for and that `AGENTS.md` ("Proportionality") does not justify.
 - **Duplication** and **maintenance:** repeated code, misleading names, comments that point to something the reader cannot open.
@@ -52,6 +52,18 @@ Talk to the owner in Brazilian Portuguese. The review report is written in Brazi
 - **Delivery:** the commit identity, no attribution lines, one pull request per issue.
 
 A more sophisticated solution is not better for being more sophisticated.
+
+### Recurring errors
+
+Kinds of error found in more than one earlier pull request. Look for each one that applies:
+
+- **A late answer.** A request started by one person, or in one tab, is answered after someone else signed in, or after the tab changed. It must not sign anyone out, show a notice in the wrong place or change what is on screen.
+- **The page scrolls sideways.** At 375 pixels wide, with a long name without spaces and with many tabs open, only the element itself may scroll.
+- **A test that stays green without the rule.** In the local copy, break the rule on purpose, see the test fail and restore the code (`git status` must end clean), for the tests that protect a blocking case and for the ones reported as "sem Red".
+- **A test that fails now and then.** Run the new front-end tests a few times: a missing wait shows up only sometimes.
+- **A document that still describes the past.** Search `docs/`, `README.md` and the pull request description for what the change made false.
+
+When a finding is of a kind already seen in another pull request and missing here, say so in "Fora do escopo", for the owner to decide whether it enters this list.
 
 ## Severity
 
@@ -71,6 +83,8 @@ Most severe first.
 Pull request: <link> · CI: <estado> · `check.ps1` local: <resultado>
 
 Commit revisado: `<sha>`
+
+Skills carregadas: <nomes> · Não instaladas: <nomes>, ou "nenhuma"
 
 **Veredito:** <"Pode ir para a main" ou "Corrigir antes do merge">, em uma frase.
 
