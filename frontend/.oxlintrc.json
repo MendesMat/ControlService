@@ -7,6 +7,26 @@
   },
   "overrides": [
     {
+      "files": ["src/*/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "!../common/**"],
+                "message": "A feature imports only common/ (decision 37)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/layout/**", "src/testing/**"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
       "files": ["src/common/**"],
       "rules": {
         "no-restricted-imports": [
@@ -16,22 +36,6 @@
               {
                 "group": ["../**"],
                 "message": "common/ imports nothing from outside it (decision 37)."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/auth/**", "src/permission-profiles/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["../**", "!../common/**"],
-                "message": "A feature imports only common/ (decision 37)."
               }
             ]
           }
