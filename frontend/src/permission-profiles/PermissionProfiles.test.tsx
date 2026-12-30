@@ -147,3 +147,18 @@ test("opens the new profile form in the same tab", async () => {
       .getAttribute("aria-current"),
   ).toBe("page");
 });
+
+// #147-T05
+test("clears the notices at the top when the tab navigates", async () => {
+  history.replaceState(null, "", listAddress);
+  fakeApi(session(), networkFailure);
+  fakeRead(profilesUrl, json(200, profiles));
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Sair" }));
+  await screen.findByRole("alert");
+
+  await openNewProfile(user);
+
+  expect(screen.queryByRole("alert")).toBeNull();
+});

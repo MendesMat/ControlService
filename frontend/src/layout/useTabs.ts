@@ -107,6 +107,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
 
   /** Changes what a tab shows, inside the same screen (NAV-03). */
   function navigate(id: number, isNew: boolean) {
+    onChange();
     setTabs((current) => ({
       ...current,
       open: current.open.map((tab) =>
