@@ -23,6 +23,13 @@ code {
   outline-offset: 2px;
 }
 
+/* A name may have no space to break at, and it is shown in all three. */
+.page-title,
+.notice,
+.dialog {
+  overflow-wrap: anywhere;
+}
+
 .page-title {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-title);
