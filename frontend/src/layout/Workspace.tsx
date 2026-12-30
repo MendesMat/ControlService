@@ -126,6 +126,7 @@ export function Workspace({
           tabs.showSaved(id, message);
           onRecordSaved();
         }}
+        onFormStateChange={(state) => tabs.reportFormState(id, state)}
       />
     );
   }

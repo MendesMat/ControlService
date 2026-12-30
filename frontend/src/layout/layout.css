@@ -184,6 +184,16 @@
   color: var(--ink);
 }
 
+/* The dot of a tab with changes not saved (NAV-07). */
+.tab-unsaved {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--space-2);
+  background: currentColor;
+  border-radius: 50%;
+}
+
 .tab-close {
   display: grid;
   place-items: center;

@@ -160,3 +160,12 @@ code {
 .page {
   padding: var(--space-6) var(--space-4);
 }
+
+/* Out of sight, but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
