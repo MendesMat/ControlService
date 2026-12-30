@@ -1,19 +1,27 @@
+import { readyScreens } from "./readyScreens";
+
 // The routes are kept here, without a package. The address follows the active tab
 // (NAV-13): `#/{area}/{screen}`, where `{area}/{screen}` is the key of the screen, or `#/` for Home.
 
 /** Writes the address without adding a step to the history of the browser. */
-export function showAddress(screenKey = "") {
-  history.replaceState(null, "", `#/${screenKey}`);
+export function showAddress(screenKey = "", isNew = false) {
+  history.replaceState(null, "", `#/${screenKey}${isNew ? "/novo" : ""}`);
 }
 
-export type Route = { screenKey: string } | "home" | "unknown";
+export type Route = { screenKey: string; isNew: boolean } | "home" | "unknown";
 
 /** What the address asks for, among the screens that exist. */
 export function readAddress(
   hash: string,
   screens: ReadonlyMap<string, unknown>,
 ): Route {
-  const screenKey = hash.replace(/^#\/?/, "");
-  if (!screenKey) return "home";
-  return screens.has(screenKey) ? { screenKey } : "unknown";
+  const path = hash.replace(/^#\/?/, "");
+  if (!path) return "home";
+  const screenKey = path.replace(/\/novo$/, "");
+  const isNew = screenKey !== path;
+  // Only the screens with a form have an address for a new record.
+  if (!screens.has(screenKey) || (isNew && !(screenKey in readyScreens))) {
+    return "unknown";
+  }
+  return { screenKey, isNew };
 }

@@ -1,7 +1,14 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { NoticeProps } from "../common/Notice";
 import type { Route } from "./routes";
 
-export type Tab = { id: number; screenKey: string };
+export type Tab = {
+  id: number;
+  screenKey: string;
+  isNew: boolean;
+  /** Says that the record was saved, to whoever is seeing this tab (PERM-32). */
+  savedNotice?: NoticeProps;
+};
 
 type Tabs = {
   open: Tab[];
@@ -10,7 +17,7 @@ type Tabs = {
   /** Set when the focus has to go somewhere that does not take it by itself. */
   focusRequest: { on: "tab" | "title" } | null;
   /** Why the last screen asked for did not open. */
-  notice: string;
+  notice: NoticeProps | null;
 };
 
 const none: Tabs = {
@@ -18,7 +25,7 @@ const none: Tabs = {
   activeId: null,
   nextId: 1,
   focusRequest: null,
-  notice: "",
+  notice: null,
 };
 
 const limit = 15;
@@ -26,40 +33,59 @@ const limitNotice = `Você já tem ${limit} abas abertas. Feche alguma que não 
 const unknownNotice =
   "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.";
 
-function opened(tabs: Tabs, screenKey: string): Tabs {
+function refusal(message: string): NoticeProps {
+  return { tone: "error", message };
+}
+
+/** Moving on takes the notices of what was being seen; those of the other tabs wait. */
+function dismissed(tabs: Tabs): Tabs {
+  const open = tabs.open.map((tab) =>
+    tab.id === tabs.activeId ? { ...tab, savedNotice: undefined } : tab,
+  );
+
+  return { ...tabs, open, notice: null };
+}
+
+function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
   // NAV-11
   if (tabs.open.length === limit) {
-    return { ...tabs, notice: limitNotice, focusRequest: { on: "tab" } };
+    return {
+      ...dismissed(tabs),
+      notice: refusal(limitNotice),
+      focusRequest: { on: "tab" },
+    };
   }
 
-  const tab = { id: tabs.nextId, screenKey };
+  const tab = { id: tabs.nextId, screenKey, isNew };
 
   return {
-    open: [...tabs.open, tab],
+    open: [...dismissed(tabs).open, tab],
     activeId: tab.id,
     nextId: tab.id + 1,
     focusRequest: null,
-    notice: "",
+    notice: null,
   };
 }
 
 /** An address goes to the tab that already shows its screen, or opens one (NAV-13). */
 function followed(tabs: Tabs, route: Route): Tabs {
   if (route === "home") return tabs;
-  if (route === "unknown") return { ...tabs, notice: unknownNotice };
+  if (route === "unknown") {
+    return { ...dismissed(tabs), notice: refusal(unknownNotice) };
+  }
 
-  const showing = (tab: Tab) => tab.screenKey === route.screenKey;
+  const showing = (tab: Tab) =>
+    tab.screenKey === route.screenKey && tab.isNew === route.isNew;
   if (tabs.open.some((tab) => tab.id === tabs.activeId && showing(tab))) {
     return tabs;
   }
   const already = tabs.open.find(showing);
-  if (!already) return opened(tabs, route.screenKey);
+  if (!already) return opened(tabs, route.screenKey, route.isNew);
 
   return {
-    ...tabs,
+    ...dismissed(tabs),
     activeId: already.id,
     focusRequest: { on: "title" },
-    notice: "",
   };
 }
 
@@ -71,13 +97,7 @@ function closed(tabs: Tabs, id: number): Tabs {
   const activeId =
     id === tabs.activeId ? (neighbor?.id ?? null) : tabs.activeId;
 
-  return {
-    ...tabs,
-    open,
-    activeId,
-    focusRequest: { on: "tab" },
-    notice: "",
-  };
+  return { ...tabs, open, activeId, focusRequest: { on: "tab" } };
 }
 
 /** The tabs of a page that opens at `route` (NAV-13). */
@@ -91,13 +111,19 @@ function openedAt(route: Route): Tabs {
  */
 export function useTabs(openingRoute: Route, onChange: () => void) {
   const [tabs, setTabs] = useState(() => openedAt(openingRoute));
+  // A screen may finish saving after the person has gone to another tab, and the function it
+  // was given is from before that.
+  const latestActiveId = useRef(tabs.activeId);
+  useLayoutEffect(() => {
+    latestActiveId.current = tabs.activeId;
+  }, [tabs.activeId]);
 
-  /** Returns the screen of the tab left active, for the address to go back to it. */
+  /** Returns the tab left active, for the address to go back to what it shows. */
   function follow(route: Route) {
     const next = followed(tabs, route);
     if (next.activeId !== tabs.activeId) onChange();
     setTabs(next);
-    return next.open.find((tab) => tab.id === next.activeId)?.screenKey;
+    return next.open.find((tab) => tab.id === next.activeId);
   }
 
   function openTab(screenKey: string) {
@@ -105,19 +131,43 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     setTabs((current) => opened(current, screenKey));
   }
 
+  const changed = (current: Tabs, id: number, change: Partial<Tab>) => ({
+    ...current,
+    open: current.open.map((tab) =>
+      tab.id === id ? { ...tab, ...change } : tab,
+    ),
+  });
+
+  /** Changes what a tab shows, inside the same screen (NAV-03). */
+  function navigate(id: number, isNew: boolean) {
+    onChange();
+    setTabs((current) => changed(dismissed(current), id, { isNew }));
+  }
+
+  /** The tab that saved goes back to the list; the notices of the others stay (PERM-32). */
+  function showSaved(id: number, message: string) {
+    const isSeen = latestActiveId.current === id;
+    if (isSeen) onChange();
+    setTabs((current) =>
+      changed(isSeen ? dismissed(current) : current, id, {
+        isNew: false,
+        savedNotice: { tone: "info", message },
+      }),
+    );
+  }
+
   function selectTab(id: number) {
     if (id !== tabs.activeId) onChange();
     setTabs((current) => ({
-      ...current,
+      ...dismissed(current),
       activeId: id,
       focusRequest: null,
-      notice: "",
     }));
   }
 
   function closeTab(id: number) {
     onChange();
-    setTabs((current) => closed(current, id));
+    setTabs((current) => closed(dismissed(current), id));
   }
 
   return {
@@ -127,6 +177,8 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     focusRequest: tabs.focusRequest,
     notice: tabs.notice,
     openTab,
+    navigate,
+    showSaved,
     selectTab,
     closeTab,
   };

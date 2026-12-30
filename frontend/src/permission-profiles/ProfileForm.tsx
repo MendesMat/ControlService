@@ -1,0 +1,161 @@
+import { type FormEvent, useRef, useState } from "react";
+import { type AccessLevel, accessLevels, type Area } from "../common/access";
+import { isRefusedFields } from "../common/ApiError";
+import { Button } from "../common/Button";
+import { errorMessage } from "../common/errorMessage";
+import { Notice } from "../common/Notice";
+import { PageTitle } from "../common/PageTitle";
+import { TextField } from "../common/TextField";
+import { AreaLevels, type Levels } from "./AreaLevels";
+import "./permission-profiles.css";
+import { createProfile } from "./profilesApi";
+
+type FieldErrors = { name?: string; levels?: string };
+
+type ProfileFormProps = {
+  areas: Area[];
+  onBack: () => void;
+  onSaved: (message: string) => void;
+};
+
+/** CNV-18 */
+function summary(fields: number) {
+  return fields === 1
+    ? "Falta corrigir 1 campo. Ele está destacado abaixo."
+    : `Falta corrigir ${fields} campos. Eles estão destacados abaixo.`;
+}
+
+export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  // A screen not chosen yet is denied (PERM-18).
+  const [levels, setLevels] = useState<Levels>({});
+  const [areaMessage, setAreaMessage] = useState({ areaId: "", text: "" });
+
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [failure, setFailure] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  const levelsTitle = useRef<HTMLHeadingElement>(null);
+
+  function changeLevels(changed: Levels) {
+    setLevels((current) => ({ ...current, ...changed }));
+  }
+
+  /** PERM-21: nothing is stored until the person saves. */
+  function changeArea(area: Area, level: AccessLevel) {
+    setErrors((current) => ({ ...current, levels: undefined }));
+    changeLevels(
+      Object.fromEntries(area.screens.map((screen) => [screen.key, level])),
+    );
+    const { label } = accessLevels.find(({ id }) => id === level)!;
+    setAreaMessage({
+      areaId: area.id,
+      text: `Telas de ${area.label} marcadas como ${label}. Salve o perfil para confirmar.`,
+    });
+  }
+
+  const fieldCount = Object.values(errors).filter(Boolean).length;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setFailure("");
+    setIsSaving(true);
+    try {
+      const saved = await createProfile({
+        name,
+        description,
+        levels: areas
+          .flatMap((area) => area.screens)
+          .map(({ key }) => ({ screen: key, level: levels[key] ?? "negado" })),
+      });
+      onSaved(`Perfil ${saved.name} salvo.`);
+    } catch (error) {
+      setIsSaving(false);
+      if (!isRefusedFields(error)) return setFailure(errorMessage(error));
+      const found: FieldErrors = error.details.fields!;
+      setErrors(found);
+      (found.name ? nameField : levelsTitle).current?.focus();
+    }
+  }
+
+  return (
+    <>
+      <PageTitle>Novo perfil</PageTitle>
+      <p className="lead">
+        Dê um nome ao perfil e escolha o nível de acesso de cada tela.
+      </p>
+      {fieldCount > 0 && <Notice tone="error" message={summary(fieldCount)} />}
+      <form className="profile-form stack" onSubmit={submit}>
+        <section className="card stack">
+          <h2 className="section-title">Dados do perfil</h2>
+          <TextField
+            label="Nome do perfil"
+            ref={nameField}
+            error={errors.name}
+            placeholder="Ex.: Vendedor, Financeiro"
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setErrors((current) => ({ ...current, name: undefined }));
+            }}
+          />
+          <TextField
+            label="Descrição (opcional)"
+            placeholder="Para quem é este perfil"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </section>
+        <section className="card stack">
+          <h2 className="section-title" ref={levelsTitle} tabIndex={-1}>
+            Níveis de acesso
+          </h2>
+          {errors.levels && <p className="field-error">{errors.levels}</p>}
+          <p className="section-hint">
+            Para cada tela abaixo, escolha um destes níveis. Telas novas começam
+            como Negado.
+          </p>
+          <dl className="level-guide">
+            {accessLevels.map((level) => (
+              <div key={level.id}>
+                <dt>{level.label}</dt>
+                <dd>{level.description}</dd>
+              </div>
+            ))}
+          </dl>
+          {areas.map((area) => (
+            <AreaLevels
+              key={area.id}
+              area={area}
+              levels={levels}
+              onChange={(changed) => {
+                changeLevels(changed);
+                setAreaMessage({ areaId: "", text: "" });
+                setErrors((current) => ({ ...current, levels: undefined }));
+              }}
+              message={
+                areaMessage.areaId === area.id ? areaMessage.text : undefined
+              }
+              onChangeAll={(level) => changeArea(area, level)}
+            />
+          ))}
+        </section>
+        {failure && <Notice tone="error" message={failure} />}
+        <div className="actions">
+          <Button type="submit" busy={isSaving}>
+            Salvar perfil
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            busy={isSaving}
+            onClick={onBack}
+          >
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}

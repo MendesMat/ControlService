@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
@@ -328,7 +328,8 @@ test("warns that the screen of the address does not exist", async () => {
   expect(screen.getByRole("alert").textContent).toBe(unknownAddress);
   expect(queryTabBar()).toBeNull();
   expect(title()).toBe("Olá, Ana");
-  expect(location.hash).toBe("#/");
+  // The address changes right after the screen shows.
+  await waitFor(() => expect(location.hash).toBe("#/"));
 
   await choose(user, "Clientes");
   expect(screen.queryByRole("alert")).toBeNull();

@@ -1,12 +1,9 @@
+import type { Area, CatalogScreen, ScreenLevel } from "../common/access";
 import { getWithSession } from "../common/session";
-
-export type CatalogScreen = { key: string; label: string };
-
-export type Area = { id: string; label: string; screens: CatalogScreen[] };
 
 export type Person = {
   displayName: string;
-  levels: { screen: string; level: string }[];
+  levels: ScreenLevel[];
 };
 
 /** A screen of the menu that the person has open. */

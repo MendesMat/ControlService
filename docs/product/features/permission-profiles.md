@@ -141,6 +141,33 @@ The errors of `levels` (PERM-24 and PERM-27) come under the field `levels`, with
 
 The delete confirmation is **Excluir este perfil?** *O perfil {nome} será apagado. Não dá para desfazer.* If someone has the profile, deletion is refused with **Este perfil está em uso** and *"{nomes} usa(m) este perfil. Tire o perfil dessa(s) pessoa(s) na tela Usuários e depois volte para excluir."* `{nomes}` is the display names of everyone who has the profile, deactivated users included, in alphabetical order (CNV-09) and separated by a comma and a space; `details.userNames` lists the same names. "(m)" and "(s)" are written literally, so the sentence reads well for one person or several.
 
+### The screen
+
+| ID | Rule |
+|---|---|
+| PERM-29 | **List.** The profiles appear in the order of the API, each with name, description (*"Sem descrição."* without one), how many people use it and how many screens it grants; the system profile has the mark *"Sistema"*. "Novo perfil" appears only to Editor and Manager (PERM-11). While loading, *"Carregando…"*; if it fails, the message of the error and *"Tentar de novo"*. |
+| PERM-30 | **New profile.** Name, description and the level of each screen, by area, in the order of the menu, with the four levels visible as radio buttons. The area selector (PERM-21) shows the level common to the screens of the area, or *"Escolha"* when they differ; its message appears in the area and goes when another level is changed. |
+| PERM-31 | **Refused save.** Only the API validates (CNV-01). The errors of the fields follow CNV-18; the one of `levels` appears in the section "Níveis de acesso", which takes the focus when it is the only one. Any other failure appears just above the buttons, and what was typed stays. While saving, "Salvar perfil" and "Cancelar" do not answer. |
+| PERM-32 | **After saving**, the tab returns to the updated list, with *"Perfil {nome} salvo."* at the top. The notice is of the tab that saved: whoever switched tabs while saving reads it on returning to it, and the notices of the other tabs stay. It goes when the person switches tabs or opens another form. |
+| PERM-33 | Someone without the Editor level who opens the address of the form reads the message of PERM-26, with "Voltar para a lista". Who loses the level with the form open keeps what was typed and reads the message when saving. |
+
+| Situation | Text |
+|---|---|
+| Below the title of the list | Perfis definem o que cada pessoa pode fazer em cada tela. Depois de criar um perfil, escolha quem o usa na tela Usuários. |
+| Columns | Perfil / Usuários / Telas liberadas |
+| Cells | 1 usuário / {n} usuários; {n} de {total}; Sem descrição.; Sistema |
+| Button, title and tab name | Novo perfil |
+| Below the title of the form | Dê um nome ao perfil e escolha o nível de acesso de cada tela. |
+| Sections | Dados do perfil / Níveis de acesso |
+| Fields | Nome do perfil (example: "Ex.: Vendedor, Financeiro") / Descrição (opcional) (example: "Para quem é este perfil") |
+| Explanation of the levels | Para cada tela abaixo, escolha um destes níveis. Telas novas começam como Negado. |
+| Negado | Não vê a tela. |
+| Leitor | Vê as informações, mas não altera nada. |
+| Editor | Vê, cadastra e altera informações. |
+| Gerenciador | Faz tudo, inclusive excluir e desativar registros. |
+| Selector with different levels | Escolha |
+| Buttons | Salvar perfil / Cancelar / Voltar para a lista |
+
 ### The Gerenciador system profile
 
 | ID | Rule |

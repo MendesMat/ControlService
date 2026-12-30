@@ -21,3 +21,8 @@ export class ApiError extends Error {
     this.details = details;
   }
 }
+
+/** The API refused one or more fields; `details.fields` says which and why. */
+export function isRefusedFields(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === "validation_failed";
+}

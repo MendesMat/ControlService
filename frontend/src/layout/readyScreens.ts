@@ -1,0 +1,17 @@
+import type { ComponentType } from "react";
+import type { ScreenProps } from "../common/screen";
+import { PermissionProfilesScreen } from "../permission-profiles/PermissionProfilesScreen";
+
+type ReadyScreen = {
+  Component: ComponentType<ScreenProps>;
+  /** Names the tab of the form of a new record. */
+  newTitle: string;
+};
+
+/** The screens already built, by key; the others are under construction (NAV-18). */
+export const readyScreens: Record<string, ReadyScreen> = {
+  "gerenciamento/permissoes": {
+    Component: PermissionProfilesScreen,
+    newTitle: "Novo perfil",
+  },
+};

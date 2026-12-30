@@ -14,6 +14,7 @@ import { Icon } from "./Icon";
 import { initials } from "./initials";
 import { Menu } from "./Menu";
 import type { MenuData, OpenScreen } from "./menuApi";
+import { readyScreens } from "./readyScreens";
 import { ScreenDenied } from "./ScreenDenied";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
 import { readAddress, showAddress } from "./routes";
@@ -30,6 +31,8 @@ type WorkspaceProps = {
   failure: string;
   /** Called when a tab is opened, switched or closed, for the notices above them to go. */
   onTabChange: () => void;
+  /** Saving a record may change what the person can open (PERM-14). */
+  onRecordSaved: () => void;
   signOutButton: ReactNode;
 };
 
@@ -39,6 +42,7 @@ export function Workspace({
   arrivalNotice,
   failure,
   onTabChange,
+  onRecordSaved,
   signOutButton,
 }: WorkspaceProps) {
   const sideMenu = useSideMenu();
@@ -67,11 +71,16 @@ export function Workspace({
   }, [tabs.focusRequest, activeId]);
 
   const activeKey = tabs.active?.screenKey;
-  useEffect(() => showAddress(activeKey), [activeKey]);
-
-  const followAddress = useEffectEvent(() =>
-    showAddress(tabs.follow(readAddress(location.hash, screens))),
+  const activeIsNew = tabs.active?.isNew;
+  useEffect(
+    () => showAddress(activeKey, activeIsNew),
+    [activeKey, activeIsNew],
   );
+
+  const followAddress = useEffectEvent(() => {
+    const tab = tabs.follow(readAddress(location.hash, screens));
+    showAddress(tab?.screenKey, tab?.isNew);
+  });
   useEffect(() => {
     const listen = () => followAddress();
     window.addEventListener("hashchange", listen);
@@ -79,6 +88,9 @@ export function Workspace({
   }, []);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
+  const levels = new Map(
+    menu.person.levels.map(({ screen, level }) => [screen, level]),
+  );
   const allowedKeys = new Set(
     areas.flatMap((area) => area.screens.map((screen) => screen.key)),
   );
@@ -86,6 +98,37 @@ export function Workspace({
     ...tab,
     screen: screens.get(tab.screenKey)!,
   }));
+
+  function content({
+    id,
+    screenKey,
+    screen,
+    isNew,
+  }: (typeof openScreens)[number]) {
+    if (!allowedKeys.has(screenKey)) {
+      return <ScreenDenied label={screen.label} />;
+    }
+    const Ready = readyScreens[screenKey];
+    if (!Ready) {
+      return (
+        <ScreenPlaceholder label={screen.label} areaLabel={screen.areaLabel} />
+      );
+    }
+    return (
+      <Ready.Component
+        level={levels.get(screenKey)!}
+        isActive={id === tabs.active?.id}
+        areas={menu.areas}
+        isNew={isNew}
+        onNew={() => tabs.navigate(id, true)}
+        onBack={() => tabs.navigate(id, false)}
+        onSaved={(message) => {
+          tabs.showSaved(id, message);
+          onRecordSaved();
+        }}
+      />
+    );
+  }
 
   function showScreen(chosen: OpenScreen) {
     tabs.openTab(chosen.key);
@@ -130,7 +173,9 @@ export function Workspace({
             <TabBar
               tabs={openScreens.map((tab) => ({
                 ...tab,
-                name: tab.screen.label,
+                name: tab.isNew
+                  ? readyScreens[tab.screenKey].newTitle
+                  : tab.screen.label,
               }))}
               activeId={activeId}
               onSelect={tabs.selectTab}
@@ -140,7 +185,10 @@ export function Workspace({
           <main className="page">
             {arrivalNotice && <Notice {...arrivalNotice} />}
             {failure && <Notice tone="error" message={failure} />}
-            {tabs.notice && <Notice tone="error" message={tabs.notice} />}
+            {tabs.notice && <Notice {...tabs.notice} />}
+            {tabs.active?.savedNotice && (
+              <Notice {...tabs.active.savedNotice} />
+            )}
             {openScreens.length === 0 && (
               <HomePage
                 displayName={menu.person.displayName}
@@ -155,14 +203,7 @@ export function Workspace({
                 aria-labelledby={tabElementId(tab.id)}
                 hidden={tab.id !== tabs.active?.id}
               >
-                {allowedKeys.has(tab.screenKey) ? (
-                  <ScreenPlaceholder
-                    label={tab.screen.label}
-                    areaLabel={tab.screen.areaLabel}
-                  />
-                ) : (
-                  <ScreenDenied label={tab.screen.label} />
-                )}
+                {content(tab)}
               </div>
             ))}
           </main>

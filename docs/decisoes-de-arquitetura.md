@@ -859,7 +859,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ## Bloco E — Front-end
 
-As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu e as abas dentro do sistema. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
+As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu, as abas dentro do sistema e, na tela Permissões, a lista e o cadastro de um perfil novo. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
@@ -893,10 +893,10 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 ### 37. Front-end com uma pasta por funcionalidade
 
-1. **O que é.** Em `frontend/src/`, cada funcionalidade tem a sua pasta, com o mesmo nome que ela tem no back-end (`auth/` é a primeira). O que todas usam fica em `common/`: o cliente HTTP, o erro da API, o campo, o botão, o aviso, as cores e as medidas. O `App.tsx` monta o sistema, como o `Program.cs` no back-end, e pode importar tudo. A moldura mostrada depois da entrada (barra superior, menu e tela inicial) fica em `layout/`: ela reúne as funcionalidades e por isso pode importá-las. As dependências têm uma direção só: `common/` não importa nenhuma funcionalidade nem `layout/`, e uma funcionalidade não importa outra.
+1. **O que é.** Em `frontend/src/`, cada funcionalidade tem a sua pasta, com o mesmo nome que ela tem no back-end (`auth/` é a primeira). O que todas usam fica em `common/`: o cliente HTTP, o erro da API, o campo, o botão, o aviso, as cores e as medidas. O `App.tsx` monta o sistema, como o `Program.cs` no back-end, e pode importar tudo. A moldura mostrada depois da entrada (barra superior, menu e tela inicial) fica em `layout/`: ela reúne as funcionalidades e por isso pode importá-las. As dependências têm uma direção só: `common/` não importa nada de fora dele, e uma funcionalidade só importa `common/`.
 2. **Que problema resolve.** Com 20 telas, é preciso saber onde cada coisa está e o que pode ser mudado sem quebrar o resto.
 3. **O que acontece sem isso.** Uma pasta por tipo de arquivo (todos os componentes juntos, todas as chamadas juntas) espalha cada funcionalidade, e telas passam a depender umas das outras.
-4. **Quanto custa.** Algo que duas funcionalidades usam precisa ir para `common/`. Por enquanto, a direção das importações é conferida na revisão.
+4. **Quanto custa.** Algo que duas funcionalidades usam precisa ir para `common/`. A direção das importações é conferida pelo *linter* (o `oxlint`, o programa que aponta problemas no código sem rodá-lo): a regra `no-restricted-imports`, em [.oxlintrc.json](../frontend/.oxlintrc.json), faz o `npm run check` reprovar uma importação errada.
 5. **Alternativas mais simples.** Uma pasta só com todos os arquivos, que serve para poucas telas. Ou copiar as quatro camadas do back-end, que seria mais complexo sem ganho: as regras de negócio ficam só nele (CNV-01).
 6. **Por que escolhemos assim.** Quem conhece um lado do projeto se acha no outro.
 
@@ -908,7 +908,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 1. **O que é.** As abas dentro do sistema e o endereço de cada tela são código do próprio projeto, sem um pacote de *rotas* (a biblioteca que decide qual tela mostrar para cada endereço, como o React Router). O endereço fica depois do `#`, como em `#/comercial/clientes`: essa parte não vai para o servidor, que assim não precisa responder a cada endereço de tela. Todas as abas continuam *montadas* (existindo na página), e só a ativa aparece.
 2. **Que problema resolve.** Várias telas ficam abertas ao mesmo tempo, cada uma com o que a pessoa digitou. Um pacote de rotas parte de outra ideia: um endereço mostra uma tela.
 3. **O que acontece sem isso.** Com um pacote, seria preciso contorná-lo para manter as outras telas vivas. Sem as abas montadas, cada tela teria de guardar os seus campos à parte.
-4. **Quanto custa.** O projeto mantém e testa a leitura do endereço, e terá de acrescentar os endereços `/novo` e `/{id}` e o histórico de cada aba. Quinze telas montadas ocupam mais memória que uma.
+4. **Quanto custa.** O projeto mantém e testa a leitura do endereço, já acrescentou o endereço `/novo`, e terá de acrescentar o `/{id}` e o histórico de cada aba. Quinze telas montadas ocupam mais memória que uma.
 5. **Alternativas mais simples.** Não ter endereço por tela (a primeira versão do menu já funcionava assim): recarregar a página voltaria sempre ao início.
 6. **Por que escolhemos assim.** São poucas linhas, e o dono consegue explicar cada uma.
 
