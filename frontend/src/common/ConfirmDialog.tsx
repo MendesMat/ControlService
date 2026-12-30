@@ -27,18 +27,13 @@ export function ConfirmDialog({
   const textId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
-  const isLeaving = useRef(false);
 
   useLayoutEffect(() => {
     const opened = dialog.current!;
-    isLeaving.current = false;
     opened.showModal();
     keep.current!.focus();
     // Closing gives the focus back to where it was.
-    return () => {
-      isLeaving.current = true;
-      opened.close();
-    };
+    return () => opened.close();
   }, []);
 
   return (
@@ -50,8 +45,7 @@ export function ConfirmDialog({
       // Esc closes it by itself. The event of a `close` that was already undone is ignored, such
       // as the one of the effect running twice in development.
       onClose={(event) => {
-        // Leaving the screen is not an answer of the person.
-        if (!event.currentTarget.open && !isLeaving.current) onKeep();
+        if (!event.currentTarget.open) onKeep();
       }}
     >
       <h2 className="dialog-title" id={titleId}>

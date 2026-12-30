@@ -922,17 +922,13 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
    ```tsx
    useLayoutEffect(() => {
      const opened = dialog.current!;
-     isLeaving.current = false;
      opened.showModal();
      keep.current!.focus();
-     return () => {
-       isLeaving.current = true;
-       opened.close();
-     };
+     return () => opened.close();
    }, []);
    ```
 
-   Trocar de aba também fecha a janela, e isso não conta como resposta da pessoa: ao voltar à aba, a pergunta continua lá. O `isLeaving` garante isso no próprio componente, sem depender de o React ignorar o evento de uma janela que está saindo da tela.
+   Ao voltar à aba, a pergunta continua lá.
 2. **Que problema resolve.** Uma janela precisa prender o foco do teclado nela, bloquear o que está atrás, fechar com Esc e devolver o foco para onde ele estava.
 3. **O que acontece sem isso.** Esses quatro comportamentos teriam de ser escritos à mão, e é fácil esquecer um deles para quem usa o teclado ou um leitor de tela.
 4. **Quanto custa.** O *jsdom* (o navegador simulado dos testes) não abre o `<dialog>`: o projeto mantém um substituto em `testing/`, e o foco preso e o fundo bloqueado só podem ser conferidos num navegador de verdade.
