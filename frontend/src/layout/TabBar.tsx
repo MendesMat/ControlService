@@ -60,6 +60,12 @@ export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
               onKeyDown={(event) => move(event, position)}
             >
               {tab.name}
+              {tab.hasChanges && (
+                <>
+                  <span className="tab-unsaved" aria-hidden="true" />{" "}
+                  <span className="visually-hidden">(não salvo)</span>
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -67,6 +73,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
               aria-label={label}
               title={label}
               tabIndex={isActive ? 0 : -1}
+              aria-disabled={tab.formState === "saving" || undefined}
               onClick={() => onClose(tab.id)}
             >
               <Icon name="close" />

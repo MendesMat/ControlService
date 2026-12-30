@@ -1,9 +1,16 @@
-import { type FormEvent, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
 import { isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
+import type { FormState } from "../common/screen";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { AreaLevels, type Levels } from "./AreaLevels";
@@ -16,6 +23,7 @@ type ProfileFormProps = {
   areas: Area[];
   onBack: () => void;
   onSaved: (message: string) => void;
+  onStateChange: (state: FormState) => void;
 };
 
 /** CNV-18 */
@@ -25,7 +33,12 @@ function summary(fields: number) {
     : `Falta corrigir ${fields} campos. Eles estão destacados abaixo.`;
 }
 
-export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
+export function ProfileForm({
+  areas,
+  onBack,
+  onSaved,
+  onStateChange,
+}: ProfileFormProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   // A screen not chosen yet is denied (PERM-18).
@@ -56,6 +69,18 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
   }
 
   const fieldCount = Object.values(errors).filter(Boolean).length;
+
+  // Compared with what the form had when it opened: going back to it is not a change.
+  const isDirty =
+    name !== "" ||
+    description !== "" ||
+    Object.values(levels).some((level) => level !== "negado");
+  const editing: FormState = isDirty ? "dirty" : "clean";
+  const state: FormState = isSaving ? "saving" : editing;
+  const report = useEffectEvent(onStateChange);
+  useEffect(() => report(state), [state]);
+  // A form that leaves the screen has nothing left to lose.
+  useEffect(() => () => report("clean"), []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

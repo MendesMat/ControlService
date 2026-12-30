@@ -150,6 +150,8 @@
 }
 
 .tab {
+  /* Keeps the hidden "(não salvo)" inside the tab, so the scroll of the bar clips it. */
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -184,6 +186,16 @@
   color: var(--ink);
 }
 
+/* The dot of a tab with changes not saved (NAV-07). */
+.tab-unsaved {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--space-2);
+  background: currentColor;
+  border-radius: 50%;
+}
+
 .tab-close {
   display: grid;
   place-items: center;
@@ -193,6 +205,11 @@
 .tab:hover,
 .tab-close:hover {
   background: var(--row-hover);
+}
+
+.tab-close[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* Inside the bar, an outline outside the item would be cut off by the scroll. */

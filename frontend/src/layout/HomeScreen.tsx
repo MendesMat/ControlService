@@ -3,6 +3,7 @@ import { SignOutButton } from "../auth/SignOutButton";
 import { Button } from "../common/Button";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
+import type { FormState } from "../common/screen";
 import { useMenuData } from "./useMenuData";
 import { Workspace } from "./Workspace";
 
@@ -33,9 +34,10 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
     setFailure("");
   }
 
-  const signOutButton = (
+  const signOutButton = (forms?: FormState) => (
     <SignOutButton
       busy={isWaiting}
+      forms={forms}
       onStart={startWaiting}
       onSignedOut={onSignOut}
       onFailure={fail}
@@ -54,7 +56,7 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
               <Button type="button" onClick={tryAgain}>
                 Tentar de novo
               </Button>
-              {signOutButton}
+              {signOutButton()}
             </div>
           </>
         ) : (
@@ -71,7 +73,7 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
       failure={failure}
       onTabChange={clearNotices}
       onRecordSaved={refresh}
-      signOutButton={signOutButton}
+      renderSignOutButton={signOutButton}
     />
   );
 }

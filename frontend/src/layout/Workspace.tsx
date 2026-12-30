@@ -4,9 +4,12 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
+  useState,
 } from "react";
 import { Button } from "../common/Button";
+import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Notice, type NoticeProps } from "../common/Notice";
+import type { FormState } from "../common/screen";
 import { TopBar } from "../common/TopBar";
 import { allowedAreas } from "./allowedAreas";
 import { HomePage } from "./HomePage";
@@ -33,7 +36,8 @@ type WorkspaceProps = {
   onTabChange: () => void;
   /** Saving a record may change what the person can open (PERM-14). */
   onRecordSaved: () => void;
-  signOutButton: ReactNode;
+  /** The button asks before leaving, so it needs to know about the forms of the tabs. */
+  renderSignOutButton: (forms: FormState) => ReactNode;
 };
 
 /** The system with the menu loaded: top bar, side menu, tabs and their screens. */
@@ -43,7 +47,7 @@ export function Workspace({
   failure,
   onTabChange,
   onRecordSaved,
-  signOutButton,
+  renderSignOutButton,
 }: WorkspaceProps) {
   const sideMenu = useSideMenu();
   const menuId = useId();
@@ -56,6 +60,12 @@ export function Workspace({
     ),
   );
   const tabs = useTabs(readAddress(location.hash, screens), onTabChange);
+
+  /** What the person is being asked about: a tab, and what discarding its changes does. */
+  const [question, setQuestion] = useState<{
+    tabId: number;
+    discard: () => void;
+  } | null>(null);
 
   const activeId = tabs.active?.id;
   useLayoutEffect(() => {
@@ -86,6 +96,19 @@ export function Workspace({
     window.addEventListener("hashchange", listen);
     return () => window.removeEventListener("hashchange", listen);
   }, []);
+
+  const isAnyForm = (state: FormState) =>
+    tabs.open.some((tab) => tab.formState === state);
+  const unsaved: FormState = isAnyForm("dirty") ? "dirty" : "clean";
+  const forms: FormState = isAnyForm("saving") ? "saving" : unsaved;
+
+  // NAV-08: the browser warns, with its own text, before closing or reloading the page.
+  useEffect(() => {
+    if (forms === "clean") return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [forms]);
 
   const areas = allowedAreas(menu.areas, menu.person.levels);
   const levels = new Map(
@@ -121,13 +144,35 @@ export function Workspace({
         areas={menu.areas}
         isNew={isNew}
         onNew={() => tabs.navigate(id, true)}
-        onBack={() => tabs.navigate(id, false)}
+        onBack={() => discarding(id, () => tabs.navigate(id, false))}
         onSaved={(message) => {
           tabs.showSaved(id, message);
           onRecordSaved();
         }}
+        onFormStateChange={(state) => tabs.reportFormState(id, state)}
       />
     );
+  }
+
+  const tabName = (tab: (typeof openScreens)[number]) =>
+    tab.isNew ? readyScreens[tab.screenKey].newTitle : tab.screen.label;
+  const asked = openScreens.find((tab) => tab.id === question?.tabId);
+
+  /** What loses the changes of a tab is only done after the person agrees (NAV-07). */
+  function discarding(tabId: number, discard: () => void) {
+    const tab = openScreens.find((open) => open.id === tabId);
+    if (tab?.formState === "dirty") return setQuestion({ tabId, discard });
+    discard();
+  }
+
+  function closeTab(id: number) {
+    // The record may already be stored, so nothing is closed while it saves (NAV-19).
+    if (
+      openScreens.some((tab) => tab.id === id && tab.formState === "saving")
+    ) {
+      return;
+    }
+    discarding(id, () => tabs.closeTab(id));
   }
 
   function showScreen(chosen: OpenScreen) {
@@ -158,7 +203,7 @@ export function Workspace({
           </span>
           <span className="person-name">{menu.person.displayName}</span>
         </span>
-        {signOutButton}
+        {renderSignOutButton(forms)}
       </TopBar>
       <div className="system-body">
         <Menu
@@ -173,13 +218,11 @@ export function Workspace({
             <TabBar
               tabs={openScreens.map((tab) => ({
                 ...tab,
-                name: tab.isNew
-                  ? readyScreens[tab.screenKey].newTitle
-                  : tab.screen.label,
+                name: tabName(tab),
               }))}
               activeId={activeId}
               onSelect={tabs.selectTab}
-              onClose={tabs.closeTab}
+              onClose={closeTab}
             />
           )}
           <main className="page">
@@ -207,6 +250,21 @@ export function Workspace({
               </div>
             ))}
           </main>
+          {question && asked && (
+            <ConfirmDialog
+              title="Descartar as alterações?"
+              keepLabel="Continuar editando"
+              discardLabel="Descartar alterações"
+              onKeep={() => setQuestion(null)}
+              onDiscard={() => {
+                setQuestion(null);
+                question.discard();
+              }}
+            >
+              As alterações em “{tabName(asked)}” ainda não foram salvas e serão
+              perdidas.
+            </ConfirmDialog>
+          )}
         </div>
       </div>
     </div>

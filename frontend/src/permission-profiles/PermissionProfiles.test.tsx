@@ -185,6 +185,7 @@ test("goes back to the list on cancel", async () => {
   await user.type(nameField(), "Vendedor");
 
   await click(user, "Cancelar");
+  await click(user, "Descartar alterações");
 
   expect(tabNames()).toEqual(["Permissões"]);
   await waitFor(() => expect(location.hash).toBe(listAddress));
@@ -605,7 +606,9 @@ test("reads the menu after saving without clearing the other tabs", async () => 
   expect(
     await screen.findByRole("button", { name: "Comercial" }),
   ).toBeDefined();
-  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await user.click(
+    screen.getByRole("tab", { name: "Novo perfil (não salvo)" }),
+  );
   expect(
     within(panel()).getByLabelText<HTMLInputElement>("Nome do perfil").value,
   ).toBe("Outro");
@@ -634,7 +637,9 @@ test("keeps what was typed when switching tabs", async () => {
   await user.click(levelOf("Clientes", "Editor"));
 
   await user.click(screen.getByRole("tab", { name: "Permissões" }));
-  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await user.click(
+    screen.getByRole("tab", { name: "Novo perfil (não salvo)" }),
+  );
 
   expect(nameField().value).toBe("Vendedor");
   expect(
@@ -760,13 +765,19 @@ test("keeps the saved notice in the tab that saved", async () => {
     new Promise<Response>((resolve) => {
       answer = resolve;
     });
-  const { user } = await openForm(delayed, networkFailure);
+  let failSignOut!: (reason: Error) => void;
+  const pendingSignOut = () =>
+    new Promise<Response>((_, reject) => {
+      failSignOut = reject;
+    });
+  const { user } = await openForm(pendingSignOut, delayed);
   await openAnotherTab(user);
   await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await click(user, "Sair");
   await user.type(nameField(), "Vendedor");
   await save(user);
   await user.click(screen.getByRole("tab", { name: "Permissões" }));
-  await click(user, "Sair");
+  await act(async () => failSignOut(new TypeError("Failed to fetch")));
   await screen.findByText(noAnswerMessage);
 
   await act(async () => answer(await created()()));

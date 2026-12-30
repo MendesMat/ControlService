@@ -66,7 +66,7 @@ There is no "Esqueci minha senha" for now. Someone who forgot the password asks 
 
 | ID | Rule |
 |---|---|
-| AUTH-38 | **Sair** ends the session on the server and shows the sign-in screen with *"Você saiu do sistema."*. A 401 answer has the same result, since there is no session left to end. Signing out with **Sair** takes the page address to `#/` (NAV-13). On any other failure the person stays signed in and sees why: the system never says that someone left while the session may still be open. With an expired access token, **Sair** first renews it, so that the session really ends on the server; a 401 on that renewal has the same result as signing out (AUTH-17). If the renewal brings another person, which AUTH-41 leaves possible only in the instant before the other tabs hear of the new sign-in, **Sair** is not repeated and only leaves the screen: the other person stays signed in. The session of who left remains on the server until it expires, in at most 6 hours, with no way to use it, since its cookie was replaced. |
+| AUTH-38 | With changes not saved in any tab, **Sair** asks before calling the API (NAV-07); with "Continuar aqui" nothing happens, and if signing out fails after "Sair sem salvar", the forms stay as they were. While a form is being saved, **Sair** does not answer (NAV-19). **Sair** ends the session on the server and shows the sign-in screen with *"Você saiu do sistema."*. A 401 answer has the same result, since there is no session left to end. Signing out with **Sair** takes the page address to `#/` (NAV-13). On any other failure the person stays signed in and sees why: the system never says that someone left while the session may still be open. With an expired access token, **Sair** first renews it, so that the session really ends on the server; a 401 on that renewal has the same result as signing out (AUTH-17). If the renewal brings another person, which AUTH-41 leaves possible only in the instant before the other tabs hear of the new sign-in, **Sair** is not repeated and only leaves the screen: the other person stays signed in. The session of who left remains on the server until it expires, in at most 6 hours, with no way to use it, since its cookie was replaced. |
 
 ## Passwords
 
@@ -145,6 +145,7 @@ Verbatim, in Portuguese.
 | Someone else signed in on this browser (AUTH-41) | Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar. |
 | Signed out with the Sair button | Você saiu do sistema. |
 | Sign out with unsaved changes | **Sair com alterações não salvas?** Algumas abas têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas. |
+| Buttons of that question | Continuar aqui / Sair sem salvar |
 
 ## Operations
 

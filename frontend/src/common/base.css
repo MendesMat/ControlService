@@ -160,3 +160,41 @@ code {
 .page {
   padding: var(--space-6) var(--space-4);
 }
+
+/* An action that discards what was typed. */
+.button-danger {
+  color: var(--danger);
+  background: var(--surface);
+  border-color: var(--danger);
+}
+
+.button-danger:hover:not([aria-disabled="true"]) {
+  background: var(--danger-soft);
+}
+
+.dialog {
+  max-width: min(440px, calc(100% - 2 * var(--space-4)));
+  padding: var(--space-5);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: var(--font-size-large);
+}
+
+/* Out of sight, but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
