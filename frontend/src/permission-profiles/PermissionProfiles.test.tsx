@@ -225,6 +225,14 @@ async function openAnotherTab(user: UserEvent) {
   await user.click(menuButton("Permissões"));
 }
 
+const panel = () => screen.getByRole("tabpanel");
+
+/** A second tab of Permissões, with its own form. */
+async function openSecondForm(user: UserEvent) {
+  await openAnotherTab(user);
+  await openNewProfile(user);
+}
+
 const selectedTab = () => screen.getByRole("tab", { selected: true });
 
 // #147-T08
@@ -565,4 +573,34 @@ test("shows that the screen cannot be opened anymore", async () => {
   expect(
     screen.queryByRole("button", { name: "Gerenciamento" }),
   ).toBeNull();
+});
+
+// #147-T24
+test("reads the menu after saving without clearing the other tabs", async () => {
+  history.replaceState(null, "", newAddress);
+  fakeApi(session(), created());
+  fakeRead(
+    "/api/v1/me",
+    meWith("gerenciador"),
+    meWith("gerenciador", { "comercial/clientes": "leitor" }),
+  );
+  fakeRead(profilesUrl, json(200, profiles));
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByLabelText("Nome do perfil");
+  await openSecondForm(user);
+  await user.type(within(panel()).getByLabelText("Nome do perfil"), "Outro");
+  await user.click(screen.getAllByRole("tab")[0]);
+  expect(screen.queryByRole("button", { name: "Comercial" })).toBeNull();
+  await user.type(within(panel()).getByLabelText("Nome do perfil"), "Vendedor");
+
+  await click(user, "Salvar perfil");
+
+  expect(
+    await screen.findByRole("button", { name: "Comercial" }),
+  ).toBeDefined();
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  expect(
+    within(panel()).getByLabelText<HTMLInputElement>("Nome do perfil").value,
+  ).toBe("Outro");
 });

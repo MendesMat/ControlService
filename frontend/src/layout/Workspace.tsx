@@ -31,6 +31,8 @@ type WorkspaceProps = {
   failure: string;
   /** Called when a tab is opened, switched or closed, for the notices above them to go. */
   onTabChange: () => void;
+  /** Saving a record may change what the person can open (PERM-14). */
+  onRecordSaved: () => void;
   signOutButton: ReactNode;
 };
 
@@ -40,6 +42,7 @@ export function Workspace({
   arrivalNotice,
   failure,
   onTabChange,
+  onRecordSaved,
   signOutButton,
 }: WorkspaceProps) {
   const sideMenu = useSideMenu();
@@ -117,9 +120,10 @@ export function Workspace({
         isNew={isNew}
         onNew={() => tabs.navigate(id, true)}
         onBack={() => tabs.navigate(id, false)}
-        onSaved={(message) =>
-          tabs.navigate(id, false, { tone: "info", message })
-        }
+        onSaved={(message) => {
+          tabs.navigate(id, false, { tone: "info", message });
+          onRecordSaved();
+        }}
       />
     );
   }

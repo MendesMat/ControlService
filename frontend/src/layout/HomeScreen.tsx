@@ -16,7 +16,7 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
   const [failure, setFailure] = useState("");
   const [isWaiting, setIsWaiting] = useState(false);
 
-  const { menu, failure: loadFailure, tryAgain } = useMenuData();
+  const { menu, failure: loadFailure, tryAgain, refresh } = useMenuData();
   function startWaiting() {
     setFailure("");
     setIsWaiting(true);
@@ -70,6 +70,7 @@ export function HomeScreen({ arrivalNotice, onSignOut }: HomeScreenProps) {
       arrivalNotice={arrival}
       failure={failure}
       onTabChange={clearNotices}
+      onRecordSaved={refresh}
       signOutButton={signOutButton}
     />
   );
