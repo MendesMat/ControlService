@@ -6,11 +6,7 @@ import { ProfileFormRefused } from "./ProfileFormRefused";
 import { ProfileList } from "./ProfileList";
 
 export function PermissionProfilesScreen(props: ScreenProps) {
-  return props.isNew ? (
-    <NewProfile {...props} />
-  ) : (
-    <ProfileList {...props} />
-  );
+  return props.isNew ? <NewProfile {...props} /> : <ProfileList {...props} />;
 }
 
 /**

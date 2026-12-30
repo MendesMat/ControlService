@@ -34,7 +34,11 @@ function refusal(message: string): NoticeProps {
 function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
   // NAV-11
   if (tabs.open.length === limit) {
-    return { ...tabs, notice: refusal(limitNotice), focusRequest: { on: "tab" } };
+    return {
+      ...tabs,
+      notice: refusal(limitNotice),
+      focusRequest: { on: "tab" },
+    };
   }
 
   const tab = { id: tabs.nextId, screenKey, isNew };

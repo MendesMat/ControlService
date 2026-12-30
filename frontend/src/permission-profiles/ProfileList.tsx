@@ -21,7 +21,11 @@ export function ProfileList({ level, isActive, onNew }: ScreenProps) {
     // An answer to a reading that is no longer the latest is discarded.
     let isWanted = true;
     listProfiles()
-      .then((read) => isWanted && setProfiles(read))
+      .then((read) => {
+        if (!isWanted) return;
+        setProfiles(read);
+        setFailure("");
+      })
       .catch((error) => isWanted && setFailure(errorMessage(error)));
     return () => {
       isWanted = false;
@@ -37,8 +41,8 @@ export function ProfileList({ level, isActive, onNew }: ScreenProps) {
     <>
       <PageTitle>Permissões</PageTitle>
       <p className="lead">
-        Perfis definem o que cada pessoa pode fazer em cada tela. Depois de criar
-        um perfil, escolha quem o usa na tela Usuários.
+        Perfis definem o que cada pessoa pode fazer em cada tela. Depois de
+        criar um perfil, escolha quem o usa na tela Usuários.
       </p>
       {canEdit(level) && (
         <div className="list-actions actions">

@@ -60,7 +60,8 @@ async function openAt(hash = listAddress, level = "gerenciador") {
   return { user, requests };
 }
 
-const heading = (name: string) => screen.getByRole("heading", { level: 1, name });
+const heading = (name: string) =>
+  screen.getByRole("heading", { level: 1, name });
 
 const rowOf = (name: string) =>
   within(screen.getByText(name, { selector: ".profile-name" }).closest("tr")!);
@@ -97,8 +98,9 @@ test("lets the list be read again when it does not load", async () => {
   const user = userEvent.setup();
   render(<App />);
 
-  expect(await screen.findByText("Carregando…", { selector: ".loading" }))
-    .toBeDefined();
+  expect(
+    await screen.findByText("Carregando…", { selector: ".loading" }),
+  ).toBeDefined();
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
     noAnswerMessage,
@@ -170,7 +172,8 @@ const posts = (requests: SentRequest[]) =>
     ({ url, method }) => url === profilesUrl && method === "POST",
   );
 
-const nameField = () => screen.getByLabelText<HTMLInputElement>("Nome do perfil");
+const nameField = () =>
+  screen.getByLabelText<HTMLInputElement>("Nome do perfil");
 
 const click = (user: UserEvent, name: string) =>
   user.click(screen.getByRole("button", { name }));
@@ -214,9 +217,10 @@ async function goTo(hash: string) {
 }
 
 const menuButton = (name: string) =>
-  within(
-    screen.getByRole("navigation", { name: "Menu principal" }),
-  ).getByRole("button", { name });
+  within(screen.getByRole("navigation", { name: "Menu principal" })).getByRole(
+    "button",
+    { name },
+  );
 
 /** Opens one more tab of Permissões, from the menu. */
 async function openAnotherTab(user: UserEvent) {
@@ -492,9 +496,7 @@ test("takes the person to the levels when only they have an error", async () => 
 
   expect((await screen.findByRole("alert")).textContent).toBe(oneField);
   const title = screen.getByRole("heading", { name: "Níveis de acesso" });
-  expect(
-    within(title.parentElement!).getByText(levelsError),
-  ).toBeDefined();
+  expect(within(title.parentElement!).getByText(levelsError)).toBeDefined();
   expect(document.activeElement).toBe(title);
 });
 
@@ -561,18 +563,13 @@ const denied =
 // #147-T23
 test("shows that the screen cannot be opened anymore", async () => {
   const { user } = await openForm(forbidden());
-  fakeRead(
-    "/api/v1/me",
-    meWith("negado", { "comercial/clientes": "leitor" }),
-  );
+  fakeRead("/api/v1/me", meWith("negado", { "comercial/clientes": "leitor" }));
 
   await save(user);
 
   expect(await screen.findByText(denied)).toBeDefined();
   expect(screen.queryByLabelText("Nome do perfil")).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: "Gerenciamento" }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "Gerenciamento" })).toBeNull();
 });
 
 // #147-T24
@@ -613,9 +610,7 @@ test("keeps the menu when reading it again fails", async () => {
   await saveSeller(user);
 
   await waitFor(() => expect(readsOfMe(requests)).toBe(2));
-  expect(
-    screen.getByRole("button", { name: "Gerenciamento" }),
-  ).toBeDefined();
+  expect(screen.getByRole("button", { name: "Gerenciamento" })).toBeDefined();
   expect(screen.getByText(savedMessage)).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -717,4 +712,19 @@ test("discards a list that arrives late", async () => {
   await act(async () => answers[0](Response.json([profile("Antigo")])));
 
   expect(shownProfiles()).toEqual(["Novo"]);
+});
+
+// #147-T32
+test("removes the error when a later reading works", async () => {
+  const { user } = await openAt();
+  await screen.findByRole("table");
+  fakeRead(profilesUrl, json(200, profiles), networkFailure, listOf("Novo"));
+  await leaveAndReturn(user);
+  await within(panel()).findByRole("alert");
+
+  await user.click(screen.getAllByRole("tab")[1]);
+  await user.click(screen.getAllByRole("tab")[0]);
+
+  await waitFor(() => expect(shownProfiles()).toEqual(["Novo"]));
+  expect(within(panel()).queryByRole("alert")).toBeNull();
 });
