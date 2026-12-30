@@ -177,32 +177,45 @@ function StatusField({
   );
 }
 
-/** `data-label` names each value where the narrow screen hides the header (users.css). */
+/**
+ * `data-label` names each value where the narrow screen hides the header (users.css). The roles
+ * are declared because a browser drops those of a table that stops being displayed as one.
+ */
 function UserTable({ users }: { users: UserSummary[] }) {
   return (
     <div className="card list-card">
-      <table className="list-table user-table">
-        <thead>
-          <tr>
-            <th scope="col">Nome</th>
-            <th scope="col">Login</th>
-            <th scope="col">Situação</th>
-            <th scope="col">Perfis</th>
+      <table className="list-table user-table" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Nome
+            </th>
+            <th scope="col" role="columnheader">
+              Login
+            </th>
+            <th scope="col" role="columnheader">
+              Situação
+            </th>
+            <th scope="col" role="columnheader">
+              Perfis
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {users.map((user) => (
-            <tr key={user.id}>
-              <td data-label="Nome">
+            <tr key={user.id} role="row">
+              <td role="cell" data-label="Nome">
                 <strong>{user.displayName}</strong>{" "}
                 {user.isSystem && <SystemTag />}
                 <p className="list-secondary">{user.fullName}</p>
               </td>
-              <td data-label="Login">{user.login}</td>
-              <td data-label="Situação">
+              <td role="cell" data-label="Login">
+                {user.login}
+              </td>
+              <td role="cell" data-label="Situação">
                 {user.status === "active" ? "Ativo" : "Desativado"}
               </td>
-              <td data-label="Perfis">
+              <td role="cell" data-label="Perfis">
                 {user.profileNames.join(", ") || "Nenhum perfil"}
               </td>
             </tr>
