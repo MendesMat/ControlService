@@ -1,14 +1,20 @@
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
-import type { ScreenProps } from "../common/screen";
+import { addressOf, type ScreenProps, type View } from "../common/screen";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "./permission-profiles.css";
 
-export function ProfileList({ level, isActive, onNew }: ScreenProps) {
+export function ProfileList({
+  level,
+  isActive,
+  screenKey,
+  onNavigate,
+  onOpenTab,
+}: ScreenProps) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
 
   const [failure, setFailure] = useState("");
@@ -46,7 +52,7 @@ export function ProfileList({ level, isActive, onNew }: ScreenProps) {
       </p>
       {canEdit(level) && (
         <div className="list-actions actions">
-          <Button type="button" onClick={onNew}>
+          <Button type="button" onClick={() => onNavigate({ kind: "new" })}>
             Novo perfil
           </Button>
         </div>
@@ -61,13 +67,56 @@ export function ProfileList({ level, isActive, onNew }: ScreenProps) {
           </div>
         </>
       )}
-      {profiles && <ProfileTable profiles={profiles} />}
+      {profiles && (
+        <ProfileTable
+          profiles={profiles}
+          screenKey={screenKey}
+          onNavigate={onNavigate}
+          onOpenTab={onOpenTab}
+        />
+      )}
       {!profiles && !failure && <p className="loading">Carregando…</p>}
     </>
   );
 }
 
-function ProfileTable({ profiles }: { profiles: ProfileSummary[] }) {
+type ProfileTableProps = Pick<
+  ScreenProps,
+  "screenKey" | "onNavigate" | "onOpenTab"
+> & {
+  profiles: ProfileSummary[];
+};
+
+function ProfileTable({
+  profiles,
+  screenKey,
+  onNavigate,
+  onOpenTab,
+}: ProfileTableProps) {
+  /** The address of a link would open another tab of the system, so the tab navigates. */
+  function follow(event: MouseEvent, view: View) {
+    event.preventDefault();
+    // NAV-04: with these keys, as in a browser, it is one more tab.
+    if (event.ctrlKey || event.metaKey || event.shiftKey)
+      return onOpenTab(view);
+    onNavigate(view);
+  }
+
+  /** The middle button opens one more tab, and does not start the scrolling of Windows. */
+  function middleButton(view: View) {
+    const isMiddle = (event: MouseEvent) => event.button === 1;
+
+    return {
+      onMouseDown: (event: MouseEvent) =>
+        isMiddle(event) && event.preventDefault(),
+      onAuxClick: (event: MouseEvent) => {
+        if (!isMiddle(event)) return;
+        event.preventDefault();
+        onOpenTab(view);
+      },
+    };
+  }
+
   return (
     <div className="card profile-list">
       <table className="profile-table">
@@ -79,10 +128,19 @@ function ProfileTable({ profiles }: { profiles: ProfileSummary[] }) {
           </tr>
         </thead>
         <tbody>
-          {profiles.map((profile) => (
-            <tr key={profile.id}>
+          {profiles.map(({ id, ...profile }) => (
+            <tr key={id}>
               <td>
-                <strong className="profile-name">{profile.name}</strong>
+                <strong>
+                  <a
+                    className="profile-name"
+                    href={addressOf(screenKey, { kind: "record", id })}
+                    onClick={(event) => follow(event, { kind: "record", id })}
+                    {...middleButton({ kind: "record", id })}
+                  >
+                    {profile.name}
+                  </a>
+                </strong>{" "}
                 {profile.isSystem && <span className="tag">Sistema</span>}
                 <p className="profile-description">
                   {profile.description || "Sem descrição."}

@@ -150,6 +150,11 @@ The delete confirmation is **Excluir este perfil?** *O perfil {nome} será apaga
 | PERM-31 | **Refused save.** Only the API validates (CNV-01). The errors of the fields follow CNV-18; the one of `levels` appears in the section "Níveis de acesso", which takes the focus when it is the only one. Any other failure appears just above the buttons, and what was typed stays. While saving, "Salvar perfil" and "Cancelar" do not answer, nor do the closing of the tab and **Sair** (NAV-19). With changes not saved, "Cancelar" asks before discarding them (NAV-07). |
 | PERM-32 | **After saving**, the tab returns to the updated list, with *"Perfil {nome} salvo."* at the top. The notice is of the tab that saved: whoever switched tabs while saving reads it on returning to it, and the notices of the other tabs stay. It goes when the person switches tabs or opens another form. |
 | PERM-33 | Someone without the Editor level who opens the address of the form reads the message of PERM-26, with "Voltar para a lista". Who loses the level with the form open keeps what was typed and reads the message when saving. |
+| PERM-34 | **Open a profile.** Clicking a row of the list, or its name, shows the profile in the same tab (NAV-03); Ctrl, Shift or the middle button open it in another tab, which becomes the active one (NAV-04). The tab and the title show the stored name; while it loads or if it fails, *"Perfil"*. A failure shows the message of the error, *"Tentar de novo"* (not on 404) and *"Voltar para a lista"*. |
+| PERM-35 | **Change.** The form of the new profile, filled, saves with the version that was read (CNV-12). After saving, as in PERM-32, and the menu is read again (PERM-14). The footer shows who created and who changed the profile (CNV-11); a new profile and a copy have none. |
+| PERM-36 | **Only to be seen.** For a Reader (PERM-11) and, at any level, for the system profile, which shows the message of PERM-25 instead of the notice of the Reader: the fields are disabled, without *"Mudar todas desta área para"*, *"Salvar perfil"* and *"Excluir perfil"*, and *"Cancelar"* becomes *"Voltar para a lista"*. Editor and Manager see *"Duplicar perfil"* on the system profile. The level that counts is the one when the profile was opened (PERM-33). |
+| PERM-37 | **Duplicate.** *"Duplicar perfil"* shows the copy (PERM-19) in the same tab, at its own address, filled with what is stored and without the mark of changes; with changes not saved in the original, it asks first (NAV-07). Without the Editor level, the address of the copy shows the message of PERM-26 and the profile is not read. |
+| PERM-38 | **Delete.** *"Excluir perfil"* appears only to the Manager level and asks for confirmation, with the focus on *"Cancelar"*. While deleting, the buttons of the form, the closing of the tab and **Sair** do not answer (NAV-19). Afterwards the tab returns to the updated list with *"Perfil {nome} excluído."*, and the menu is read again. A profile in use opens a window with the message of the API and *"Entendi"*; any other failure appears just above the buttons, and what was typed stays. A conflict, on saving or deleting, follows CNV-14. |
 
 | Situation | Text |
 |---|---|
@@ -166,7 +171,11 @@ The delete confirmation is **Excluir este perfil?** *O perfil {nome} será apaga
 | Editor | Vê, cadastra e altera informações. |
 | Gerenciador | Faz tudo, inclusive excluir e desativar registros. |
 | Selector with different levels | Escolha |
-| Buttons | Salvar perfil / Cancelar / Voltar para a lista |
+| Buttons | Salvar perfil / Cancelar / Voltar para a lista / Duplicar perfil / Excluir perfil |
+| Below the title of a profile, for who can change it | As mudanças valem para todas as pessoas que usam este perfil. |
+| Title and tab name while a profile loads or if it fails | Perfil |
+| Buttons of the delete confirmation | Cancelar / Excluir perfil |
+| Button of the window of a profile in use | Entendi |
 
 ### The Gerenciador system profile
 

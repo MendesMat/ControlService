@@ -1,14 +1,15 @@
+import { addressOf, type View } from "../common/screen";
 import { readyScreens } from "./readyScreens";
 
 // The routes are kept here, without a package. The address follows the active tab
 // (NAV-13): `#/{area}/{screen}`, where `{area}/{screen}` is the key of the screen, or `#/` for Home.
 
 /** Writes the address without adding a step to the history of the browser. */
-export function showAddress(screenKey = "", isNew = false) {
-  history.replaceState(null, "", `#/${screenKey}${isNew ? "/novo" : ""}`);
+export function showAddress(screenKey = "", view: View = { kind: "list" }) {
+  history.replaceState(null, "", addressOf(screenKey, view));
 }
 
-export type Route = { screenKey: string; isNew: boolean } | "home" | "unknown";
+export type Route = { screenKey: string; view: View } | "home" | "unknown";
 
 /** What the address asks for, among the screens that exist. */
 export function readAddress(
@@ -17,11 +18,24 @@ export function readAddress(
 ): Route {
   const path = hash.replace(/^#\/?/, "");
   if (!path) return "home";
-  const screenKey = path.replace(/\/novo$/, "");
-  const isNew = screenKey !== path;
-  // Only the screens with a form have an address for a new record.
-  if (!screens.has(screenKey) || (isNew && !(screenKey in readyScreens))) {
+  if (screens.has(path)) return { screenKey: path, view: { kind: "list" } };
+
+  // Only the screens already built have addresses for their records.
+  const cut = path.lastIndexOf("/");
+  const screenKey = path.slice(0, cut);
+  const view = viewOf(path.slice(cut + 1));
+  if (!view || !screens.has(screenKey) || !(screenKey in readyScreens)) {
     return "unknown";
   }
-  return { screenKey, isNew };
+  return { screenKey, view };
+}
+
+const guid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+
+/** What the last part of an address asks of its screen; none when it means nothing. */
+function viewOf(last: string): View | undefined {
+  if (last === "novo") return { kind: "new" };
+  const [start, copyOf = ""] = last.split("?copiar=");
+  if (start === "novo" && guid.test(copyOf)) return { kind: "new", copyOf };
+  return guid.test(last) ? { kind: "record", id: last } : undefined;
 }

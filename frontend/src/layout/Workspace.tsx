@@ -81,15 +81,12 @@ export function Workspace({
   }, [tabs.focusRequest, activeId]);
 
   const activeKey = tabs.active?.screenKey;
-  const activeIsNew = tabs.active?.isNew;
-  useEffect(
-    () => showAddress(activeKey, activeIsNew),
-    [activeKey, activeIsNew],
-  );
+  const activeView = tabs.active?.view;
+  useEffect(() => showAddress(activeKey, activeView), [activeKey, activeView]);
 
   const followAddress = useEffectEvent(() => {
     const tab = tabs.follow(readAddress(location.hash, screens));
-    showAddress(tab?.screenKey, tab?.isNew);
+    showAddress(tab?.screenKey, tab?.view);
   });
   useEffect(() => {
     const listen = () => followAddress();
@@ -126,7 +123,7 @@ export function Workspace({
     id,
     screenKey,
     screen,
-    isNew,
+    view,
   }: (typeof openScreens)[number]) {
     if (!allowedKeys.has(screenKey)) {
       return <ScreenDenied label={screen.label} />;
@@ -139,12 +136,14 @@ export function Workspace({
     }
     return (
       <Ready.Component
+        screenKey={screenKey}
         level={levels.get(screenKey)!}
         isActive={id === tabs.active?.id}
         areas={menu.areas}
-        isNew={isNew}
-        onNew={() => tabs.navigate(id, true)}
-        onBack={() => discarding(id, () => tabs.navigate(id, false))}
+        view={view}
+        onNavigate={(next) => discarding(id, () => tabs.navigate(id, next))}
+        onOpenTab={(next) => tabs.openTab(screenKey, next)}
+        onTabNameChange={(name) => tabs.nameTab(id, name)}
         onSaved={(message) => {
           tabs.showSaved(id, message);
           onRecordSaved();
@@ -154,8 +153,16 @@ export function Workspace({
     );
   }
 
-  const tabName = (tab: (typeof openScreens)[number]) =>
-    tab.isNew ? readyScreens[tab.screenKey].newTitle : tab.screen.label;
+  function tabName({
+    screenKey,
+    screen,
+    view,
+    recordName,
+  }: (typeof openScreens)[number]) {
+    if (view.kind === "list") return screen.label;
+    const { newTitle, recordTitle } = readyScreens[screenKey];
+    return view.kind === "new" ? newTitle : (recordName ?? recordTitle);
+  }
   const asked = openScreens.find((tab) => tab.id === question?.tabId);
 
   /** What loses the changes of a tab is only done after the person agrees (NAV-07). */

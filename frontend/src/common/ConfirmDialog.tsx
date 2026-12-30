@@ -5,9 +5,10 @@ type ConfirmDialogProps = {
   title: string;
   children: ReactNode;
   keepLabel: string;
-  discardLabel: string;
   onKeep: () => void;
-  onDiscard: () => void;
+  /** Without them there is nothing to lose: the dialog only tells, with one button. */
+  discardLabel?: string;
+  onDiscard?: () => void;
 };
 
 /**
@@ -55,9 +56,11 @@ export function ConfirmDialog({
         <Button type="button" variant="secondary" ref={keep} onClick={onKeep}>
           {keepLabel}
         </Button>
-        <Button type="button" variant="danger" onClick={onDiscard}>
-          {discardLabel}
-        </Button>
+        {discardLabel && (
+          <Button type="button" variant="danger" onClick={onDiscard}>
+            {discardLabel}
+          </Button>
+        )}
       </div>
     </dialog>
   );

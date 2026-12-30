@@ -23,6 +23,13 @@ code {
   outline-offset: 2px;
 }
 
+/* A name may have no space to break at, and it is shown in all three. */
+.page-title,
+.notice,
+.dialog {
+  overflow-wrap: anywhere;
+}
+
 .page-title {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-title);
@@ -197,4 +204,16 @@ code {
   height: 1px;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Side by side, and stacked where they do not fit. */
+.authorship {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  color: var(--ink-muted);
+}
+
+.authorship p {
+  margin: 0;
 }

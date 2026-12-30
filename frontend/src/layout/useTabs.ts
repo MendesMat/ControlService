@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { NoticeProps } from "../common/Notice";
-import type { FormState } from "../common/screen";
+import { type FormState, pathOf, type View } from "../common/screen";
 import type { Route } from "./routes";
 
 export type Tab = {
   id: number;
   screenKey: string;
-  isNew: boolean;
+  view: View;
+  /** The name of the open record, once the screen has read it. */
+  recordName?: string;
   /** Without a form on the screen, there is nothing to tell. */
   formState?: FormState;
   /** Shows the mark of the tab; saving does not change it (NAV-07). */
@@ -51,7 +53,9 @@ function dismissed(tabs: Tabs): Tabs {
   return { ...tabs, open, notice: null };
 }
 
-function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
+const list: View = { kind: "list" };
+
+function opened(tabs: Tabs, screenKey: string, view: View = list): Tabs {
   // NAV-11
   if (tabs.open.length === limit) {
     return {
@@ -61,7 +65,7 @@ function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
     };
   }
 
-  const tab = { id: tabs.nextId, screenKey, isNew };
+  const tab = { id: tabs.nextId, screenKey, view };
 
   return {
     open: [...dismissed(tabs).open, tab],
@@ -80,12 +84,13 @@ function followed(tabs: Tabs, route: Route): Tabs {
   }
 
   const showing = (tab: Tab) =>
-    tab.screenKey === route.screenKey && tab.isNew === route.isNew;
+    tab.screenKey === route.screenKey &&
+    pathOf(tab.view) === pathOf(route.view);
   if (tabs.open.some((tab) => tab.id === tabs.activeId && showing(tab))) {
     return tabs;
   }
   const already = tabs.open.find(showing);
-  if (!already) return opened(tabs, route.screenKey, route.isNew);
+  if (!already) return opened(tabs, route.screenKey, route.view);
 
   return {
     ...dismissed(tabs),
@@ -131,9 +136,9 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     return next.open.find((tab) => tab.id === next.activeId);
   }
 
-  function openTab(screenKey: string) {
+  function openTab(screenKey: string, view?: View) {
     onChange();
-    setTabs((current) => opened(current, screenKey));
+    setTabs((current) => opened(current, screenKey, view));
   }
 
   const changed = (current: Tabs, id: number, change: Partial<Tab>) => ({
@@ -144,9 +149,15 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
   });
 
   /** Changes what a tab shows, inside the same screen (NAV-03). */
-  function navigate(id: number, isNew: boolean) {
+  function navigate(id: number, view: View) {
     onChange();
-    setTabs((current) => changed(dismissed(current), id, { isNew }));
+    setTabs((current) =>
+      changed(dismissed(current), id, { view, recordName: undefined }),
+    );
+  }
+
+  function nameTab(id: number, recordName?: string) {
+    setTabs((current) => changed(current, id, { recordName }));
   }
 
   function reportFormState(id: number, formState: FormState) {
@@ -165,7 +176,8 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     if (isSeen) onChange();
     setTabs((current) =>
       changed(isSeen ? dismissed(current) : current, id, {
-        isNew: false,
+        view: list,
+        recordName: undefined,
         savedNotice: { tone: "info", message },
       }),
     );
@@ -193,6 +205,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     notice: tabs.notice,
     openTab,
     navigate,
+    nameTab,
     showSaved,
     reportFormState,
     selectTab,

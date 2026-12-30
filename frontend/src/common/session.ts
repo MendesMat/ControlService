@@ -1,5 +1,5 @@
 import { ApiError } from "./ApiError";
-import { get, post } from "./http";
+import { del, get, post, put } from "./http";
 
 export type Session = {
   /** The person of the session: the cookie is one per browser, so a renewal can bring another. */
@@ -143,6 +143,20 @@ export function postWithSession<T>(path: string, body?: unknown) {
 
 export function getWithSession<T>(path: string) {
   return withSession((accessToken) => get<T>(path, { accessToken }));
+}
+
+export function putWithSession<T>(
+  path: string,
+  body: unknown,
+  version: string,
+) {
+  return withSession((accessToken) =>
+    put<T>(path, { body, accessToken, version }),
+  );
+}
+
+export function deleteWithSession(path: string, version: string) {
+  return withSession((accessToken) => del(path, { accessToken, version }));
 }
 
 function isForbidden(error: unknown) {

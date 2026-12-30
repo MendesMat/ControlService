@@ -181,6 +181,15 @@
   white-space: nowrap;
 }
 
+/* A name of any length leaves the close button in sight; the whole name is in the title. */
+.tab-label {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
 .tab-name[aria-selected="true"] {
   font-weight: 700;
   color: var(--ink);

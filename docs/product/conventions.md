@@ -75,6 +75,8 @@ The dialog title is **Outra pessoa alterou este cadastro**, and the message is:
 
 > Este cadastro foi alterado por *{nome de exibição}* enquanto você editava. Recarregue para ver a versão atual.
 
+The focus of the dialog starts on "Continuar aqui", and Esc does the same as that button. After "Continuar aqui", saving again shows the dialog again. It opens only in the tab of the record: an answer that arrives while the person is in another tab waits for them to return.
+
 **Example.** Ana and Bruno open Carlos's record. Ana fixes the phone and saves. When Bruno tries to save his fix to the RG, the system refuses and says Ana changed the record. Without this rule, Bruno's save would silently undo Ana's fix. The same rule protects someone who opens the same record in two tabs.
 
 ## User-facing messages
