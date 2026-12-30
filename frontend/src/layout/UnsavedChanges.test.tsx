@@ -172,6 +172,8 @@ test("goes on editing with Esc", async () => {
   await user.keyboard("{Escape}");
 
   expectFilledFormWithFocusOnClose();
+  await user.click(closeButton());
+  expect(dialog()).toBeDefined();
 });
 
 // #148-T07
