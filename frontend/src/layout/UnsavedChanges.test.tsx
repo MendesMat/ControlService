@@ -258,3 +258,34 @@ function posts(requests: SentRequest[]) {
     ({ url, method }) => url === profilesUrl && method === "POST",
   );
 }
+
+// #148-T11
+test("cancels without asking when nothing changed", async () => {
+  const { user } = await openForm();
+
+  await click(user, "Cancelar");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByRole("table")).toBeDefined();
+});
+
+// #148-T12
+test("does not close a tab while it saves", async () => {
+  const { user } = await openForm(noAnswerYet);
+  await openListTab(user);
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await user.type(nameField(), "Vendedor");
+  await click(user, "Salvar perfil");
+
+  expect(closeButton().getAttribute("aria-disabled")).toBe("true");
+  await user.click(closeButton());
+  act(() => screen.getAllByRole("tab")[0].focus());
+  await user.keyboard("{Delete}");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)", "Permissões"]);
+  const other = closeButton("Permissões");
+  expect(other.getAttribute("aria-disabled")).toBeNull();
+  await user.click(other);
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
+});

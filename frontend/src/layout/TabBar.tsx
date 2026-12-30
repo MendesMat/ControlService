@@ -73,6 +73,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
               aria-label={label}
               title={label}
               tabIndex={isActive ? 0 : -1}
+              aria-disabled={tab.formState === "saving" || undefined}
               onClick={() => onClose(tab.id)}
             >
               <Icon name="close" />

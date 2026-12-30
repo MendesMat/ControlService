@@ -151,6 +151,10 @@ export function Workspace({
   }
 
   function closeTab(id: number) {
+    // The record may already be stored, so nothing is closed while it saves (NAV-19).
+    if (openScreens.some((tab) => tab.id === id && tab.formState === "saving")) {
+      return;
+    }
     discarding(id, () => tabs.closeTab(id));
   }
 

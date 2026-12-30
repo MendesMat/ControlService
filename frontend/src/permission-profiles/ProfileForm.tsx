@@ -75,7 +75,8 @@ export function ProfileForm({
     name !== "" ||
     description !== "" ||
     Object.values(levels).some((level) => level !== "negado");
-  const state: FormState = isDirty ? "dirty" : "clean";
+  const editing: FormState = isDirty ? "dirty" : "clean";
+  const state: FormState = isSaving ? "saving" : editing;
   const report = useEffectEvent(onStateChange);
   useEffect(() => {
     report(state);

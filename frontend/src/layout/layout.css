@@ -205,6 +205,11 @@
   background: var(--row-hover);
 }
 
+.tab-close[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Inside the bar, an outline outside the item would be cut off by the scroll. */
 .tab-name:focus-visible,
 .tab-close:focus-visible {
