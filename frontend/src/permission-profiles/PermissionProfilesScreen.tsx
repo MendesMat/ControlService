@@ -17,11 +17,11 @@ export function PermissionProfilesScreen(props: ScreenProps) {
  * The level counts when the form opens: whoever loses it afterwards keeps what was typed, and
  * the server refuses the save (PERM-14, PERM-26).
  */
-function NewProfile({ level, onBack }: ScreenProps) {
+function NewProfile({ level, areas, onBack }: ScreenProps) {
   const [isAllowed] = useState(() => canEdit(level));
 
   return isAllowed ? (
-    <ProfileForm onBack={onBack} />
+    <ProfileForm areas={areas} onBack={onBack} />
   ) : (
     <ProfileFormRefused onBack={onBack} />
   );

@@ -266,3 +266,36 @@ test("refuses the form to someone who only reads", async () => {
 
   expect(await screen.findByRole("table")).toBeDefined();
 });
+
+const group = (name: string) => screen.getByRole("group", { name });
+
+const levelOf = (screenName: string, level: string) =>
+  within(group(screenName)).getByRole<HTMLInputElement>("radio", {
+    name: level,
+  });
+
+const screenNames = [
+  "Usuários",
+  "Permissões",
+  "Veículos",
+  "Clientes",
+  "Renovações",
+  "Contas a Pagar",
+];
+
+// #147-T11
+test("starts with every screen denied", async () => {
+  await openAt(newAddress);
+
+  const headings = screen
+    .getAllByRole("heading", { level: 3 })
+    .map((area) => area.textContent);
+  expect(headings).toEqual(["Gerenciamento", "Comercial", "Financeiro"]);
+  const groups = screen
+    .getAllByRole("group")
+    .map((fieldset) => fieldset.querySelector("legend")!.textContent);
+  expect(groups).toEqual(screenNames);
+  for (const name of screenNames) {
+    expect(levelOf(name, "Negado").checked).toBe(true);
+  }
+});
