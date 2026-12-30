@@ -344,8 +344,36 @@ test("removes the mark when the screen cannot be opened anymore", async () => {
       "Você não tem acesso a esta tela. Se precisar dela, fale com o responsável pelo sistema.",
     ),
   ).toBeDefined();
-  expect(tabNames()).toEqual(["Permissões"]);
-  await user.click(closeButton("Permissões"));
+  // The mark goes in the render that follows the one that took the form away.
+  await waitFor(() => expect(tabNames()).toEqual(["Novo perfil"]));
+  await user.click(closeButton());
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("tab")).toBeNull();
+});
+
+const signOutRequests = (requests: SentRequest[]) =>
+  requests.filter(({ url }) => url === signOutUrl);
+
+const signOutQuestion = () =>
+  screen.getByRole("dialog", { name: "Sair com alterações não salvas?" });
+
+/** A form with changes, another tab active, and Sair clicked. */
+async function askToSignOut(...answers: Answer[]) {
+  const form = await openForm(...answers);
+  await form.user.type(nameField(), "Vendedor");
+  await openListTab(form.user);
+  await click(form.user, "Sair");
+  return form;
+}
+
+// #148-T16
+test("asks before signing out with changes", async () => {
+  const { requests } = await askToSignOut();
+
+  expect(signOutQuestion().querySelector("p")!.textContent).toBe(
+    "Algumas abas têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas.",
+  );
+  expect(document.activeElement).toBe(button("Continuar aqui"));
+  expect(button("Sair sem salvar")).toBeDefined();
+  expect(signOutRequests(requests)).toHaveLength(0);
 });

@@ -9,6 +9,7 @@ import {
 import { Button } from "../common/Button";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Notice, type NoticeProps } from "../common/Notice";
+import type { FormState } from "../common/screen";
 import { TopBar } from "../common/TopBar";
 import { allowedAreas } from "./allowedAreas";
 import { HomePage } from "./HomePage";
@@ -35,7 +36,8 @@ type WorkspaceProps = {
   onTabChange: () => void;
   /** Saving a record may change what the person can open (PERM-14). */
   onRecordSaved: () => void;
-  signOutButton: ReactNode;
+  /** The button asks before leaving, so it needs to know about the forms of the tabs. */
+  renderSignOutButton: (forms: FormState) => ReactNode;
 };
 
 /** The system with the menu loaded: top bar, side menu, tabs and their screens. */
@@ -45,7 +47,7 @@ export function Workspace({
   failure,
   onTabChange,
   onRecordSaved,
-  signOutButton,
+  renderSignOutButton,
 }: WorkspaceProps) {
   const sideMenu = useSideMenu();
   const menuId = useId();
@@ -141,6 +143,10 @@ export function Workspace({
 
   const tabName = (tab: (typeof openScreens)[number]) =>
     tab.isNew ? readyScreens[tab.screenKey].newTitle : tab.screen.label;
+  const isAnyForm = (state: FormState) =>
+    openScreens.some((tab) => tab.formState === state);
+  const unsaved: FormState = isAnyForm("dirty") ? "dirty" : "clean";
+  const forms: FormState = isAnyForm("saving") ? "saving" : unsaved;
   const asked = openScreens.find((tab) => tab.id === question?.tabId);
 
   /** What loses the changes of a tab is only done after the person agrees (NAV-07). */
@@ -186,7 +192,7 @@ export function Workspace({
           </span>
           <span className="person-name">{menu.person.displayName}</span>
         </span>
-        {signOutButton}
+        {renderSignOutButton(forms)}
       </TopBar>
       <div className="system-body">
         <Menu
