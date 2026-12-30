@@ -21,6 +21,25 @@
   border-bottom: 0;
 }
 
+/* The link of the name covers the whole row (NAV-04). */
+.profile-table tbody tr {
+  position: relative;
+}
+
+.profile-table tbody tr:hover {
+  background: var(--row-hover);
+}
+
+a.profile-name {
+  color: var(--ink);
+}
+
+a.profile-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
 .profile-description {
   margin: 0;
   color: var(--ink-muted);

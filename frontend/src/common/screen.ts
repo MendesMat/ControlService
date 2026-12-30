@@ -3,6 +3,21 @@ import type { AccessLevel, Area } from "./access";
 /** What a form tells its tab: whether closing it now would lose what was typed. */
 export type FormState = "clean" | "dirty" | "saving";
 
+/** What a tab shows of its screen (NAV-03): the list, the form of a new record or a record. */
+export type View =
+  { kind: "list" } | { kind: "new" } | { kind: "record"; id: string };
+
+/** What the address has after the key of the screen. */
+export function pathOf(view: View) {
+  if (view.kind === "list") return "";
+  return view.kind === "new" ? "/novo" : `/${view.id}`;
+}
+
+/** The address of a view of a screen (NAV-13). */
+export function addressOf(screenKey: string, view: View) {
+  return `#/${screenKey}${pathOf(view)}`;
+}
+
 /** What the frame gives to a screen that is built. */
 export type ScreenProps = {
   /** The level of the person on this screen. */
@@ -11,10 +26,12 @@ export type ScreenProps = {
   isActive: boolean;
   /** The screen catalog, in the order of the menu. */
   areas: Area[];
-  /** The tab shows the form of a new record, not the list (NAV-03). */
-  isNew: boolean;
-  onNew: () => void;
-  onBack: () => void;
+  screenKey: string;
+  view: View;
+  /** Changes what the tab shows, asking first when there are changes (NAV-07). */
+  onNavigate: (view: View) => void;
+  /** The stored name of the open record, which names the tab; none while it is not read. */
+  onTabNameChange: (name?: string) => void;
   /** A record was saved: the tab goes back to the list, with the message at the top. */
   onSaved: (message: string) => void;
   onFormStateChange: (state: FormState) => void;

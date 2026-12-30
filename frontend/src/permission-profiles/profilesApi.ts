@@ -23,6 +23,20 @@ export type ProfileData = {
   levels: ScreenLevel[];
 };
 
+export type Profile = ProfileData & {
+  id: string;
+  version: string;
+  isSystem: boolean;
+  createdAt: string;
+  createdByName: string;
+  updatedAt: string;
+  updatedByName: string;
+};
+
+export function getProfile(id: string) {
+  return getWithSession<Profile>(`${url}/${id}`);
+}
+
 export function createProfile(data: ProfileData) {
   return postWithSession<{ name: string }>(url, data);
 }

@@ -1,14 +1,15 @@
+import { addressOf, type View } from "../common/screen";
 import { readyScreens } from "./readyScreens";
 
 // The routes are kept here, without a package. The address follows the active tab
 // (NAV-13): `#/{area}/{screen}`, where `{area}/{screen}` is the key of the screen, or `#/` for Home.
 
 /** Writes the address without adding a step to the history of the browser. */
-export function showAddress(screenKey = "", isNew = false) {
-  history.replaceState(null, "", `#/${screenKey}${isNew ? "/novo" : ""}`);
+export function showAddress(screenKey = "", view: View = { kind: "list" }) {
+  history.replaceState(null, "", addressOf(screenKey, view));
 }
 
-export type Route = { screenKey: string; isNew: boolean } | "home" | "unknown";
+export type Route = { screenKey: string; view: View } | "home" | "unknown";
 
 /** What the address asks for, among the screens that exist. */
 export function readAddress(
@@ -23,5 +24,5 @@ export function readAddress(
   if (!screens.has(screenKey) || (isNew && !(screenKey in readyScreens))) {
     return "unknown";
   }
-  return { screenKey, isNew };
+  return { screenKey, view: { kind: isNew ? "new" : "list" } };
 }

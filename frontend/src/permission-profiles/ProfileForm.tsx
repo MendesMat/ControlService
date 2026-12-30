@@ -11,20 +11,26 @@ import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import type { FormState } from "../common/screen";
-import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { AreaLevels, type Levels } from "./AreaLevels";
 import "./permission-profiles.css";
-import { createProfile } from "./profilesApi";
+import { createProfile, type ProfileData } from "./profilesApi";
 
 type FieldErrors = { name?: string; levels?: string };
 
 type ProfileFormProps = {
   areas: Area[];
+  /** What the form opens with. */
+  initial?: ProfileData;
   onBack: () => void;
   onSaved: (message: string) => void;
   onStateChange: (state: FormState) => void;
 };
+
+const empty: ProfileData = { name: "", description: "", levels: [] };
+
+const byScreen = ({ levels }: ProfileData): Levels =>
+  Object.fromEntries(levels.map(({ screen, level }) => [screen, level]));
 
 /** CNV-18 */
 function summary(fields: number) {
@@ -35,14 +41,15 @@ function summary(fields: number) {
 
 export function ProfileForm({
   areas,
+  initial = empty,
   onBack,
   onSaved,
   onStateChange,
 }: ProfileFormProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
   // A screen not chosen yet is denied (PERM-18).
-  const [levels, setLevels] = useState<Levels>({});
+  const [levels, setLevels] = useState<Levels>(() => byScreen(initial));
   const [areaMessage, setAreaMessage] = useState({ areaId: "", text: "" });
 
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -71,10 +78,13 @@ export function ProfileForm({
   const fieldCount = Object.values(errors).filter(Boolean).length;
 
   // Compared with what the form had when it opened: going back to it is not a change.
+  const before = byScreen(initial);
   const isDirty =
-    name !== "" ||
-    description !== "" ||
-    Object.values(levels).some((level) => level !== "negado");
+    name !== initial.name ||
+    description !== initial.description ||
+    areas
+      .flatMap((area) => area.screens)
+      .some(({ key }) => (levels[key] ?? "negado") !== (before[key] ?? "negado"));
   const editing: FormState = isDirty ? "dirty" : "clean";
   const state: FormState = isSaving ? "saving" : editing;
   const report = useEffectEvent(onStateChange);
@@ -106,10 +116,6 @@ export function ProfileForm({
 
   return (
     <>
-      <PageTitle>Novo perfil</PageTitle>
-      <p className="lead">
-        Dê um nome ao perfil e escolha o nível de acesso de cada tela.
-      </p>
       {fieldCount > 0 && <Notice tone="error" message={summary(fieldCount)} />}
       <form className="profile-form stack" onSubmit={submit}>
         <section className="card stack">
