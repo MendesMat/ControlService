@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "./App";
@@ -56,6 +56,18 @@ function fieldError(label: string) {
 async function signInAndOut() {
   const user = await submitSignIn();
   await user.click(await screen.findByRole("button", { name: "Sair" }));
+}
+
+/** What had the focus at the first moment the screen title was on the page. */
+function focusWhenTitleAppears(text: string) {
+  return new Promise<Element | null>((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector("h1")?.textContent !== text) return;
+      observer.disconnect();
+      resolve(document.activeElement);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
 }
 
 // #143-T01
@@ -283,8 +295,7 @@ test("focuses the title of the sign-in screen when opening and after signing out
   const title = () => screen.getByRole("heading", { name: "Entrar" });
   const user = userEvent.setup();
   await openSignIn();
-  // The screen appears after the answer to the refresh, and the focus reaches the title next.
-  await waitFor(() => expect(document.activeElement).toBe(title()));
+  expect(document.activeElement).toBe(title());
 
   await user.type(screen.getByLabelText("Login"), "admin");
   await user.type(screen.getByLabelText("Senha"), "admin123{Enter}");
@@ -292,6 +303,16 @@ test("focuses the title of the sign-in screen when opening and after signing out
   await screen.findByRole("status");
 
   expect(document.activeElement).toBe(title());
+});
+
+// #191-T01
+test("focuses the title as soon as the screen appears", async () => {
+  fakeApi(noSession);
+  const focused = focusWhenTitleAppears("Entrar");
+
+  await openSignIn();
+
+  expect(await focused).toBe(screen.getByRole("heading", { name: "Entrar" }));
 });
 
 // #143-T20
