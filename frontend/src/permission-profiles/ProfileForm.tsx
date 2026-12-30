@@ -33,6 +33,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const nameField = useRef<HTMLInputElement>(null);
+  const levelsTitle = useRef<HTMLHeadingElement>(null);
 
   function changeLevels(changed: Levels) {
     setLevels((current) => ({ ...current, ...changed }));
@@ -40,6 +41,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
 
   /** PERM-21: nothing is stored until the person saves. */
   function changeArea(area: Area, level: AccessLevel) {
+    setErrors((current) => ({ ...current, levels: undefined }));
     changeLevels(
       Object.fromEntries(area.screens.map((screen) => [screen.key, level])),
     );
@@ -65,8 +67,9 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
       onSaved(`Perfil ${saved.name} salvo.`);
     } catch (error) {
       if (!isRefusedFields(error)) throw error;
-      setErrors(error.details.fields!);
-      nameField.current?.focus();
+      const found: FieldErrors = error.details.fields!;
+      setErrors(found);
+      (found.name ? nameField : levelsTitle).current?.focus();
     }
   }
 
@@ -99,7 +102,10 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
           />
         </section>
         <section className="card stack">
-          <h2 className="section-title">Níveis de acesso</h2>
+          <h2 className="section-title" ref={levelsTitle} tabIndex={-1}>
+            Níveis de acesso
+          </h2>
+          {errors.levels && <p className="field-error">{errors.levels}</p>}
           <p className="section-hint">
             Para cada tela abaixo, escolha um destes níveis. Telas novas começam
             como Negado.
@@ -120,6 +126,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
               onChange={(changed) => {
                 changeLevels(changed);
                 setAreaMessage({ areaId: "", text: "" });
+                setErrors((current) => ({ ...current, levels: undefined }));
               }}
               message={
                 areaMessage.areaId === area.id ? areaMessage.text : undefined

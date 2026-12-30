@@ -474,3 +474,17 @@ test("removes the message when the field is fixed", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByText(nameError)).toBeNull();
 });
+
+// #147-T19
+test("takes the person to the levels when only they have an error", async () => {
+  const { user } = await openForm(refusedFields({ levels: [levelsError] }));
+
+  await save(user);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(oneField);
+  const title = screen.getByRole("heading", { name: "Níveis de acesso" });
+  expect(
+    within(title.parentElement!).getByText(levelsError),
+  ).toBeDefined();
+  expect(document.activeElement).toBe(title);
+});
