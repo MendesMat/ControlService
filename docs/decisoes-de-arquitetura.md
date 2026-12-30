@@ -908,7 +908,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 1. **O que é.** As abas dentro do sistema e o endereço de cada tela são código do próprio projeto, sem um pacote de *rotas* (a biblioteca que decide qual tela mostrar para cada endereço, como o React Router). O endereço fica depois do `#`, como em `#/comercial/clientes`: essa parte não vai para o servidor, que assim não precisa responder a cada endereço de tela. Todas as abas continuam *montadas* (existindo na página), e só a ativa aparece.
 2. **Que problema resolve.** Várias telas ficam abertas ao mesmo tempo, cada uma com o que a pessoa digitou. Um pacote de rotas parte de outra ideia: um endereço mostra uma tela.
 3. **O que acontece sem isso.** Com um pacote, seria preciso contorná-lo para manter as outras telas vivas. Sem as abas montadas, cada tela teria de guardar os seus campos à parte.
-4. **Quanto custa.** O projeto mantém e testa a leitura do endereço, já acrescentou o endereço `/novo`, e terá de acrescentar o `/{id}` e o histórico de cada aba. Quinze telas montadas ocupam mais memória que uma.
+4. **Quanto custa.** O projeto mantém e testa a leitura do endereço, já acrescentou os endereços `/novo`, `/{id}` e o da cópia, e terá de acrescentar o histórico de cada aba. Quinze telas montadas ocupam mais memória que uma.
 5. **Alternativas mais simples.** Não ter endereço por tela (a primeira versão do menu já funcionava assim): recarregar a página voltaria sempre ao início.
 6. **Por que escolhemos assim.** São poucas linhas, e o dono consegue explicar cada uma.
 
@@ -917,7 +917,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 ### 39. Janela de confirmação com o `<dialog>` do navegador
 
-1. **O que é.** A pergunta antes de descartar o que foi digitado é um componente do projeto, o `ConfirmDialog`, feito sobre o `<dialog>`, o elemento de janela que o próprio navegador tem. Aberto com `showModal`, ele fica por cima da página.
+1. **O que é.** A pergunta antes de descartar o que foi digitado, a confirmação de exclusão e o aviso de conflito são um componente do projeto, o `ConfirmDialog`, feito sobre o `<dialog>`, o elemento de janela que o próprio navegador tem. Aberto com `showModal`, ele fica por cima da página.
 
    ```tsx
    useLayoutEffect(() => {
