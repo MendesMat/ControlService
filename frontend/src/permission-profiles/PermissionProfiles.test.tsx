@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
@@ -199,4 +199,42 @@ test("opens the form by its address", async () => {
   expect(tabNames()).toEqual(["Novo perfil"]);
   expect(nameField()).toBeDefined();
   expect(location.hash).toBe(newAddress);
+});
+
+/** Changes the address as the person does in the address bar. */
+async function goTo(hash: string) {
+  await act(async () => {
+    const changed = new Promise((resolve) =>
+      window.addEventListener("hashchange", resolve, { once: true }),
+    );
+    location.hash = hash;
+    await changed;
+  });
+}
+
+const menuButton = (name: string) =>
+  within(
+    screen.getByRole("navigation", { name: "Menu principal" }),
+  ).getByRole("button", { name });
+
+/** Opens one more tab of Permissões, from the menu. */
+async function openAnotherTab(user: UserEvent) {
+  const area = menuButton("Gerenciamento");
+  if (area.getAttribute("aria-expanded") === "false") await user.click(area);
+  await user.click(menuButton("Permissões"));
+}
+
+const selectedTab = () => screen.getByRole("tab", { selected: true });
+
+// #147-T08
+test("goes to the tab that already shows the form of the address", async () => {
+  const { user } = await openAt();
+  await openNewProfile(user);
+  await openAnotherTab(user);
+  expect(tabNames()).toEqual(["Novo perfil", "Permissões"]);
+
+  await goTo(newAddress);
+
+  expect(tabNames()).toEqual(["Novo perfil", "Permissões"]);
+  expect(selectedTab().textContent).toBe("Novo perfil");
 });

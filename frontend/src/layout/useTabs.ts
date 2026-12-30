@@ -48,7 +48,8 @@ function followed(tabs: Tabs, route: Route): Tabs {
   if (route === "home") return tabs;
   if (route === "unknown") return { ...tabs, notice: unknownNotice };
 
-  const showing = (tab: Tab) => tab.screenKey === route.screenKey;
+  const showing = (tab: Tab) =>
+    tab.screenKey === route.screenKey && tab.isNew === route.isNew;
   if (tabs.open.some((tab) => tab.id === tabs.activeId && showing(tab))) {
     return tabs;
   }
