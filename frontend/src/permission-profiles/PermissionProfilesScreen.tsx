@@ -3,5 +3,9 @@ import { ProfileForm } from "./ProfileForm";
 import { ProfileList } from "./ProfileList";
 
 export function PermissionProfilesScreen(props: ScreenProps) {
-  return props.isNew ? <ProfileForm /> : <ProfileList {...props} />;
+  return props.isNew ? (
+    <ProfileForm onBack={props.onBack} />
+  ) : (
+    <ProfileList {...props} />
+  );
 }

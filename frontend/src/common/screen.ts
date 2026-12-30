@@ -7,4 +7,5 @@ export type ScreenProps = {
   /** The tab shows the form of a new record, not the list (NAV-03). */
   isNew: boolean;
   onNew: () => void;
+  onBack: () => void;
 };

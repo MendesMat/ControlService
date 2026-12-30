@@ -7,6 +7,7 @@ import {
   fakeRead,
   json,
   networkFailure,
+  type SentRequest,
 } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
@@ -161,4 +162,30 @@ test("clears the notices at the top when the tab navigates", async () => {
   await openNewProfile(user);
 
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+const posts = (requests: SentRequest[]) =>
+  requests.filter(
+    ({ url, method }) => url === profilesUrl && method === "POST",
+  );
+
+const nameField = () => screen.getByLabelText<HTMLInputElement>("Nome do perfil");
+
+const click = (user: UserEvent, name: string) =>
+  user.click(screen.getByRole("button", { name }));
+
+// #147-T06
+test("goes back to the list on cancel", async () => {
+  const { user, requests } = await openAt();
+  await openNewProfile(user);
+  await user.type(nameField(), "Vendedor");
+
+  await click(user, "Cancelar");
+
+  expect(tabNames()).toEqual(["Permissões"]);
+  await waitFor(() => expect(location.hash).toBe(listAddress));
+  expect(document.activeElement).toBe(heading("Permissões"));
+  expect(posts(requests)).toHaveLength(0);
+  await openNewProfile(user);
+  expect(nameField().value).toBe("");
 });

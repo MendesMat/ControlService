@@ -115,6 +115,7 @@ export function Workspace({
         level={levels.get(screenKey)!}
         isNew={isNew}
         onNew={() => tabs.navigate(id, true)}
+        onBack={() => tabs.navigate(id, false)}
       />
     );
   }
