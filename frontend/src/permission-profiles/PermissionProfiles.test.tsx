@@ -604,3 +604,18 @@ test("reads the menu after saving without clearing the other tabs", async () => 
     within(panel()).getByLabelText<HTMLInputElement>("Nome do perfil").value,
   ).toBe("Outro");
 });
+
+// #147-T25
+test("keeps the menu when reading it again fails", async () => {
+  const { user, requests } = await openForm(created());
+  fakeRead("/api/v1/me", networkFailure);
+
+  await saveSeller(user);
+
+  await waitFor(() => expect(readsOfMe(requests)).toBe(2));
+  expect(
+    screen.getByRole("button", { name: "Gerenciamento" }),
+  ).toBeDefined();
+  expect(screen.getByText(savedMessage)).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
