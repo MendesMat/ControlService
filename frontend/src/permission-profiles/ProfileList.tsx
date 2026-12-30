@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Button } from "../common/Button";
+import { errorMessage } from "../common/errorMessage";
+import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "./permission-profiles.css";
@@ -6,9 +9,19 @@ import "./permission-profiles.css";
 export function ProfileList() {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
 
+  const [failure, setFailure] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    listProfiles().then(setProfiles);
-  }, []);
+    listProfiles()
+      .then(setProfiles)
+      .catch((error) => setFailure(errorMessage(error)));
+  }, [attempt]);
+
+  function tryAgain() {
+    setFailure("");
+    setAttempt((current) => current + 1);
+  }
 
   return (
     <>
@@ -17,7 +30,18 @@ export function ProfileList() {
         Perfis definem o que cada pessoa pode fazer em cada tela. Depois de criar
         um perfil, escolha quem o usa na tela Usuários.
       </p>
+      {failure && (
+        <>
+          <Notice tone="error" message={failure} />
+          <div className="actions">
+            <Button type="button" onClick={tryAgain}>
+              Tentar de novo
+            </Button>
+          </div>
+        </>
+      )}
       {profiles && <ProfileTable profiles={profiles} />}
+      {!profiles && !failure && <p className="loading">Carregando…</p>}
     </>
   );
 }

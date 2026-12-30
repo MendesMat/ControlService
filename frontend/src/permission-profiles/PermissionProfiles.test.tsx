@@ -2,7 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
-import { fakeApi, fakeRead, json } from "../testing/fakeApi";
+import {
+  fakeApi,
+  fakeRead,
+  json,
+  networkFailure,
+} from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
 import { me } from "../testing/menu";
@@ -77,4 +82,27 @@ test("lists the profiles with how many people use each one", async () => {
   expect(manager.getByText("3 usuários")).toBeDefined();
   expect(manager.getByText("20 de 20")).toBeDefined();
   expect(document.activeElement).toBe(heading("Permissões"));
+});
+
+const noAnswerMessage =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+// #147-T02
+test("lets the list be read again when it does not load", async () => {
+  history.replaceState(null, "", listAddress);
+  fakeApi(session());
+  fakeRead(profilesUrl, networkFailure, json(200, profiles));
+  const user = userEvent.setup();
+  render(<App />);
+
+  expect(await screen.findByText("Carregando…", { selector: ".loading" }))
+    .toBeDefined();
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    noAnswerMessage,
+  );
+  await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+  expect(await screen.findByRole("table")).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
 });
