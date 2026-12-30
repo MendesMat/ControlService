@@ -18,9 +18,14 @@ export function ProfileList({ level, isActive, onNew }: ScreenProps) {
   useEffect(() => {
     if (!isActive) return;
 
+    // An answer to a reading that is no longer the latest is discarded.
+    let isWanted = true;
     listProfiles()
-      .then(setProfiles)
-      .catch((error) => setFailure(errorMessage(error)));
+      .then((read) => isWanted && setProfiles(read))
+      .catch((error) => isWanted && setFailure(errorMessage(error)));
+    return () => {
+      isWanted = false;
+    };
   }, [isActive, attempt]);
 
   function tryAgain() {

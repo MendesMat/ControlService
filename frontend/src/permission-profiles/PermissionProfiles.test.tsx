@@ -696,3 +696,25 @@ test("keeps the list when reading it again fails", async () => {
   await waitFor(() => expect(shownProfiles()).toEqual(["Novo"]));
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// #147-T29
+test("discards a list that arrives late", async () => {
+  const { user } = await openAt();
+  await screen.findByRole("table");
+  const answers: ((response: Response) => void)[] = [];
+  const delayed = () =>
+    new Promise<Response>((resolve) => answers.push(resolve));
+  await openAnotherTab(user);
+  fakeRead(profilesUrl, delayed);
+  const [first, second] = screen.getAllByRole("tab");
+  await user.click(first);
+  await user.click(second);
+  await user.click(first);
+  // The first and the last are of this tab: one left it before the answer.
+  expect(answers).toHaveLength(3);
+
+  await act(async () => answers[2](Response.json([profile("Novo")])));
+  await act(async () => answers[0](Response.json([profile("Antigo")])));
+
+  expect(shownProfiles()).toEqual(["Novo"]);
+});
