@@ -261,8 +261,8 @@ export function Workspace({
                 question.discard();
               }}
             >
-              As alterações em “<em>{tabName(asked)}</em>” ainda não foram
-              salvas e serão perdidas.
+              As alterações em “{tabName(asked)}” ainda não foram salvas e serão
+              perdidas.
             </ConfirmDialog>
           )}
         </div>
