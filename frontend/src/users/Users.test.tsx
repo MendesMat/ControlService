@@ -390,6 +390,29 @@ test("discards the late answer of an earlier search", async () => {
   expect(cellsOfRows()[0][1]).toBe("bruno.lima");
 });
 
+// #150-T18
+test("discards the late failure of an earlier search", async () => {
+  const first = heldAnswer();
+  const second = heldAnswer();
+  const { actor, requests } = await openList([
+    page(users),
+    first.answer,
+    second.answer,
+  ]);
+  await screen.findByRole("table");
+  await actor.type(searchField(), "bru");
+  await waitFor(() => expect(searches(requests)).toHaveLength(2));
+  await actor.type(searchField(), "no");
+  await waitFor(() => expect(searches(requests)).toHaveLength(3));
+
+  await second.arrive(page([users[1]]));
+  await first.fail();
+
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(cellsOfRows()).toHaveLength(1);
+  expect(cellsOfRows()[0][1]).toBe("bruno.lima");
+});
+
 const menuButton = (name: string) =>
   within(screen.getByRole("navigation", { name: "Menu principal" })).getByRole(
     "button",
