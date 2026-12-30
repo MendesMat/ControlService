@@ -859,7 +859,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ## Bloco E — Front-end
 
-As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu, as abas dentro do sistema, a pergunta antes de descartar o que não foi salvo e, na tela Permissões, a lista e o cadastro de um perfil novo. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
+As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu, as abas dentro do sistema, a pergunta antes de descartar o que não foi salvo na tela Permissões, a lista e o cadastro de um perfil (criar, ver, alterar, duplicar e excluir) e, na tela Usuários, a lista com busca, filtro de situação e páginas. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
