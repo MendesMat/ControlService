@@ -53,13 +53,14 @@ export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
               role="tab"
               id={tabElementId(tab.id)}
               className="tab-name"
+              title={tab.name}
               aria-selected={isActive}
               aria-controls={panelElementId(tab.id)}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onSelect(tab.id)}
               onKeyDown={(event) => move(event, position)}
             >
-              {tab.name}
+              <span className="tab-label">{tab.name}</span>
               {tab.hasChanges && (
                 <>
                   <span className="tab-unsaved" aria-hidden="true" />{" "}
