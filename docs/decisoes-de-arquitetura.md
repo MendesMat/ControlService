@@ -859,7 +859,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 
 ## Bloco E — Front-end
 
-As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu, as abas dentro do sistema e, na tela Permissões, a lista e o cadastro de um perfil novo. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
+As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece no marco [M2](https://github.com/MendesMat/ControlService/milestone/2):** por enquanto, o front-end tem a tela de entrada, a saída, a retomada da sessão ao recarregar a página, a troca da senha temporária, o menu, as abas dentro do sistema, a pergunta antes de descartar o que não foi salvo e, na tela Permissões, a lista e o cadastro de um perfil novo. Até as telas ficarem prontas, o [protótipo](frontend/README.md) serve de modelo de visual, textos e comportamentos.
 
 ### 35. Front-end em React com TypeScript, feito com o Vite
 
@@ -914,6 +914,27 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 - **Onde ver no código:** [routes.ts](../frontend/src/layout/routes.ts), [useTabs.ts](../frontend/src/layout/useTabs.ts) e [Workspace.tsx](../frontend/src/layout/Workspace.tsx).
 - **Em uma frase:** como várias telas ficam abertas juntas, as abas e as rotas são código meu, e cada aba continua montada.
+
+### 39. Janela de confirmação com o `<dialog>` do navegador
+
+1. **O que é.** A pergunta antes de descartar o que foi digitado é um componente do projeto, o `ConfirmDialog`, feito sobre o `<dialog>`, o elemento de janela que o próprio navegador tem. Aberto com `showModal`, ele fica por cima da página.
+
+   ```tsx
+   useLayoutEffect(() => {
+     const opened = dialog.current!;
+     opened.showModal();
+     keep.current!.focus();
+     return () => opened.close();
+   }, []);
+   ```
+2. **Que problema resolve.** Uma janela precisa prender o foco do teclado nela, bloquear o que está atrás, fechar com Esc e devolver o foco para onde ele estava.
+3. **O que acontece sem isso.** Esses quatro comportamentos teriam de ser escritos à mão, e é fácil esquecer um deles para quem usa o teclado ou um leitor de tela.
+4. **Quanto custa.** O *jsdom* (o navegador simulado dos testes) não abre o `<dialog>`: o projeto mantém um substituto em `testing/`, e o foco preso e o fundo bloqueado só podem ser conferidos num navegador de verdade.
+5. **Alternativas mais simples.** O `window.confirm`, uma linha, mas com botões que não dá para nomear nem estilizar. Ou um pacote de janelas, que acrescentaria uma dependência.
+6. **Por que escolhemos assim.** O navegador já faz o difícil, e o mesmo componente serve às próximas telas que excluem ou desativam registros.
+
+- **Onde ver no código:** [ConfirmDialog.tsx](../frontend/src/common/ConfirmDialog.tsx) e [fakeDialog.ts](../frontend/src/testing/fakeDialog.ts).
+- **Em uma frase:** uso a janela do próprio navegador, que já cuida do teclado, sem instalar pacote.
 
 ## Antes de ir para o mundo real
 
