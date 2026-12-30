@@ -82,10 +82,7 @@ export function Workspace({
 
   const activeKey = tabs.active?.screenKey;
   const activeView = tabs.active?.view;
-  useEffect(
-    () => showAddress(activeKey, activeView),
-    [activeKey, activeView],
-  );
+  useEffect(() => showAddress(activeKey, activeView), [activeKey, activeView]);
 
   const followAddress = useEffectEvent(() => {
     const tab = tabs.follow(readAddress(location.hash, screens));

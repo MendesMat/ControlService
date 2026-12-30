@@ -6,8 +6,9 @@ import {
   useState,
 } from "react";
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
-import { isRefusedFields } from "../common/ApiError";
+import { isConflict, isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
+import { ConflictDialog } from "../common/ConflictDialog";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import type { FormState } from "../common/screen";
@@ -29,6 +30,8 @@ type ProfileFormProps = {
   /** Each one is offered only when given. */
   onDuplicate?: () => void;
   onDelete?: () => void;
+  /** Discards what was typed and shows the current version of the record (CNV-14). */
+  onReload?: () => void;
   onBack: () => void;
   onSaved: (message: string) => void;
   onStateChange: (state: FormState) => void;
@@ -53,6 +56,7 @@ export function ProfileForm({
   readOnly = false,
   onDuplicate,
   onDelete,
+  onReload,
   onBack,
   onSaved,
   onStateChange,
@@ -65,6 +69,7 @@ export function ProfileForm({
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState("");
+  const [conflict, setConflict] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const nameField = useRef<HTMLInputElement>(null);
   const levelsTitle = useRef<HTMLHeadingElement>(null);
@@ -95,7 +100,9 @@ export function ProfileForm({
     description !== initial.description ||
     areas
       .flatMap((area) => area.screens)
-      .some(({ key }) => (levels[key] ?? "negado") !== (before[key] ?? "negado"));
+      .some(
+        ({ key }) => (levels[key] ?? "negado") !== (before[key] ?? "negado"),
+      );
   const editing: FormState = isDirty ? "dirty" : "clean";
   const state: FormState = isSaving ? "saving" : editing;
   const report = useEffectEvent(onStateChange);
@@ -118,6 +125,7 @@ export function ProfileForm({
       onSaved(`Perfil ${saved.name} salvo.`);
     } catch (error) {
       setIsSaving(false);
+      if (isConflict(error)) return setConflict(error.message);
       if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       const found: FieldErrors = error.details.fields!;
       setErrors(found);
@@ -223,6 +231,13 @@ export function ProfileForm({
           )}
         </div>
       </form>
+      {conflict && (
+        <ConflictDialog
+          message={conflict}
+          onContinue={() => setConflict("")}
+          onReload={() => onReload?.()}
+        />
+      )}
     </>
   );
 }

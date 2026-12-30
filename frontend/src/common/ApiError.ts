@@ -31,3 +31,8 @@ export function isRefusedFields(error: unknown): error is ApiError {
 export function isNotFound(error: unknown) {
   return error instanceof ApiError && error.status === 404;
 }
+
+/** The record changed since it was read (CNV-13). */
+export function isConflict(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === "concurrency_conflict";
+}

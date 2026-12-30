@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { canEdit } from "../common/access";
+import { Authorship } from "../common/Authorship";
 import { isNotFound } from "../common/ApiError";
 import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
@@ -130,19 +131,23 @@ function ExistingProfile({
         </>
       )}
       {profile && (
-        <ProfileForm
-          areas={areas}
-          initial={profile}
-          save={(data) => updateProfile(id, data, profile.version)}
-          readOnly={!canChange}
-          onDuplicate={isEditor ? () => {} : undefined}
-          onDelete={
-            openedLevel === "gerenciador" && !isSystem ? () => {} : undefined
-          }
-          onBack={() => onNavigate({ kind: "list" })}
-          onSaved={onSaved}
-          onStateChange={onFormStateChange}
-        />
+        <div className="profile-form stack">
+          <ProfileForm
+            areas={areas}
+            initial={profile}
+            save={(data) => updateProfile(id, data, profile.version)}
+          onReload={onReadAgain}
+            readOnly={!canChange}
+            onDuplicate={isEditor ? () => {} : undefined}
+            onDelete={
+              openedLevel === "gerenciador" && !isSystem ? () => {} : undefined
+            }
+            onBack={() => onNavigate({ kind: "list" })}
+            onSaved={onSaved}
+            onStateChange={onFormStateChange}
+          />
+          <Authorship {...profile} />
+        </div>
       )}
     </>
   );

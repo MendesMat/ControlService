@@ -256,9 +256,7 @@ test("says that the profile does not exist anymore", async () => {
   render(<App />);
 
   expect((await screen.findByRole("alert")).textContent).toBe(gone.message);
-  expect(
-    screen.queryByRole("button", { name: "Tentar de novo" }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
   await click(user, "Voltar para a lista");
 
   expect(await screen.findByRole("table")).toBeDefined();
@@ -393,4 +391,98 @@ test("saves the changes with the version that was read", async () => {
   expect(await screen.findByRole("table")).toBeDefined();
   expect(tabNames()).toEqual(["Permissões"]);
   await waitFor(() => expect(readsOfMe(requests)).toBe(2));
+});
+
+// #149-T12
+test("marks the tab only while the profile differs from the stored one", async () => {
+  const { user } = await openSeller();
+  await waitFor(() => expect(tabNames()).toEqual(["Vendedor"]));
+
+  await user.click(levelOf("Usuários", "Leitor"));
+  expect(tabNames()).toEqual(["Vendedor (não salvo)"]);
+
+  await user.click(levelOf("Usuários", "Negado"));
+  expect(tabNames()).toEqual(["Vendedor"]);
+});
+
+const createdLine = "Criado por Admin em 12/09/2026 às 09:58";
+const changedLine = "Última alteração por Bruno Lima em 20/09/2026 às 22:41";
+
+// #149-T13
+test("shows who created and who changed the profile", async () => {
+  const { user } = await openSeller();
+
+  expect(screen.getByText(createdLine)).toBeDefined();
+  expect(screen.getByText(changedLine)).toBeDefined();
+  await click(user, "Cancelar");
+  await click(user, "Novo perfil");
+  expect(screen.queryByText(/Criado por|Última alteração/)).toBeNull();
+});
+
+const conflictMessage =
+  "Este cadastro foi alterado por Bruno Lima enquanto você editava. Recarregue para ver a versão atual.";
+const conflict = () =>
+  json(409, { code: "concurrency_conflict", message: conflictMessage });
+
+const dialog = () => screen.getByRole("dialog");
+const dialogTitle = () =>
+  within(dialog()).getByRole("heading", { level: 2 }).textContent;
+
+/** Opens the profile, changes its name and saves into a conflict. */
+async function saveIntoConflict(...answers: Parameters<typeof fakeApi>) {
+  const opened = await openSeller("gerenciador", conflict(), ...answers);
+  await rename(opened.user, "Vendedor Sênior");
+  await save(opened.user);
+  await screen.findByRole("dialog");
+  return opened;
+}
+
+// #149-T14
+test("warns that someone else changed the profile", async () => {
+  await saveIntoConflict();
+
+  expect(dialogTitle()).toBe("Outra pessoa alterou este cadastro");
+  expect(within(dialog()).getByText(conflictMessage)).toBeDefined();
+  expect(document.activeElement?.textContent).toBe("Continuar aqui");
+  expect(nameField().value).toBe("Vendedor Sênior");
+});
+
+const changedByOther = record({
+  name: "Vendas",
+  description: "Outra descrição",
+  version: "319",
+});
+
+// #149-T15
+test("shows the current version on reload", async () => {
+  const { user, requests } = await saveIntoConflict(saved());
+  fakeRead(sellerUrl, json(200, changedByOther));
+
+  await click(user, "Recarregar");
+
+  expect(await screen.findByDisplayValue("Vendas")).toBe(nameField());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(descriptionField().value).toBe("Outra descrição");
+  await waitFor(() => expect(tabNames()).toEqual(["Vendas"]));
+  expect(document.activeElement).toBe(heading("Vendas"));
+  await save(user);
+  await waitFor(() => expect(sent(requests, "PUT")).toHaveLength(2));
+  expect(sent(requests, "PUT")[1].headers.get("If-Match")).toBe('"319"');
+});
+
+// #149-T16
+test.each([
+  ["the button", (user: UserEvent) => click(user, "Continuar aqui")],
+  ["Esc", (user: UserEvent) => user.keyboard("{Escape}")],
+])("keeps what was typed on continuing with %s", async (_, go) => {
+  const { user, requests } = await saveIntoConflict(conflict());
+
+  await go(user);
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(nameField().value).toBe("Vendedor Sênior");
+  expect(tabNames()).toEqual(["Vendedor (não salvo)"]);
+  await save(user);
+  expect(await screen.findByRole("dialog")).toBeDefined();
+  expect(sent(requests, "PUT")[1].headers.get("If-Match")).toBe('"318"');
 });

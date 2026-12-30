@@ -97,7 +97,8 @@ function ProfileTable({
   function follow(event: MouseEvent, view: View) {
     event.preventDefault();
     // NAV-04: with these keys, as in a browser, it is one more tab.
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return onOpenTab(view);
+    if (event.ctrlKey || event.metaKey || event.shiftKey)
+      return onOpenTab(view);
     onNavigate(view);
   }
 
