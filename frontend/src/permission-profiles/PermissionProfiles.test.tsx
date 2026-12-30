@@ -325,3 +325,17 @@ test("changes every screen of an area", async () => {
   expect(screen.getByRole("status").textContent).toBe(commercialMessage);
   expect(posts(requests)).toHaveLength(0);
 });
+
+// #147-T13
+test("shows that the screens of an area have different levels", async () => {
+  const { user } = await openAt(newAddress);
+  await setCommercialToReader(user);
+  expect(areaSelect("Comercial").value).toBe("leitor");
+
+  await user.click(levelOf("Clientes", "Editor"));
+
+  expect(areaSelect("Comercial").selectedOptions[0].textContent).toBe(
+    "Escolha",
+  );
+  expect(screen.queryByText(commercialMessage)).toBeNull();
+});

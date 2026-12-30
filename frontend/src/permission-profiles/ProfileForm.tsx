@@ -72,7 +72,10 @@ export function ProfileForm({ areas, onBack }: ProfileFormProps) {
               key={area.id}
               area={area}
               levels={levels}
-              onChange={changeLevels}
+              onChange={(changed) => {
+                changeLevels(changed);
+                setAreaMessage({ areaId: "", text: "" });
+              }}
               message={
                 areaMessage.areaId === area.id ? areaMessage.text : undefined
               }

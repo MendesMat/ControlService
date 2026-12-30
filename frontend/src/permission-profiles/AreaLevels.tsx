@@ -23,6 +23,9 @@ export function AreaLevels({
 }: AreaLevelsProps) {
   // Two tabs can show this form at once, so the radios of one are not those of the other.
   const id = useId();
+  const levelOf = (screenKey: string) => levels[screenKey] ?? "negado";
+  const [first, ...others] = area.screens.map((screen) => levelOf(screen.key));
+  const commonLevel = others.every((level) => level === first) ? first : "";
 
   return (
     <div className="area">
@@ -34,7 +37,7 @@ export function AreaLevels({
         <select
           className="input"
           id={`${id}-all`}
-          value=""
+          value={commonLevel}
           onChange={(event) => onChangeAll(event.target.value as AccessLevel)}
         >
           <option value="" disabled>
@@ -57,7 +60,7 @@ export function AreaLevels({
                 <input
                   type="radio"
                   name={`${id}-${screen.key}`}
-                  checked={(levels[screen.key] ?? "negado") === level.id}
+                  checked={levelOf(screen.key) === level.id}
                   onChange={() => onChange({ [screen.key]: level.id })}
                 />
                 {level.label}
