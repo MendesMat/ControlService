@@ -1,9 +1,6 @@
 using ControlService.Api.IntegrationTests.Auth;
 using ControlService.Api.IntegrationTests.PermissionProfiles;
 using ControlService.Domain.Access;
-using ControlService.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -94,7 +91,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(page.GetByText($"Perfil {name} excluído.")).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Table)).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveCountAsync(0);
-        (await ProfileExistsAsync(name)).ShouldBeFalse();
+        (await ProfileTestSupport.ProfileNameExistsAsync(browser.Services, name)).ShouldBeFalse();
     }
 
     // #187-T04
@@ -180,13 +177,6 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
     /// <summary>The display name is unique in the database that every test shares, and the home screen greets by
     /// its first word.</summary>
     private static string UniqueName(string firstName) => $"{firstName} {ProfileTestSupport.UniqueSuffix()}";
-
-    private async Task<bool> ProfileExistsAsync(string name)
-    {
-        await using var scope = browser.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        return await db.PermissionProfiles.AnyAsync(profile => profile.Name == name);
-    }
 
     private static async Task OpenScreenAsync(IPage page, string area, string screen)
     {
