@@ -14,7 +14,7 @@ import type { FormState } from "../common/screen";
 import { TextField } from "../common/TextField";
 import { AreaLevels, type Levels } from "./AreaLevels";
 import "./permission-profiles.css";
-import { createProfile, type ProfileData } from "./profilesApi";
+import type { ProfileData } from "./profilesApi";
 
 type FieldErrors = { name?: string; levels?: string };
 
@@ -22,6 +22,13 @@ type ProfileFormProps = {
   areas: Area[];
   /** What the form opens with. */
   initial?: ProfileData;
+  /** Stores what was typed; the answer has the stored name. */
+  save: (data: ProfileData) => Promise<{ name: string }>;
+  /** Only to be seen: nothing is changed nor saved (PERM-11). */
+  readOnly?: boolean;
+  /** Each one is offered only when given. */
+  onDuplicate?: () => void;
+  onDelete?: () => void;
   onBack: () => void;
   onSaved: (message: string) => void;
   onStateChange: (state: FormState) => void;
@@ -42,6 +49,10 @@ function summary(fields: number) {
 export function ProfileForm({
   areas,
   initial = empty,
+  save,
+  readOnly = false,
+  onDuplicate,
+  onDelete,
   onBack,
   onSaved,
   onStateChange,
@@ -97,7 +108,7 @@ export function ProfileForm({
     setFailure("");
     setIsSaving(true);
     try {
-      const saved = await createProfile({
+      const saved = await save({
         name,
         description,
         levels: areas
@@ -126,6 +137,7 @@ export function ProfileForm({
             error={errors.name}
             placeholder="Ex.: Vendedor, Financeiro"
             value={name}
+            disabled={readOnly}
             onChange={(event) => {
               setName(event.target.value);
               setErrors((current) => ({ ...current, name: undefined }));
@@ -135,6 +147,7 @@ export function ProfileForm({
             label="Descrição (opcional)"
             placeholder="Para quem é este perfil"
             value={description}
+            disabled={readOnly}
             onChange={(event) => setDescription(event.target.value)}
           />
         </section>
@@ -160,6 +173,7 @@ export function ProfileForm({
               key={area.id}
               area={area}
               levels={levels}
+              readOnly={readOnly}
               onChange={(changed) => {
                 changeLevels(changed);
                 setAreaMessage({ areaId: "", text: "" });
@@ -174,17 +188,39 @@ export function ProfileForm({
         </section>
         {failure && <Notice tone="error" message={failure} />}
         <div className="actions">
-          <Button type="submit" busy={isSaving}>
-            Salvar perfil
-          </Button>
+          {!readOnly && (
+            <Button type="submit" busy={isSaving}>
+              Salvar perfil
+            </Button>
+          )}
           <Button
             type="button"
             variant="secondary"
             busy={isSaving}
             onClick={onBack}
           >
-            Cancelar
+            {readOnly ? "Voltar para a lista" : "Cancelar"}
           </Button>
+          {onDuplicate && (
+            <Button
+              type="button"
+              variant="secondary"
+              busy={isSaving}
+              onClick={onDuplicate}
+            >
+              Duplicar perfil
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              type="button"
+              variant="danger"
+              busy={isSaving}
+              onClick={onDelete}
+            >
+              Excluir perfil
+            </Button>
+          )}
         </div>
       </form>
     </>

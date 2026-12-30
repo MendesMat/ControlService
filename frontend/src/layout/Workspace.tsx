@@ -147,6 +147,7 @@ export function Workspace({
         areas={menu.areas}
         view={view}
         onNavigate={(next) => discarding(id, () => tabs.navigate(id, next))}
+        onOpenTab={(next) => tabs.openTab(screenKey, next)}
         onTabNameChange={(name) => tabs.nameTab(id, name)}
         onSaved={(message) => {
           tabs.showSaved(id, message);

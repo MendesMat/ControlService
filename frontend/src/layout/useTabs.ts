@@ -136,9 +136,9 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     return next.open.find((tab) => tab.id === next.activeId);
   }
 
-  function openTab(screenKey: string) {
+  function openTab(screenKey: string, view?: View) {
     onChange();
-    setTabs((current) => opened(current, screenKey));
+    setTabs((current) => opened(current, screenKey, view));
   }
 
   const changed = (current: Tabs, id: number, change: Partial<Tab>) => ({

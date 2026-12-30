@@ -1,7 +1,12 @@
 import { ApiError } from "./ApiError";
 import { noAnswerMessage } from "./errorMessage";
 
-type RequestOptions = { body?: unknown; accessToken?: string };
+type RequestOptions = {
+  body?: unknown;
+  accessToken?: string;
+  /** The version of the record that was read, for the API to refuse an old one (CNV-12). */
+  version?: string;
+};
 
 export function get<T>(path: string, options: RequestOptions = {}) {
   return send<T>("GET", path, options);
@@ -11,14 +16,18 @@ export function post<T>(path: string, options: RequestOptions = {}) {
   return send<T>("POST", path, options);
 }
 
+export function put<T>(path: string, options: RequestOptions = {}) {
+  return send<T>("PUT", path, options);
+}
+
 async function send<T>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   path: string,
-  { body, accessToken }: RequestOptions,
+  { body, accessToken, version }: RequestOptions,
 ): Promise<T> {
   const response = await fetch(path, {
     method,
-    headers: headersFor(accessToken),
+    headers: headersFor(accessToken, version),
     body: JSON.stringify(body),
   }).catch(() => {
     throw noAnswer(0);
@@ -42,9 +51,10 @@ function firstMessages(errors: Record<string, string[]> = {}) {
   );
 }
 
-function headersFor(accessToken?: string) {
+function headersFor(accessToken?: string, version?: string) {
   const headers = new Headers({ "Content-Type": "application/json" });
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  if (version) headers.set("If-Match", `"${version}"`);
 
   return headers;
 }

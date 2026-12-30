@@ -129,6 +129,10 @@ a.profile-name::after {
   cursor: pointer;
 }
 
+.level-option:has(input:disabled) {
+  cursor: default;
+}
+
 .level-option:has(input:checked) {
   font-weight: 700;
   background: var(--row-hover);

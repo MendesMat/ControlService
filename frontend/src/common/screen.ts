@@ -30,6 +30,8 @@ export type ScreenProps = {
   view: View;
   /** Changes what the tab shows, asking first when there are changes (NAV-07). */
   onNavigate: (view: View) => void;
+  /** Opens a view of this screen in one more tab, which becomes the active one (NAV-04). */
+  onOpenTab: (view: View) => void;
   /** The stored name of the open record, which names the tab; none while it is not read. */
   onTabNameChange: (name?: string) => void;
   /** A record was saved: the tab goes back to the list, with the message at the top. */

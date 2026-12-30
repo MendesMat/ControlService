@@ -13,6 +13,7 @@ export function ProfileList({
   isActive,
   screenKey,
   onNavigate,
+  onOpenTab,
 }: ScreenProps) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
 
@@ -71,6 +72,7 @@ export function ProfileList({
           profiles={profiles}
           screenKey={screenKey}
           onNavigate={onNavigate}
+          onOpenTab={onOpenTab}
         />
       )}
       {!profiles && !failure && <p className="loading">Carregando…</p>}
@@ -78,7 +80,10 @@ export function ProfileList({
   );
 }
 
-type ProfileTableProps = Pick<ScreenProps, "screenKey" | "onNavigate"> & {
+type ProfileTableProps = Pick<
+  ScreenProps,
+  "screenKey" | "onNavigate" | "onOpenTab"
+> & {
   profiles: ProfileSummary[];
 };
 
@@ -86,11 +91,29 @@ function ProfileTable({
   profiles,
   screenKey,
   onNavigate,
+  onOpenTab,
 }: ProfileTableProps) {
   /** The address of a link would open another tab of the system, so the tab navigates. */
   function follow(event: MouseEvent, view: View) {
     event.preventDefault();
+    // NAV-04: with these keys, as in a browser, it is one more tab.
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return onOpenTab(view);
     onNavigate(view);
+  }
+
+  /** The middle button opens one more tab, and does not start the scrolling of Windows. */
+  function middleButton(view: View) {
+    const isMiddle = (event: MouseEvent) => event.button === 1;
+
+    return {
+      onMouseDown: (event: MouseEvent) =>
+        isMiddle(event) && event.preventDefault(),
+      onAuxClick: (event: MouseEvent) => {
+        if (!isMiddle(event)) return;
+        event.preventDefault();
+        onOpenTab(view);
+      },
+    };
   }
 
   return (
@@ -112,6 +135,7 @@ function ProfileTable({
                     className="profile-name"
                     href={addressOf(screenKey, { kind: "record", id })}
                     onClick={(event) => follow(event, { kind: "record", id })}
+                    {...middleButton({ kind: "record", id })}
                   >
                     {profile.name}
                   </a>

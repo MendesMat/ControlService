@@ -8,6 +8,7 @@ export type Levels = Partial<Record<string, AccessLevel>>;
 type AreaLevelsProps = {
   area: Area;
   levels: Levels;
+  readOnly?: boolean;
   onChange: (changed: Levels) => void;
   /** What happened when every screen of the area was changed at once. */
   message?: string;
@@ -17,6 +18,7 @@ type AreaLevelsProps = {
 export function AreaLevels({
   area,
   levels,
+  readOnly = false,
   onChange,
   message,
   onChangeAll,
@@ -32,27 +34,29 @@ export function AreaLevels({
       <h3 className="area-title" id={`${id}-title`}>
         {area.label}
       </h3>
-      <div className="field">
-        <label className="field-label" htmlFor={`${id}-all`}>
-          Mudar todas desta área para
-        </label>
-        <select
-          className="input"
-          id={`${id}-all`}
-          aria-describedby={`${id}-title`}
-          value={commonLevel}
-          onChange={(event) => onChangeAll(event.target.value as AccessLevel)}
-        >
-          <option value="" disabled>
-            Escolha
-          </option>
-          {accessLevels.map((level) => (
-            <option key={level.id} value={level.id}>
-              {level.label}
+      {!readOnly && (
+        <div className="field">
+          <label className="field-label" htmlFor={`${id}-all`}>
+            Mudar todas desta área para
+          </label>
+          <select
+            className="input"
+            id={`${id}-all`}
+            aria-describedby={`${id}-title`}
+            value={commonLevel}
+            onChange={(event) => onChangeAll(event.target.value as AccessLevel)}
+          >
+            <option value="" disabled>
+              Escolha
             </option>
-          ))}
-        </select>
-      </div>
+            {accessLevels.map((level) => (
+              <option key={level.id} value={level.id}>
+                {level.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {message && <Notice tone="info" message={message} />}
       {area.screens.map((screen) => (
         <fieldset className="screen-levels" key={screen.key}>
@@ -62,6 +66,7 @@ export function AreaLevels({
               <label className="level-option" key={level.id}>
                 <input
                   type="radio"
+                  disabled={readOnly}
                   name={`${id}-${screen.key}`}
                   checked={levelOf(screen.key) === level.id}
                   onChange={() => onChange({ [screen.key]: level.id })}

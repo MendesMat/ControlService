@@ -113,3 +113,284 @@ test("opens the profile in the same tab from the list", async () => {
   expect(levelOf("Usuários", "Negado").checked).toBe(true);
   expect(document.activeElement).toBe(heading("Vendedor"));
 });
+
+const newTabGestures: [string, (user: UserEvent, link: Element) => unknown][] =
+  [
+    [
+      "Ctrl",
+      async (user, link) => {
+        await user.keyboard("{Control>}");
+        await user.click(link);
+        await user.keyboard("{/Control}");
+      },
+    ],
+    [
+      "Shift",
+      async (user, link) => {
+        await user.keyboard("{Shift>}");
+        await user.click(link);
+        await user.keyboard("{/Shift}");
+      },
+    ],
+    [
+      "the middle button",
+      (user, link) => user.pointer({ keys: "[MouseMiddle]", target: link }),
+    ],
+  ];
+
+// #149-T02
+test.each(newTabGestures)(
+  "opens the profile in another tab with %s",
+  async (_, gesture) => {
+    const { user } = await openAt();
+
+    await gesture(user, await findLink("Vendedor"));
+
+    await waitFor(() => expect(tabNames()).toEqual(["Permissões", "Vendedor"]));
+    expect(selectedTab().textContent).toBe("Vendedor");
+  },
+);
+
+// #149-T03
+test("opens the profile by its address", async () => {
+  await openAt(sellerAddress);
+
+  expect(await screen.findByDisplayValue("Vendedor")).toBe(nameField());
+  await waitFor(() => expect(tabNames()).toEqual(["Vendedor"]));
+  expect(location.hash).toBe(sellerAddress);
+});
+
+/** Changes the address as the person does in the address bar. */
+async function goTo(hash: string) {
+  await act(async () => {
+    const changed = new Promise((resolve) =>
+      window.addEventListener("hashchange", resolve, { once: true }),
+    );
+    location.hash = hash;
+    await changed;
+  });
+}
+
+const menuButton = (name: string) =>
+  within(screen.getByRole("navigation", { name: "Menu principal" })).getByRole(
+    "button",
+    { name },
+  );
+
+/** Opens one more tab of Permissões, from the menu. */
+async function openListTab(user: UserEvent) {
+  const area = menuButton("Gerenciamento");
+  if (area.getAttribute("aria-expanded") === "false") await user.click(area);
+  await user.click(menuButton("Permissões"));
+}
+
+// #149-T04
+test("goes to the tab that already shows the profile of the address", async () => {
+  const { user } = await openAt(sellerAddress);
+  await screen.findByDisplayValue("Vendedor");
+  await openListTab(user);
+  expect(tabNames()).toEqual(["Vendedor", "Permissões"]);
+
+  await goTo(sellerAddress);
+
+  expect(tabNames()).toEqual(["Vendedor", "Permissões"]);
+  expect(selectedTab().textContent).toBe("Vendedor");
+});
+
+// #149-T05
+test.each([
+  ["an id that is not a GUID", `${listAddress}/abc`],
+  ["a screen not built yet", `#/comercial/clientes/${sellerId}`],
+])("warns that a record address with %s does not exist", async (_, hash) => {
+  history.replaceState(null, "", hash);
+  fakeApi(session());
+  render(<App />);
+
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.",
+  );
+  expect(screen.queryByRole("tab")).toBeNull();
+});
+
+const noAnswerMessage =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+const click = (user: UserEvent, name: string) =>
+  user.click(screen.getByRole("button", { name }));
+
+// #149-T06
+test("lets the profile be read again when it does not load", async () => {
+  history.replaceState(null, "", sellerAddress);
+  fakeApi(session());
+  let fail!: (reason: Error) => void;
+  const pending = () =>
+    new Promise<Response>((_, reject) => {
+      fail = reject;
+    });
+  fakeRead(sellerUrl, pending, json(200, record()));
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("tab");
+
+  expect(heading("Perfil")).toBeDefined();
+  expect(tabNames()).toEqual(["Perfil"]);
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  await act(async () => fail(new TypeError("Failed to fetch")));
+  expect(screen.getByRole("alert").textContent).toBe(noAnswerMessage);
+  expect(tabNames()).toEqual(["Perfil"]);
+  await click(user, "Tentar de novo");
+
+  expect(await screen.findByDisplayValue("Vendedor")).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+// #149-T07
+test("says that the profile does not exist anymore", async () => {
+  history.replaceState(null, "", sellerAddress);
+  fakeApi(session());
+  const gone = { code: "not_found", message: "Registro não encontrado." };
+  fakeRead(sellerUrl, json(404, gone));
+  fakeRead(profilesUrl, json(200, []));
+  const user = userEvent.setup();
+  render(<App />);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(gone.message);
+  expect(
+    screen.queryByRole("button", { name: "Tentar de novo" }),
+  ).toBeNull();
+  await click(user, "Voltar para a lista");
+
+  expect(await screen.findByRole("table")).toBeDefined();
+});
+
+const buttonNames = () =>
+  within(screen.getByRole("tabpanel"))
+    .getAllByRole("button")
+    .map((button) => button.textContent);
+
+async function openSeller(
+  level = "gerenciador",
+  ...answers: Parameters<typeof fakeApi>
+) {
+  const opened = await openAt(sellerAddress, level, ...answers);
+  await screen.findByDisplayValue("Vendedor");
+  return opened;
+}
+
+// #149-T08
+test.each([
+  ["leitor", ["Voltar para a lista"]],
+  ["editor", ["Salvar perfil", "Cancelar", "Duplicar perfil"]],
+  [
+    "gerenciador",
+    ["Salvar perfil", "Cancelar", "Duplicar perfil", "Excluir perfil"],
+  ],
+])("shows the buttons of %s", async (level, buttons) => {
+  await openSeller(level);
+
+  expect(buttonNames()).toEqual(buttons);
+});
+
+const readerNotice =
+  "Você pode consultar este cadastro, mas não alterar. Para mudar alguma informação, fale com quem tem acesso de Editor nesta tela.";
+const editorLead =
+  "As mudanças valem para todas as pessoas que usam este perfil.";
+
+const areaSelects = () =>
+  screen.queryAllByLabelText("Mudar todas desta área para");
+
+// #149-T09
+test("lets a reader only look at the profile", async () => {
+  await openSeller("leitor");
+
+  expect(screen.getByRole("status").textContent).toBe(readerNotice);
+  expect(screen.queryByText(editorLead)).toBeNull();
+  expect(nameField().matches(":disabled")).toBe(true);
+  expect(descriptionField().matches(":disabled")).toBe(true);
+  for (const radio of screen.getAllByRole("radio")) {
+    expect(radio.matches(":disabled")).toBe(true);
+  }
+  expect(levelOf("Clientes", "Editor").checked).toBe(true);
+  expect(areaSelects()).toHaveLength(0);
+});
+
+const managerId = "00000000-0000-7000-8000-000000000002";
+const managerUrl = `${profilesUrl}/${managerId}`;
+const systemMessage =
+  "O perfil Gerenciador é do sistema e não pode ser alterado nem excluído.";
+
+const manager = record({
+  id: managerId,
+  name: "Gerenciador",
+  description: "Acesso total.",
+  isSystem: true,
+  levels: screenKeys.map((key) => ({ screen: key, level: "gerenciador" })),
+});
+
+/** Opens the system profile as someone with `level` on Permissões. */
+async function openManager(level: string) {
+  history.replaceState(null, "", `${listAddress}/${managerId}`);
+  fakeApi(session());
+  fakeRead("/api/v1/me", meWith(level));
+  fakeRead(managerUrl, json(200, manager));
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByDisplayValue("Gerenciador");
+  return user;
+}
+
+// #149-T10
+test.each([
+  ["gerenciador", ["Voltar para a lista", "Duplicar perfil"]],
+  ["leitor", ["Voltar para a lista"]],
+])("protects the system profile from %s", async (level, buttons) => {
+  await openManager(level);
+
+  expect(screen.getByRole("status").textContent).toBe(systemMessage);
+  expect(screen.queryByText(readerNotice)).toBeNull();
+  expect(nameField().matches(":disabled")).toBe(true);
+  expect(buttonNames()).toEqual(buttons);
+});
+
+const sent = (requests: SentRequest[], method: string) =>
+  requests.filter(
+    (request) =>
+      request.method === method && request.url.startsWith(profilesUrl),
+  );
+
+const rename = async (user: UserEvent, name: string) => {
+  await user.clear(nameField());
+  await user.type(nameField(), name);
+};
+
+const save = (user: UserEvent) => click(user, "Salvar perfil");
+
+const readsOfMe = (requests: SentRequest[]) =>
+  requests.filter(({ url }) => url === "/api/v1/me").length;
+
+const saved = () => json(200, record({ name: "Vendedor Sênior" }));
+
+// #149-T11
+test("saves the changes with the version that was read", async () => {
+  const { user, requests } = await openSeller("gerenciador", saved());
+  await rename(user, "Vendedor Sênior");
+
+  await save(user);
+
+  expect(
+    await screen.findByText("Perfil Vendedor Sênior salvo."),
+  ).toBeDefined();
+  const [put, ...more] = sent(requests, "PUT");
+  expect(more).toHaveLength(0);
+  expect(put.url).toBe(sellerUrl);
+  expect(put.headers.get("If-Match")).toBe('"318"');
+  expect(put.body).toEqual({
+    name: "Vendedor Sênior",
+    description: "Equipe comercial",
+    levels: record().levels,
+  });
+  expect(await screen.findByRole("table")).toBeDefined();
+  expect(tabNames()).toEqual(["Permissões"]);
+  await waitFor(() => expect(readsOfMe(requests)).toBe(2));
+});

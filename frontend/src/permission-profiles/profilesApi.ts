@@ -1,5 +1,9 @@
 import type { ScreenLevel } from "../common/access";
-import { getWithSession, postWithSession } from "../common/session";
+import {
+  getWithSession,
+  postWithSession,
+  putWithSession,
+} from "../common/session";
 
 export type ProfileSummary = {
   id: string;
@@ -39,4 +43,8 @@ export function getProfile(id: string) {
 
 export function createProfile(data: ProfileData) {
   return postWithSession<{ name: string }>(url, data);
+}
+
+export function updateProfile(id: string, data: ProfileData, version: string) {
+  return putWithSession<{ name: string }>(`${url}/${id}`, data, version);
 }
