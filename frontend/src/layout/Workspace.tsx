@@ -68,7 +68,11 @@ export function Workspace({
   }, [tabs.focusRequest, activeId]);
 
   const activeKey = tabs.active?.screenKey;
-  useEffect(() => showAddress(activeKey), [activeKey]);
+  const activeIsNew = tabs.active?.isNew;
+  useEffect(
+    () => showAddress(activeKey, activeIsNew),
+    [activeKey, activeIsNew],
+  );
 
   const followAddress = useEffectEvent(() =>
     showAddress(tabs.follow(readAddress(location.hash, screens))),
@@ -91,7 +95,12 @@ export function Workspace({
     screen: screens.get(tab.screenKey)!,
   }));
 
-  function content({ screenKey, screen }: (typeof openScreens)[number]) {
+  function content({
+    id,
+    screenKey,
+    screen,
+    isNew,
+  }: (typeof openScreens)[number]) {
     if (!allowedKeys.has(screenKey)) {
       return <ScreenDenied label={screen.label} />;
     }
@@ -101,7 +110,13 @@ export function Workspace({
         <ScreenPlaceholder label={screen.label} areaLabel={screen.areaLabel} />
       );
     }
-    return <Ready level={levels.get(screenKey)!} />;
+    return (
+      <Ready.Component
+        level={levels.get(screenKey)!}
+        isNew={isNew}
+        onNew={() => tabs.navigate(id, true)}
+      />
+    );
   }
 
   function showScreen(chosen: OpenScreen) {
@@ -147,7 +162,9 @@ export function Workspace({
             <TabBar
               tabs={openScreens.map((tab) => ({
                 ...tab,
-                name: tab.screen.label,
+                name: tab.isNew
+                  ? readyScreens[tab.screenKey].newTitle
+                  : tab.screen.label,
               }))}
               activeId={activeId}
               onSelect={tabs.selectTab}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Route } from "./routes";
 
-export type Tab = { id: number; screenKey: string };
+export type Tab = { id: number; screenKey: string; isNew: boolean };
 
 type Tabs = {
   open: Tab[];
@@ -32,7 +32,7 @@ function opened(tabs: Tabs, screenKey: string): Tabs {
     return { ...tabs, notice: limitNotice, focusRequest: { on: "tab" } };
   }
 
-  const tab = { id: tabs.nextId, screenKey };
+  const tab = { id: tabs.nextId, screenKey, isNew: false };
 
   return {
     open: [...tabs.open, tab],
@@ -105,6 +105,16 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     setTabs((current) => opened(current, screenKey));
   }
 
+  /** Changes what a tab shows, inside the same screen (NAV-03). */
+  function navigate(id: number, isNew: boolean) {
+    setTabs((current) => ({
+      ...current,
+      open: current.open.map((tab) =>
+        tab.id === id ? { ...tab, isNew } : tab,
+      ),
+    }));
+  }
+
   function selectTab(id: number) {
     if (id !== tabs.activeId) onChange();
     setTabs((current) => ({
@@ -127,6 +137,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     focusRequest: tabs.focusRequest,
     notice: tabs.notice,
     openTab,
+    navigate,
     selectTab,
     closeTab,
   };

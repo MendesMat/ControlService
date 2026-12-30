@@ -8,7 +8,7 @@ import type { ScreenProps } from "../common/screen";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "./permission-profiles.css";
 
-export function ProfileList({ level }: ScreenProps) {
+export function ProfileList({ level, onNew }: ScreenProps) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
 
   const [failure, setFailure] = useState("");
@@ -34,7 +34,9 @@ export function ProfileList({ level }: ScreenProps) {
       </p>
       {canEdit(level) && (
         <div className="list-actions actions">
-          <Button type="button">Novo perfil</Button>
+          <Button type="button" onClick={onNew}>
+            Novo perfil
+          </Button>
         </div>
       )}
       {failure && (

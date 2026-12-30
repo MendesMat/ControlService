@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
 import {
@@ -120,4 +120,30 @@ test.each([
   await screen.findByRole("table");
 
   expect(newButton() !== null).toBe(offered);
+});
+
+const tabNames = () =>
+  screen.queryAllByRole("tab").map((tab) => tab.textContent);
+
+const openNewProfile = async (user: UserEvent) => {
+  await user.click(await screen.findByRole("button", { name: "Novo perfil" }));
+};
+
+// #147-T04
+test("opens the new profile form in the same tab", async () => {
+  const { user } = await openAt();
+
+  await openNewProfile(user);
+
+  expect(tabNames()).toEqual(["Novo perfil"]);
+  expect(location.hash).toBe(`${listAddress}/novo`);
+  await waitFor(() =>
+    expect(document.activeElement).toBe(heading("Novo perfil")),
+  );
+  await user.click(screen.getByRole("button", { name: "Gerenciamento" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Permissões" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
 });
