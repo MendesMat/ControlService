@@ -400,6 +400,7 @@ test("signs out when the person confirms", async () => {
 
   expect(await screen.findByText("Você saiu do sistema.")).toBeDefined();
   expect(signOutRequests(requests)).toHaveLength(1);
+  expect(leavingWarns()).toBe(false);
 });
 
 // #148-T19
