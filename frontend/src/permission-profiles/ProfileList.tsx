@@ -69,7 +69,7 @@ export function ProfileList({ level, isActive, onNew }: ScreenProps) {
 
 function ProfileTable({ profiles }: { profiles: ProfileSummary[] }) {
   return (
-    <div className="card">
+    <div className="card profile-list">
       <table className="profile-table">
         <thead>
           <tr>

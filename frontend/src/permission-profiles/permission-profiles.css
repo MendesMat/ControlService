@@ -2,6 +2,10 @@
   width: 100%;
   text-align: left;
   border-collapse: collapse;
+}
+
+/* Only the name and the description may break inside a word; the other columns keep theirs. */
+.profile-table td:first-child {
   overflow-wrap: anywhere;
 }
 
@@ -23,6 +27,7 @@
 }
 
 .tag {
+  white-space: nowrap;
   margin-left: var(--space-2);
   padding: 0 var(--space-2);
   border: 1px solid var(--field-border);
@@ -116,4 +121,15 @@
   height: 20px;
   margin: 0;
   accent-color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .profile-list.card {
+    padding: var(--space-2);
+  }
+
+  .profile-table th,
+  .profile-table td {
+    padding: var(--space-3) var(--space-1);
+  }
 }
