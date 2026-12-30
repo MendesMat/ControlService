@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { accessLevels, type Area } from "../common/access";
+import { type AccessLevel, accessLevels, type Area } from "../common/access";
 import { Button } from "../common/Button";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
@@ -13,6 +13,23 @@ export function ProfileForm({ areas, onBack }: ProfileFormProps) {
   const [description, setDescription] = useState("");
   // A screen not chosen yet is denied (PERM-18).
   const [levels, setLevels] = useState<Levels>({});
+  const [areaMessage, setAreaMessage] = useState({ areaId: "", text: "" });
+
+  function changeLevels(changed: Levels) {
+    setLevels((current) => ({ ...current, ...changed }));
+  }
+
+  /** PERM-21: nothing is stored until the person saves. */
+  function changeArea(area: Area, level: AccessLevel) {
+    changeLevels(
+      Object.fromEntries(area.screens.map((screen) => [screen.key, level])),
+    );
+    const { label } = accessLevels.find(({ id }) => id === level)!;
+    setAreaMessage({
+      areaId: area.id,
+      text: `Telas de ${area.label} marcadas como ${label}. Salve o perfil para confirmar.`,
+    });
+  }
 
   return (
     <>
@@ -55,9 +72,11 @@ export function ProfileForm({ areas, onBack }: ProfileFormProps) {
               key={area.id}
               area={area}
               levels={levels}
-              onChange={(changed) =>
-                setLevels((current) => ({ ...current, ...changed }))
+              onChange={changeLevels}
+              message={
+                areaMessage.areaId === area.id ? areaMessage.text : undefined
               }
+              onChangeAll={(level) => changeArea(area, level)}
             />
           ))}
         </section>

@@ -299,3 +299,29 @@ test("starts with every screen denied", async () => {
     expect(levelOf(name, "Negado").checked).toBe(true);
   }
 });
+
+const areaSelect = (area: string) =>
+  within(
+    screen.getByRole("heading", { level: 3, name: area }).parentElement!,
+  ).getByLabelText<HTMLSelectElement>("Mudar todas desta área para");
+
+const commercialMessage =
+  "Telas de Comercial marcadas como Leitor. Salve o perfil para confirmar.";
+
+async function setCommercialToReader(user: UserEvent) {
+  await user.selectOptions(areaSelect("Comercial"), "Leitor");
+}
+
+// #147-T12
+test("changes every screen of an area", async () => {
+  const { user, requests } = await openAt(newAddress);
+
+  await setCommercialToReader(user);
+
+  for (const name of screenNames) {
+    const inArea = name === "Clientes" || name === "Renovações";
+    expect(levelOf(name, inArea ? "Leitor" : "Negado").checked).toBe(true);
+  }
+  expect(screen.getByRole("status").textContent).toBe(commercialMessage);
+  expect(posts(requests)).toHaveLength(0);
+});
