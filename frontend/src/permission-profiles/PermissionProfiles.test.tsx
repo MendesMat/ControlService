@@ -448,3 +448,17 @@ test("shows the error of the API below the field", async () => {
   ).toBe("Comercial");
   expect(levelOf("Clientes", "Editor").checked).toBe(true);
 });
+
+// #147-T17
+test("says how many fields need fixing", async () => {
+  const { user } = await openForm(
+    refusedFields({ name: [nameError], levels: [levelsError] }),
+  );
+
+  await save(user);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Falta corrigir 2 campos. Eles estão destacados abaixo.",
+  );
+  expect(document.activeElement).toBe(nameField());
+});

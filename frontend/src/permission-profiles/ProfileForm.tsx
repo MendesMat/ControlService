@@ -17,6 +17,13 @@ type ProfileFormProps = {
   onSaved: (message: string) => void;
 };
 
+/** CNV-18 */
+function summary(fields: number) {
+  return fields === 1
+    ? "Falta corrigir 1 campo. Ele está destacado abaixo."
+    : `Falta corrigir ${fields} campos. Eles estão destacados abaixo.`;
+}
+
 export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -43,6 +50,8 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
     });
   }
 
+  const fieldCount = Object.values(errors).filter(Boolean).length;
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
@@ -67,12 +76,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
       <p className="lead">
         Dê um nome ao perfil e escolha o nível de acesso de cada tela.
       </p>
-      {Object.keys(errors).length > 0 && (
-        <Notice
-          tone="error"
-          message="Falta corrigir 1 campo. Ele está destacado abaixo."
-        />
-      )}
+      {fieldCount > 0 && <Notice tone="error" message={summary(fieldCount)} />}
       <form className="profile-form stack" onSubmit={submit}>
         <section className="card stack">
           <h2 className="section-title">Dados do perfil</h2>
