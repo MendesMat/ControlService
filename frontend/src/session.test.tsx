@@ -547,3 +547,60 @@ test("discards a late sign-out of the previous session", async () => {
   isStillSignedIn();
   expect(screen.queryByRole("status")).toBeNull();
 });
+
+const renewedAna = () =>
+  held(200, {
+    userId: "ana",
+    accessToken: "token-atrasado",
+    expiresIn: 900,
+    mustChangePassword: false,
+  });
+
+/** The renewal of Ana is in progress when another person signs in, and succeeds after that. */
+async function renewalInProgress() {
+  const late = renewedAna();
+  const requests = fakeApi(session("ana"), late.answer);
+  fakeRead("/api/v1/me", sessionExpired);
+  render(<App />);
+  await vi.waitFor(() => expect(requests).toHaveLength(4));
+  return () => arrive(late.release);
+}
+
+/** The renewal of Ana waits for its turn when another person signs in, and succeeds after that. */
+async function renewalQueued() {
+  const first = heldRefusal();
+  const queued = renewedAna();
+  const requests = fakeApi(session("ana"), first.answer, queued.answer);
+  fakeRead("/api/v1/me", sessionExpired);
+  fakeRead("/api/v1/screens", sessionExpired);
+  render(<App />);
+  await vi.waitFor(() => expect(requests).toHaveLength(4));
+
+  return async () => {
+    await arrive(first.release);
+    await arrive(queued.release);
+  };
+}
+
+// #179-T01
+test.each([
+  ["a renewal in progress", renewalInProgress],
+  ["a renewal queued behind another", renewalQueued],
+])(
+  "discards, without telling the other tabs, a late successful renewal (%s)",
+  async (_, open) => {
+    const renewalArrives = await open();
+    const otherTabs = listenElsewhere();
+    signInElsewhere("bruno");
+    await screen.findByLabelText("Login");
+
+    await renewalArrives();
+
+    expect(title()).toBe("Entrar");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
+    );
+    expect(otherTabs.heard).toEqual([{ userId: "bruno" }]);
+    otherTabs.close();
+  },
+);

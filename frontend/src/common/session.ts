@@ -57,12 +57,16 @@ otherTabs.onmessage = ({ data }: MessageEvent<Pick<Session, "userId">>) => {
  * cookie, so two at once would have the second refused.
  */
 export function renewSession(stale = current): Promise<Session> {
+  // Read before waiting for the lock: the page can leave while the renewal is still queued.
+  const leftWhenAsked = sessionsLeft;
+
   return navigator.locks.request("control-service:refresh", async () => {
     // Whoever waited uses the session that arrived in the meantime.
     if (current && current !== stale) return current;
 
     const renewed = await post<Session>("/api/v1/auth/refresh");
-    startSession(renewed);
+    // AUTH-41: after leaving, the session is not kept nor told to the other tabs.
+    if (sessionsLeft === leftWhenAsked) startSession(renewed);
     return renewed;
   });
 }
