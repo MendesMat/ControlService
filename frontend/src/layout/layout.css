@@ -150,6 +150,8 @@
 }
 
 .tab {
+  /* Keeps the hidden "(não salvo)" inside the tab, so the scroll of the bar clips it. */
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
