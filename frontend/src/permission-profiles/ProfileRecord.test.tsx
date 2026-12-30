@@ -237,6 +237,8 @@ test("lets the profile be read again when it does not load", async () => {
   expect(heading("Perfil")).toBeDefined();
   expect(tabNames()).toEqual(["Perfil"]);
   expect(screen.getByText("Carregando…")).toBeDefined();
+  // The tab may show before the profile is asked for.
+  await waitFor(() => expect(fail).toBeDefined());
   await act(async () => fail(new TypeError("Failed to fetch")));
   expect(screen.getByRole("alert").textContent).toBe(noAnswerMessage);
   expect(tabNames()).toEqual(["Perfil"]);
