@@ -1,4 +1,8 @@
 using ControlService.Api.IntegrationTests.Auth;
+using ControlService.Domain.Access;
+using ControlService.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -31,6 +35,84 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(Title(page)).ToHaveTextAsync("Entrar");
         await Expect(page.GetByRole(AriaRole.Status)).ToHaveCountAsync(0);
         await Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+    }
+
+    // #187-T02
+    [Fact]
+    public async Task The_first_person_leaves_when_another_signs_in_on_the_same_browser()
+    {
+        var ana = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Ana Souza");
+        var bruno = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Bruno Lima");
+        await using var context = await browser.NewContextAsync();
+        var first = await context.NewPageAsync();
+        await first.GotoAsync("/");
+        await SignInAsync(first, ana);
+        await Expect(Title(first)).ToHaveTextAsync("Olá, Ana");
+
+        var second = await context.NewPageAsync();
+        await second.GotoAsync("/");
+        await Expect(Title(second)).ToHaveTextAsync("Olá, Ana");
+        await SignOutAsync(second);
+        await SignInAsync(second, bruno);
+        await Expect(Title(second)).ToHaveTextAsync("Olá, Bruno");
+
+        await Expect(Title(first)).ToHaveTextAsync("Entrar");
+        await Expect(first.GetByRole(AriaRole.Alert)).ToHaveTextAsync(
+            "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.");
+
+        await first.ReloadAsync();
+        await Expect(Title(first)).ToHaveTextAsync("Olá, Bruno");
+    }
+
+    // #187-T03
+    [Fact]
+    public async Task A_permission_profile_is_created_and_deleted()
+    {
+        var manager = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Marta Reis");
+        await AuthTestSupport.GrantAsync(
+            browser.Services, manager.Id, ScreenKeys.PermissionProfiles, AccessLevel.Manager);
+        var name = $"Vendas {Guid.NewGuid():N}";
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, manager);
+        await OpenScreenAsync(page, "Gerenciamento", "Permissões");
+
+        await Button(page, "Novo perfil").ClickAsync();
+        await page.GetByLabel("Nome do perfil").FillAsync(name);
+        await Button(page, "Salvar perfil").ClickAsync();
+        await Expect(page.GetByText($"Perfil {name} salvo.")).ToBeVisibleAsync();
+
+        await page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
+        await Button(page, "Excluir perfil").ClickAsync();
+        var question = page.GetByRole(AriaRole.Dialog, new() { Name = "Excluir este perfil?" });
+        await Expect(question).ToBeVisibleAsync();
+        await Expect(question.GetByRole(AriaRole.Button, new() { Name = "Cancelar" })).ToBeFocusedAsync();
+        await question.GetByRole(AriaRole.Button, new() { Name = "Excluir perfil" }).ClickAsync();
+
+        await Expect(page.GetByText($"Perfil {name} excluído.")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Table)).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveCountAsync(0);
+        (await ProfileExistsAsync(name)).ShouldBeFalse();
+    }
+
+    private async Task<bool> ProfileExistsAsync(string name)
+    {
+        await using var scope = browser.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.PermissionProfiles.AnyAsync(profile => profile.Name == name);
+    }
+
+    private static async Task OpenScreenAsync(IPage page, string area, string screen)
+    {
+        var menu = page.GetByRole(AriaRole.Navigation, new() { Name = "Menu principal" });
+        var areaButton = menu.GetByRole(AriaRole.Button, new() { Name = area });
+        if (await areaButton.GetAttributeAsync("aria-expanded") != "true")
+        {
+            await areaButton.ClickAsync();
+        }
+
+        await menu.GetByRole(AriaRole.Button, new() { Name = screen, Exact = true }).ClickAsync();
     }
 
     private static ILocator Title(IPage page) => page.GetByRole(AriaRole.Heading, new() { Level = 1 });
