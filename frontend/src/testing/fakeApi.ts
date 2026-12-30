@@ -8,9 +8,9 @@ export type SentRequest = {
   body: unknown;
 };
 
-type Answer = () => Promise<Response>;
+export type Answer = () => Promise<Response>;
 
-/** The answers to each address read with GET, in order; the last one repeats. */
+/** The answers to each address that is read, in order; the last one repeats. */
 const reads = new Map<string, Answer[]>();
 
 export function json(status: number, body: unknown): Answer {
@@ -35,14 +35,17 @@ export function fakeRead(url: string, ...answers: Answer[]) {
   reads.set(url, answers);
 }
 
+/** A search is a reading too, though the API asks for it with POST (API-04). */
+const searches = ["/api/v1/users/search"];
+
 function nextRead(url: string) {
   const answers = reads.get(url) ?? [];
   return answers.length > 1 ? answers.shift() : answers[0];
 }
 
 /**
- * Replaces `fetch`: records each request. A GET is answered by its address, as set with
- * `fakeRead`; any other request takes the next answer, in order. The menu of Ana is read
+ * Replaces `fetch`: records each request. A GET or a search is answered by its address, as set
+ * with `fakeRead`; any other request takes the next answer, in order. The menu of Ana is read
  * unless the test says otherwise.
  */
 export function fakeApi(...answers: Answer[]): SentRequest[] {
@@ -57,7 +60,7 @@ export function fakeApi(...answers: Answer[]): SentRequest[] {
       headers: new Headers(init.headers),
       body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
     });
-    const isRead = (init.method ?? "GET") === "GET";
+    const isRead = (init.method ?? "GET") === "GET" || searches.includes(url);
     const answer = isRead ? nextRead(url) : answers.shift();
     return answer
       ? answer()

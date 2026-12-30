@@ -1,11 +1,13 @@
-import { type MouseEvent, useEffect, useState } from "react";
+import type { MouseEvent } from "react";
 import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
-import { errorMessage } from "../common/errorMessage";
-import { Notice } from "../common/Notice";
+import { ListReading } from "../common/ListReading";
 import { PageTitle } from "../common/PageTitle";
+import { SystemTag } from "../common/SystemTag";
 import { addressOf, type ScreenProps, type View } from "../common/screen";
+import { useList } from "../common/useList";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
+import "../common/list-table.css";
 import "./permission-profiles.css";
 
 export function ProfileList({
@@ -15,33 +17,7 @@ export function ProfileList({
   onNavigate,
   onOpenTab,
 }: ScreenProps) {
-  const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
-
-  const [failure, setFailure] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  // NAV-09: read again each time the person returns to the tab.
-  useEffect(() => {
-    if (!isActive) return;
-
-    // An answer to a reading that is no longer the latest is discarded.
-    let isWanted = true;
-    listProfiles()
-      .then((read) => {
-        if (!isWanted) return;
-        setProfiles(read);
-        setFailure("");
-      })
-      .catch((error) => isWanted && setFailure(errorMessage(error)));
-    return () => {
-      isWanted = false;
-    };
-  }, [isActive, attempt]);
-
-  function tryAgain() {
-    setFailure("");
-    setAttempt((current) => current + 1);
-  }
+  const { list: profiles, failure, tryAgain } = useList(listProfiles, isActive);
 
   return (
     <>
@@ -57,16 +33,11 @@ export function ProfileList({
           </Button>
         </div>
       )}
-      {failure && (
-        <>
-          <Notice tone="error" message={failure} />
-          <div className="actions">
-            <Button type="button" onClick={tryAgain}>
-              Tentar de novo
-            </Button>
-          </div>
-        </>
-      )}
+      <ListReading
+        failure={failure}
+        hasList={profiles !== null}
+        onTryAgain={tryAgain}
+      />
       {profiles && (
         <ProfileTable
           profiles={profiles}
@@ -75,7 +46,6 @@ export function ProfileList({
           onOpenTab={onOpenTab}
         />
       )}
-      {!profiles && !failure && <p className="loading">Carregando…</p>}
     </>
   );
 }
@@ -118,8 +88,8 @@ function ProfileTable({
   }
 
   return (
-    <div className="card profile-list">
-      <table className="profile-table">
+    <div className="card list-card">
+      <table className="list-table profile-table">
         <thead>
           <tr>
             <th scope="col">Perfil</th>
@@ -141,8 +111,8 @@ function ProfileTable({
                     {profile.name}
                   </a>
                 </strong>{" "}
-                {profile.isSystem && <span className="tag">Sistema</span>}
-                <p className="profile-description">
+                {profile.isSystem && <SystemTag />}
+                <p className="list-secondary">
                   {profile.description || "Sem descrição."}
                 </p>
               </td>

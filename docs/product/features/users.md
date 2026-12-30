@@ -155,6 +155,28 @@ The deactivation confirmation is: *{Nome} não vai mais conseguir entrar no sist
 
 The paging rules (page and page size, limits, a page after the last) are API-17.
 
+## The list on screen
+
+| ID | Rule |
+|---|---|
+| USR-42 | **List.** The users appear in the order of the API, each with the display name and the full name below it, the login, the status and the profiles; the Admin has the mark *"Sistema"*, and someone without a profile shows *"Nenhum perfil"* (USR-22). Several profiles appear in one text, separated by commas, in the order of the API. The status is always a text, *"Ativo"* or *"Desativado"*, never only a color. While loading, *"Carregando…"*; if it fails, the message of the error and *"Tentar de novo"*. Returning to the tab reads the list again with the same search, status and page (NAV-09). Up to 600 px wide, each user becomes a block, with the name of the column before each value. |
+| USR-43 | **Search and status.** The search happens while the person types, 300 ms after the last key. The status filter starts at *"Ativos"* (USR-20). Changing the search or the status goes back to page 1, and a late answer is discarded. The searched text, which may hold part of a CPF, goes only in the body of the request, never in the address or in the storage of the browser (API-04). |
+| USR-44 | **Pages.** Pages of 10 (API-07, API-17), with the total and *"Anterior"* and *"Próxima"* below the list; with a single page, only the total. On the first page *"Anterior"* does not answer, and on the last, *"Próxima"* does not either (`aria-disabled`, which keeps the keyboard focus). If the page asked for no longer exists, the screen goes to the last one (API-17). Screen readers hear the total when it changes. |
+
+| Situation | Text |
+|---|---|
+| Below the title | Pessoas que entram no sistema e os perfis que definem o que cada uma pode fazer. |
+| Search field | Buscar por nome, login ou CPF |
+| Filter | Situação |
+| Options of the filter (USR-20) | Ativos / Só desativados / Todos |
+| Columns | Nome / Login / Situação / Perfis |
+| Cells | Sistema; Ativo; Desativado; Nenhum perfil |
+| Total | 1 usuário / *{n}* usuários |
+| Page | Página *{n}* de *{total}* |
+| Buttons | Anterior / Próxima / Tentar de novo |
+| Search without results | Nenhum usuário encontrado. Confira a escrita da busca e a situação escolhida. |
+| Status without anyone, without a search | Nenhum usuário nesta situação. |
+
 ## Users without a profile
 
 | ID | Rule |

@@ -20,11 +20,11 @@ export function readAddress(
   if (!path) return "home";
   if (screens.has(path)) return { screenKey: path, view: { kind: "list" } };
 
-  // Only the screens already built have addresses for their records.
+  // Only the screens with records have addresses for them.
   const cut = path.lastIndexOf("/");
   const screenKey = path.slice(0, cut);
   const view = viewOf(path.slice(cut + 1));
-  if (!view || !screens.has(screenKey) || !(screenKey in readyScreens)) {
+  if (!view || !screens.has(screenKey) || !readyScreens[screenKey]?.records) {
     return "unknown";
   }
   return { screenKey, view };

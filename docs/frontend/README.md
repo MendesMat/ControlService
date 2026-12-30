@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change, the frame of the system (top bar, menu by permission, tabs and home screen) and, on the Permissões screen, the list of profiles and the form to create, see, change, duplicate and delete one, with a question before discarding what was typed; the other screens are under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change, the frame of the system (top bar, menu by permission, tabs and home screen), on the Permissões screen, the list of profiles and the form to create, see, change, duplicate and delete one, with a question before discarding what was typed, and, on the Usuários screen, the list of users with search, status filter and pages; the other screens are under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -12,7 +12,8 @@ Back-end work does not need this document: the contract between both sides is in
 | `frontend/src/layout/` | The frame of the system shown after sign-in: top bar, side menu with the screen search, theme button, tab bar, routes, home screen, the screen under construction and the screen without access. It reads `GET /api/v1/me` and `GET /api/v1/screens`. It puts features inside the frame, so it may import them |
 | `frontend/src/auth/` | The sign-in and new password screens, the **Sair** button and the calls `signIn`, `changePassword` and `signOut` |
 | `frontend/src/permission-profiles/` | The list of profiles and the form of one (new, existing or copy), on the Permissões screen, and their calls to the API |
-| `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, confirmation dialog, conflict dialog (CNV-14), authorship footer (CNV-11), notice, title, top bar, screen catalog and access levels (`access.ts`), what the frame gives to a screen and what its form tells back (`screen.ts`), colors and measures |
+| `frontend/src/users/` | The list of users, on the Usuários screen, and its calls to the API |
+| `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, confirmation dialog, conflict dialog (CNV-14), authorship footer (CNV-11), notice, title, top bar, screen catalog and access levels (`access.ts`), what the lists share (their reading, the styles of their table and the mark "Sistema"), what the frame gives to a screen and what its form tells back (`screen.ts`), colors and measures |
 | `frontend/src/testing/` | The hand-written substitutes of `fetch`, `navigator.locks`, `matchMedia` and the `<dialog>` of the browser used by the tests, the menu data they answer with, the helpers that open the system and the setup that clears the address before each test |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
@@ -62,7 +63,7 @@ Each choice opens a [tab](#tabs-and-navigation). The menu marks with `aria-curre
 | NAV-15 | **Menu button.** It hides or shows the side menu. On a computer the choice is kept in `control-service:sidebar-hidden`. Up to 900 px wide, the menu starts closed, opens over the content, closes when a screen is chosen and does not change the choice. |
 | NAV-16 | **Theme button.** It switches between light and dark and keeps the choice in `control-service:theme`. Without a choice, or with any other value stored, the system follows the device. The choice also applies to the sign-in screen. |
 | NAV-17 | **Loading the menu.** After signing in, resuming the session or changing the temporary password, the page reads who is signed in and the screens. Meanwhile it shows "Control Service" and "Carregando…"; if it fails, the message of the error, **Tentar de novo** and **Sair**. With a mandatory change, it reads only after it. |
-| NAV-18 | **Screen under construction.** Every screen not built yet, Usuários included for now, shows its name, its area and "Tela em construção". |
+| NAV-18 | **Screen under construction.** Every screen not built yet shows its name, its area and "Tela em construção". |
 
 ### Texts of the frame
 
@@ -126,7 +127,7 @@ The page address follows the active tab (NAV-13):
 
 The sign-in screen has no route: it does not change the address, which keeps where someone who is about to sign in wants to go.
 
-**So far** the lists (`#/{area}/{screen}`) and Home exist and, on the screens that have a form (only Permissões for now), the new record, the existing record and the copy; `{id}` is a GUID, and any other address is one that does not exist. Going to an address selects the tab that already shows it. The routes are in `layout/routes.ts`, without a package (decision 38).
+**So far** the lists (`#/{area}/{screen}`) and Home exist and, on the screens that have a form (only Permissões for now; Usuários is only a list), the new record, the existing record and the copy; `{id}` is a GUID, and any other address is one that does not exist. Going to an address selects the tab that already shows it. The routes are in `layout/routes.ts`, without a package (decision 38).
 
 ## Preferences stored in the browser
 
@@ -170,7 +171,7 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 - **Users.** In a new record, the login is suggested while the full name is typed (USR-14). The section "Acesso ao sistema" shows the account status. CPF, phone and CEP are shown masked and sent digits only. Saving without a profile asks for confirmation (USR-22).
 - **Authorship footer** on every open record (CNV-11).
 - **Version.** Each tab keeps the version of the open record and sends it when saving; on a conflict it shows "Recarregar" / "Continuar aqui" (CNV-14).
-- **Lists.** The user list is paged on the server, 10 per page, with search and status filter. Each tab remembers the search, filter and page of each list.
+- **Lists.** A list is read by `common/useList.ts` (NAV-09). The user list is paged on the server, 10 per page, with search and status filter (USR-42 to USR-44). Each tab keeps its search, filter and page while it shows the list; keeping them across a record and back arrives with [issue 152](https://github.com/MendesMat/ControlService/issues/152).
 
 ## Differences between the prototype and the real system
 
