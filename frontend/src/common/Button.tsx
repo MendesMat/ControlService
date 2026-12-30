@@ -1,7 +1,7 @@
 import type { ComponentProps, MouseEvent } from "react";
 
 type ButtonProps = ComponentProps<"button"> & {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
   busy?: boolean;
 };
 

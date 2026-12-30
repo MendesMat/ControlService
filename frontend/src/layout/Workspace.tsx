@@ -4,8 +4,10 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
+  useState,
 } from "react";
 import { Button } from "../common/Button";
+import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Notice, type NoticeProps } from "../common/Notice";
 import { TopBar } from "../common/TopBar";
 import { allowedAreas } from "./allowedAreas";
@@ -56,6 +58,9 @@ export function Workspace({
     ),
   );
   const tabs = useTabs(readAddress(location.hash, screens), onTabChange);
+
+  /** The tab whose changes the person is being asked about. */
+  const [askingAbout, setAskingAbout] = useState<number | null>(null);
 
   const activeId = tabs.active?.id;
   useLayoutEffect(() => {
@@ -131,6 +136,17 @@ export function Workspace({
     );
   }
 
+  const tabName = (tab: (typeof openScreens)[number]) =>
+    tab.isNew ? readyScreens[tab.screenKey].newTitle : tab.screen.label;
+  const asked = openScreens.find((tab) => tab.id === askingAbout);
+
+  /** NAV-07 */
+  function closeTab(id: number) {
+    const tab = openScreens.find((open) => open.id === id);
+    if (tab?.formState === "dirty") return setAskingAbout(id);
+    tabs.closeTab(id);
+  }
+
   function showScreen(chosen: OpenScreen) {
     tabs.openTab(chosen.key);
     sideMenu.closeOnTop();
@@ -174,13 +190,11 @@ export function Workspace({
             <TabBar
               tabs={openScreens.map((tab) => ({
                 ...tab,
-                name: tab.isNew
-                  ? readyScreens[tab.screenKey].newTitle
-                  : tab.screen.label,
+                name: tabName(tab),
               }))}
               activeId={activeId}
               onSelect={tabs.selectTab}
-              onClose={tabs.closeTab}
+              onClose={closeTab}
             />
           )}
           <main className="page">
@@ -208,6 +222,21 @@ export function Workspace({
               </div>
             ))}
           </main>
+          {asked && (
+            <ConfirmDialog
+              title="Descartar as alterações?"
+              keepLabel="Continuar editando"
+              discardLabel="Descartar alterações"
+              onKeep={() => setAskingAbout(null)}
+              onDiscard={() => {
+                setAskingAbout(null);
+                tabs.closeTab(asked.id);
+              }}
+            >
+              As alterações em “<em>{tabName(asked)}</em>” ainda não foram salvas
+              e serão perdidas.
+            </ConfirmDialog>
+          )}
         </div>
       </div>
     </div>

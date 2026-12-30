@@ -119,3 +119,74 @@ test("marks the tab when only the description changes", async () => {
 
   expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
 });
+
+const dialog = () => screen.getByRole("dialog", { name: askTitle });
+
+// #148-T04
+test("asks before closing a tab with changes", async () => {
+  const { user } = await openForm();
+  await user.type(nameField(), "Vendedor");
+
+  await user.click(closeButton());
+
+  expect(dialog().querySelector("p")!.textContent).toBe(
+    "As alterações em “Novo perfil” ainda não foram salvas e serão perdidas.",
+  );
+  expect(document.activeElement).toBe(button("Continuar editando"));
+  expect(button("Descartar alterações")).toBeDefined();
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
+});
+
+/** The form with everything filled, the question open. */
+async function askToCloseFilledForm() {
+  const form = await openForm();
+  await form.user.type(nameField(), "Vendedor");
+  await form.user.type(descriptionField(), "Comercial");
+  await form.user.click(levelOf("Clientes", "Editor"));
+  await form.user.click(closeButton());
+  return form;
+}
+
+function expectFilledFormWithFocusOnClose() {
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
+  expect(nameField().value).toBe("Vendedor");
+  expect(descriptionField().value).toBe("Comercial");
+  expect(levelOf("Clientes", "Editor").checked).toBe(true);
+  expect(document.activeElement).toBe(closeButton());
+}
+
+// #148-T05
+test("keeps everything when the person goes on editing", async () => {
+  const { user } = await askToCloseFilledForm();
+
+  await click(user, "Continuar editando");
+
+  expectFilledFormWithFocusOnClose();
+});
+
+// #148-T06
+test("goes on editing with Esc", async () => {
+  const { user } = await askToCloseFilledForm();
+
+  await user.keyboard("{Escape}");
+
+  expectFilledFormWithFocusOnClose();
+});
+
+// #148-T07
+test("closes the tab when the person discards", async () => {
+  const { user } = await openForm();
+  await openListTab(user);
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await user.type(nameField(), "Vendedor");
+  await user.click(closeButton());
+
+  await click(user, "Descartar alterações");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(tabNames()).toEqual(["Permissões"]);
+  const neighbor = screen.getByRole("tab", { name: "Permissões" });
+  expect(neighbor.getAttribute("aria-selected")).toBe("true");
+  expect(document.activeElement).toBe(neighbor);
+});
