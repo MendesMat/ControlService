@@ -1,0 +1,68 @@
+.user-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.user-filters > :first-child {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+/* Logins and names of profiles have no space to break at. */
+.user-table td {
+  overflow-wrap: anywhere;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-4);
+}
+
+.pagination p {
+  margin: 0;
+}
+
+/* Each user becomes a block, with the name of the column before each value. */
+@media (max-width: 600px) {
+  .user-table,
+  .user-table tbody,
+  .user-table tr,
+  .user-table td {
+    display: block;
+  }
+
+  /* Out of sight, but still read by screen readers. */
+  .user-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .user-table tbody tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .user-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .list-table.user-table td {
+    padding: var(--space-1);
+    border-bottom: 0;
+  }
+
+  /* The empty text after the slash keeps the label from being read twice, with the header. */
+  .user-table td::before {
+    content: attr(data-label) ": ";
+    content: attr(data-label) ": " / "";
+    font-weight: 700;
+  }
+}

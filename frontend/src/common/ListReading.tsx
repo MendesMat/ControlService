@@ -8,7 +8,11 @@ type ListReadingProps = {
 };
 
 /** What is said above a list that is being read, or that could not be. */
-export function ListReading({ failure, hasList, onTryAgain }: ListReadingProps) {
+export function ListReading({
+  failure,
+  hasList,
+  onTryAgain,
+}: ListReadingProps) {
   if (!failure) {
     return hasList ? null : <p className="loading">Carregando…</p>;
   }

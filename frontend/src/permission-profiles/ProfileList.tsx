@@ -3,6 +3,7 @@ import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { ListReading } from "../common/ListReading";
 import { PageTitle } from "../common/PageTitle";
+import { SystemTag } from "../common/SystemTag";
 import { addressOf, type ScreenProps, type View } from "../common/screen";
 import { useList } from "../common/useList";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
@@ -15,11 +16,7 @@ export function ProfileList({
   onNavigate,
   onOpenTab,
 }: ScreenProps) {
-  const {
-    list: profiles,
-    failure,
-    tryAgain,
-  } = useList(listProfiles, isActive);
+  const { list: profiles, failure, tryAgain } = useList(listProfiles, isActive);
 
   return (
     <>
@@ -90,8 +87,8 @@ function ProfileTable({
   }
 
   return (
-    <div className="card profile-list">
-      <table className="profile-table">
+    <div className="card list-card">
+      <table className="list-table profile-table">
         <thead>
           <tr>
             <th scope="col">Perfil</th>
@@ -113,8 +110,8 @@ function ProfileTable({
                     {profile.name}
                   </a>
                 </strong>{" "}
-                {profile.isSystem && <span className="tag">Sistema</span>}
-                <p className="profile-description">
+                {profile.isSystem && <SystemTag />}
+                <p className="list-secondary">
                   {profile.description || "Sem descrição."}
                 </p>
               </td>

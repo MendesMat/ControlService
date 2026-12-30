@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
 import {
@@ -121,7 +121,12 @@ test("lists the users with login, status and profiles", async () => {
   ]);
   expect(cellsOfRows()).toEqual([
     ["Admin SistemaAdministrador do sistema", "admin", "Ativo", "Gerenciador"],
-    ["Bruno Lima Bruno Alves Lima", "bruno.lima", "Ativo", "Financeiro, Vendedor"],
+    [
+      "Bruno Lima Bruno Alves Lima",
+      "bruno.lima",
+      "Ativo",
+      "Financeiro, Vendedor",
+    ],
     ["Carla Dias Carla Dias Alves", "carla.dias", "Ativo", "Nenhum perfil"],
   ]);
   expect(document.activeElement).toBe(heading("Usuários"));
@@ -156,10 +161,7 @@ const lastSearch = (requests: SentRequest[]) => searches(requests).at(-1)!.body;
 
 // #150-T03
 test("searches after the person stops typing", async () => {
-  const { actor, requests } = await openList([
-    page(users),
-    page([users[1]]),
-  ]);
+  const { actor, requests } = await openList([page(users), page([users[1]])]);
   await screen.findByRole("table");
 
   await actor.type(searchField(), "lima");
@@ -283,7 +285,11 @@ test("goes back to page 1 when the search or the status changes", async () => {
 
 // #150-T08
 test("does not go past the first or the last page", async () => {
-  const { actor, requests } = await openList([pageOf23(1), pageOf23(2), pageOf23(3)]);
+  const { actor, requests } = await openList([
+    pageOf23(1),
+    pageOf23(2),
+    pageOf23(3),
+  ]);
   await shows("Página 1 de 3");
   expect(button("Anterior").getAttribute("aria-disabled")).toBe("true");
 
@@ -328,9 +334,9 @@ test("goes to the last page when the one asked for no longer exists", async () =
 
   await actor.click(button("Próxima"));
 
-  await shows("Página 2 de 2");
-  expect(searches(requests)).toHaveLength(4);
+  await waitFor(() => expect(searches(requests)).toHaveLength(4));
   expect(lastSearch(requests)).toMatchObject({ page: 2 });
+  expect(await shows("Página 2 de 2")).toBeDefined();
   await waitFor(() => expect(cellsOfRows()).toHaveLength(1));
 });
 
@@ -361,3 +367,127 @@ test("says that nobody has the chosen status", async () => {
   ).toBeDefined();
   expect(screen.queryByRole("table")).toBeNull();
 });
+
+// #150-T13
+test("discards the late answer of an earlier search", async () => {
+  const first = heldAnswer();
+  const second = heldAnswer();
+  const { actor, requests } = await openList([
+    page(users),
+    first.answer,
+    second.answer,
+  ]);
+  await screen.findByRole("table");
+  await actor.type(searchField(), "bru");
+  await waitFor(() => expect(searches(requests)).toHaveLength(2));
+  await actor.type(searchField(), "no");
+  await waitFor(() => expect(searches(requests)).toHaveLength(3));
+
+  await second.arrive(page([users[1]]));
+  await first.arrive(page([users[2]]));
+
+  expect(cellsOfRows()).toHaveLength(1);
+  expect(cellsOfRows()[0][1]).toBe("bruno.lima");
+});
+
+const menuButton = (name: string) =>
+  within(screen.getByRole("navigation", { name: "Menu principal" })).getByRole(
+    "button",
+    { name },
+  );
+
+const panel = () => within(screen.getByRole("tabpanel"));
+
+/** Opens one more tab of Usuários, from the menu. */
+async function openAnotherTab(actor: UserEvent) {
+  const area = menuButton("Gerenciamento");
+  if (area.getAttribute("aria-expanded") === "false") await actor.click(area);
+  await actor.click(menuButton("Usuários"));
+}
+
+// #150-T14
+test("reads the list again with the same filters on return to the tab", async () => {
+  const reread = heldAnswer();
+  const { actor, requests } = await openList([
+    pageOf23(1),
+    pageOf23(1),
+    pageOf23(1),
+    pageOf23(2),
+    pageOf23(1),
+    reread.answer,
+  ]);
+  await shows("Página 1 de 3");
+  await actor.type(searchField(), "pessoa");
+  await waitFor(() => expect(searches(requests)).toHaveLength(2));
+  await actor.selectOptions(statusField(), "Todos");
+  await waitFor(() => expect(searches(requests)).toHaveLength(3));
+  await actor.click(button("Próxima"));
+  await shows("Página 2 de 3");
+  await openAnotherTab(actor);
+  await waitFor(() => expect(searches(requests)).toHaveLength(5));
+  expect(panel().getByLabelText("Situação")).toHaveProperty("value", "active");
+  expect(panel().getByRole("searchbox")).toHaveProperty("value", "");
+
+  await actor.click(screen.getAllByRole("tab")[0]);
+
+  await waitFor(() => expect(searches(requests)).toHaveLength(6));
+  expect(lastSearch(requests)).toEqual({
+    page: 2,
+    pageSize: 10,
+    search: "pessoa",
+    status: "all",
+  });
+  expect(panel().getByRole("searchbox")).toHaveProperty("value", "pessoa");
+  expect(panel().getByLabelText("Situação")).toHaveProperty("value", "all");
+  expect(panel().getByText("pessoa.2")).toBeDefined();
+  await reread.arrive(page([user("Nova Pessoa")], 23, 2));
+  expect(panel().getByText("nova.pessoa")).toBeDefined();
+});
+
+// #150-T15
+test("keeps the list when reading it again fails", async () => {
+  const { actor, requests } = await openList([
+    page(users),
+    page(users),
+    page(users),
+    json(500, {
+      code: "internal_error",
+      message: noAnswerMessage,
+    }),
+    page([users[0]]),
+  ]);
+  await screen.findByRole("table");
+  await actor.type(searchField(), "a");
+  await waitFor(() => expect(searches(requests)).toHaveLength(2));
+  await openAnotherTab(actor);
+  await waitFor(() => expect(searches(requests)).toHaveLength(3));
+
+  await actor.click(screen.getAllByRole("tab")[0]);
+
+  expect(await panel().findByRole("alert")).toHaveProperty(
+    "textContent",
+    noAnswerMessage,
+  );
+  expect(panel().getByRole("table")).toBeDefined();
+  await actor.click(panel().getByRole("button", { name: "Tentar de novo" }));
+
+  await waitFor(() => expect(panel().queryByRole("alert")).toBeNull());
+  expect(lastSearch(requests)).toMatchObject({ search: "a" });
+  await waitFor(() => expect(cellsOfRows()).toHaveLength(1));
+});
+
+// #150-T16
+test.each(["novo", "0192f1a3-9e2b-7c4d-8a1f-3b5c7d9e1f20"])(
+  "warns that a user has no address yet: %s",
+  async (last) => {
+    history.replaceState(null, "", `${listAddress}/${last}`);
+    fakeApi(session());
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.",
+    );
+    expect(screen.queryByRole("tab")).toBeNull();
+  },
+);

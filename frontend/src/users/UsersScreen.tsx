@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "../common/Button";
 import { ListReading } from "../common/ListReading";
 import { PageTitle } from "../common/PageTitle";
+import { SystemTag } from "../common/SystemTag";
 import type { ScreenProps } from "../common/screen";
 import { TextField } from "../common/TextField";
 import { useList } from "../common/useList";
@@ -13,6 +14,7 @@ import {
   type UserSearch,
   type UserSummary,
 } from "./usersApi";
+import "./users.css";
 
 const statusOptions: { value: StatusFilter; label: string }[] = [
   { value: "active", label: "Ativos" },
@@ -47,10 +49,10 @@ export function UsersScreen({ isActive }: ScreenProps) {
   }, [text, query]);
 
   // API-17: the page asked for may be gone, when users left the list since the total was read.
-  useEffect(() => {
-    if (!list || list.page <= lastPageOf(list.totalCount)) return;
-    setQuery((current) => ({ ...current, page: lastPageOf(list.totalCount) }));
-  }, [list]);
+  // Adjusted while rendering, and only for the answer to the page still asked for.
+  if (list?.page === query.page && query.page > lastPageOf(list.totalCount)) {
+    setQuery({ ...query, page: lastPageOf(list.totalCount) });
+  }
 
   return (
     <>
@@ -59,17 +61,19 @@ export function UsersScreen({ isActive }: ScreenProps) {
         Pessoas que entram no sistema e os perfis que definem o que cada uma
         pode fazer.
       </p>
-      <TextField
-        label="Buscar por nome, login ou CPF"
-        type="search"
-        autoComplete="off"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <StatusField
-        value={query.status}
-        onChange={(status) => setQuery({ ...query, status, page: 1 })}
-      />
+      <div className="user-filters">
+        <TextField
+          label="Buscar por nome, login ou CPF"
+          type="search"
+          autoComplete="off"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <StatusField
+          value={query.status}
+          onChange={(status) => setQuery({ ...query, status, page: 1 })}
+        />
+      </div>
       <ListReading
         failure={failure}
         hasList={list !== null}
@@ -173,10 +177,11 @@ function StatusField({
   );
 }
 
+/** `data-label` names each value where the narrow screen hides the header (users.css). */
 function UserTable({ users }: { users: UserSummary[] }) {
   return (
-    <div className="card">
-      <table>
+    <div className="card list-card">
+      <table className="list-table user-table">
         <thead>
           <tr>
             <th scope="col">Nome</th>
@@ -188,14 +193,18 @@ function UserTable({ users }: { users: UserSummary[] }) {
         <tbody>
           {users.map((user) => (
             <tr key={user.id}>
-              <td>
+              <td data-label="Nome">
                 <strong>{user.displayName}</strong>{" "}
-                {user.isSystem && <span className="tag">Sistema</span>}
-                <p>{user.fullName}</p>
+                {user.isSystem && <SystemTag />}
+                <p className="list-secondary">{user.fullName}</p>
               </td>
-              <td>{user.login}</td>
-              <td>{user.status === "active" ? "Ativo" : "Desativado"}</td>
-              <td>{user.profileNames.join(", ") || "Nenhum perfil"}</td>
+              <td data-label="Login">{user.login}</td>
+              <td data-label="Situação">
+                {user.status === "active" ? "Ativo" : "Desativado"}
+              </td>
+              <td data-label="Perfis">
+                {user.profileNames.join(", ") || "Nenhum perfil"}
+              </td>
             </tr>
           ))}
         </tbody>

@@ -160,7 +160,7 @@ export function Workspace({
     recordName,
   }: (typeof openScreens)[number]) {
     if (view.kind === "list") return screen.label;
-    const { newTitle, recordTitle } = readyScreens[screenKey];
+    const { newTitle, recordTitle } = readyScreens[screenKey].records!;
     return view.kind === "new" ? newTitle : (recordName ?? recordTitle);
   }
   const asked = openScreens.find((tab) => tab.id === question?.tabId);

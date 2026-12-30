@@ -60,8 +60,7 @@ export function fakeApi(...answers: Answer[]): SentRequest[] {
       headers: new Headers(init.headers),
       body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
     });
-    const isRead =
-      (init.method ?? "GET") === "GET" || searches.includes(url);
+    const isRead = (init.method ?? "GET") === "GET" || searches.includes(url);
     const answer = isRead ? nextRead(url) : answers.shift();
     return answer
       ? answer()
