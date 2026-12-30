@@ -251,3 +251,18 @@ test("warns that a screen without a form has no new record address", async () =>
   );
   expect(screen.queryByRole("tab")).toBeNull();
 });
+
+const refusal =
+  "Você não tem permissão para fazer isso. Se precisar, fale com o responsável pelo sistema.";
+
+// #147-T10
+test("refuses the form to someone who only reads", async () => {
+  const { user } = await openAt(newAddress, "leitor");
+
+  expect(heading("Novo perfil")).toBeDefined();
+  expect(screen.getByText(refusal)).toBeDefined();
+  expect(screen.queryByLabelText("Nome do perfil")).toBeNull();
+  await click(user, "Voltar para a lista");
+
+  expect(await screen.findByRole("table")).toBeDefined();
+});
