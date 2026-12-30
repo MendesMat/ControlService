@@ -843,7 +843,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 ### 34. Integração contínua no GitHub Actions; a publicação é manual
 
 1. **O que é.** A integração contínua (CI) roda no GitHub a cada pull request e a cada mudança na `main`, em dois trabalhos:
-   - **Build and test:** restaura os pacotes, confere a formatação (decisão 29), compila em `Release` (um aviso é um erro) e roda todos os testes, com o PostgreSQL de verdade. A cobertura de código é guardada como anexo da execução. No mesmo trabalho, prepara o Node.js 24 e confere o front-end: instala os pacotes (`npm ci`), confere a formatação e o estilo, testa e gera o build.
+   - **Build and test:** restaura os pacotes, confere a formatação (decisão 29), compila em `Release` (um aviso é um erro) e roda todos os testes, com o PostgreSQL de verdade. A cobertura de código é guardada como anexo da execução. No mesmo trabalho, antes dos testes, prepara o Node.js 24 e instala os pacotes do front-end (`npm ci`), que os testes de navegador usam com o Google Chrome da máquina do GitHub (decisão 26). Depois confere o front-end: formatação, estilo, testes e build.
    - **Build API image:** monta a imagem do Dockerfile, com a API e o front-end, sem publicá-la.
 
    A `main` é protegida por uma regra do repositório: só recebe mudanças por pull request, e só com os dois trabalhos verdes. O fluxo usa um token só de leitura:
