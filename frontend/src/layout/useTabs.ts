@@ -26,13 +26,13 @@ const limitNotice = `Você já tem ${limit} abas abertas. Feche alguma que não 
 const unknownNotice =
   "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.";
 
-function opened(tabs: Tabs, screenKey: string): Tabs {
+function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
   // NAV-11
   if (tabs.open.length === limit) {
     return { ...tabs, notice: limitNotice, focusRequest: { on: "tab" } };
   }
 
-  const tab = { id: tabs.nextId, screenKey, isNew: false };
+  const tab = { id: tabs.nextId, screenKey, isNew };
 
   return {
     open: [...tabs.open, tab],
@@ -53,7 +53,7 @@ function followed(tabs: Tabs, route: Route): Tabs {
     return tabs;
   }
   const already = tabs.open.find(showing);
-  if (!already) return opened(tabs, route.screenKey);
+  if (!already) return opened(tabs, route.screenKey, route.isNew);
 
   return {
     ...tabs,

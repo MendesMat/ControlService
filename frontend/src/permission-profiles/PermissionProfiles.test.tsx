@@ -189,3 +189,14 @@ test("goes back to the list on cancel", async () => {
   await openNewProfile(user);
   expect(nameField().value).toBe("");
 });
+
+const newAddress = `${listAddress}/novo`;
+
+// #147-T07
+test("opens the form by its address", async () => {
+  await openAt(newAddress);
+
+  expect(tabNames()).toEqual(["Novo perfil"]);
+  expect(nameField()).toBeDefined();
+  expect(location.hash).toBe(newAddress);
+});

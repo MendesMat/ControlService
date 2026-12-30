@@ -6,14 +6,16 @@ export function showAddress(screenKey = "", isNew = false) {
   history.replaceState(null, "", `#/${screenKey}${isNew ? "/novo" : ""}`);
 }
 
-export type Route = { screenKey: string } | "home" | "unknown";
+export type Route = { screenKey: string; isNew: boolean } | "home" | "unknown";
 
 /** What the address asks for, among the screens that exist. */
 export function readAddress(
   hash: string,
   screens: ReadonlyMap<string, unknown>,
 ): Route {
-  const screenKey = hash.replace(/^#\/?/, "");
-  if (!screenKey) return "home";
-  return screens.has(screenKey) ? { screenKey } : "unknown";
+  const path = hash.replace(/^#\/?/, "");
+  if (!path) return "home";
+  const screenKey = path.replace(/\/novo$/, "");
+  if (!screens.has(screenKey)) return "unknown";
+  return { screenKey, isNew: screenKey !== path };
 }
