@@ -10,4 +10,6 @@ export type ScreenProps = {
   isNew: boolean;
   onNew: () => void;
   onBack: () => void;
+  /** A record was saved: the tab goes back to the list, with the message at the top. */
+  onSaved: (message: string) => void;
 };

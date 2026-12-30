@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { NoticeProps } from "../common/Notice";
 import type { Route } from "./routes";
 
 export type Tab = { id: number; screenKey: string; isNew: boolean };
@@ -9,8 +10,8 @@ type Tabs = {
   nextId: number;
   /** Set when the focus has to go somewhere that does not take it by itself. */
   focusRequest: { on: "tab" | "title" } | null;
-  /** Why the last screen asked for did not open. */
-  notice: string;
+  /** What happened in the tabs, such as why the last screen asked for did not open. */
+  notice: NoticeProps | null;
 };
 
 const none: Tabs = {
@@ -18,7 +19,7 @@ const none: Tabs = {
   activeId: null,
   nextId: 1,
   focusRequest: null,
-  notice: "",
+  notice: null,
 };
 
 const limit = 15;
@@ -26,10 +27,14 @@ const limitNotice = `Você já tem ${limit} abas abertas. Feche alguma que não 
 const unknownNotice =
   "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.";
 
+function refusal(message: string): NoticeProps {
+  return { tone: "error", message };
+}
+
 function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
   // NAV-11
   if (tabs.open.length === limit) {
-    return { ...tabs, notice: limitNotice, focusRequest: { on: "tab" } };
+    return { ...tabs, notice: refusal(limitNotice), focusRequest: { on: "tab" } };
   }
 
   const tab = { id: tabs.nextId, screenKey, isNew };
@@ -39,14 +44,14 @@ function opened(tabs: Tabs, screenKey: string, isNew = false): Tabs {
     activeId: tab.id,
     nextId: tab.id + 1,
     focusRequest: null,
-    notice: "",
+    notice: null,
   };
 }
 
 /** An address goes to the tab that already shows its screen, or opens one (NAV-13). */
 function followed(tabs: Tabs, route: Route): Tabs {
   if (route === "home") return tabs;
-  if (route === "unknown") return { ...tabs, notice: unknownNotice };
+  if (route === "unknown") return { ...tabs, notice: refusal(unknownNotice) };
 
   const showing = (tab: Tab) =>
     tab.screenKey === route.screenKey && tab.isNew === route.isNew;
@@ -60,7 +65,7 @@ function followed(tabs: Tabs, route: Route): Tabs {
     ...tabs,
     activeId: already.id,
     focusRequest: { on: "title" },
-    notice: "",
+    notice: null,
   };
 }
 
@@ -77,7 +82,7 @@ function closed(tabs: Tabs, id: number): Tabs {
     open,
     activeId,
     focusRequest: { on: "tab" },
-    notice: "",
+    notice: null,
   };
 }
 
@@ -107,10 +112,15 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
   }
 
   /** Changes what a tab shows, inside the same screen (NAV-03). */
-  function navigate(id: number, isNew: boolean) {
+  function navigate(
+    id: number,
+    isNew: boolean,
+    notice: NoticeProps | null = null,
+  ) {
     onChange();
     setTabs((current) => ({
       ...current,
+      notice,
       open: current.open.map((tab) =>
         tab.id === id ? { ...tab, isNew } : tab,
       ),
@@ -123,7 +133,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
       ...current,
       activeId: id,
       focusRequest: null,
-      notice: "",
+      notice: null,
     }));
   }
 

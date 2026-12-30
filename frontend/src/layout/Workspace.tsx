@@ -117,6 +117,9 @@ export function Workspace({
         isNew={isNew}
         onNew={() => tabs.navigate(id, true)}
         onBack={() => tabs.navigate(id, false)}
+        onSaved={(message) =>
+          tabs.navigate(id, false, { tone: "info", message })
+        }
       />
     );
   }
@@ -176,7 +179,7 @@ export function Workspace({
           <main className="page">
             {arrivalNotice && <Notice {...arrivalNotice} />}
             {failure && <Notice tone="error" message={failure} />}
-            {tabs.notice && <Notice tone="error" message={tabs.notice} />}
+            {tabs.notice && <Notice {...tabs.notice} />}
             {openScreens.length === 0 && (
               <HomePage
                 displayName={menu.person.displayName}

@@ -11,7 +11,7 @@ import {
 } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
-import { me } from "../testing/menu";
+import { catalog, me } from "../testing/menu";
 import { session } from "../testing/system";
 
 beforeEach(() => {
@@ -338,4 +338,55 @@ test("shows that the screens of an area have different levels", async () => {
     "Escolha",
   );
   expect(screen.queryByText(commercialMessage)).toBeNull();
+});
+
+const seller = profile("Vendedor", 0, 2);
+
+const created = () => json(201, { ...seller, levels: [], version: "1" });
+
+const save = (user: UserEvent) => click(user, "Salvar perfil");
+
+async function fillSeller(user: UserEvent) {
+  await user.type(nameField(), "Vendedor");
+  await user.type(screen.getByLabelText("Descrição (opcional)"), "Comercial");
+  await setCommercialToReader(user);
+}
+
+/** Opens the form; `answers` answer the requests sent after the session. */
+async function openForm(...answers: Parameters<typeof fakeApi>) {
+  history.replaceState(null, "", newAddress);
+  const requests = fakeApi(session(), ...answers);
+  fakeRead(profilesUrl, json(200, [...profiles, seller]));
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByLabelText("Nome do perfil");
+  return { user, requests };
+}
+
+const savedMessage = "Perfil Vendedor salvo.";
+
+// #147-T14
+test("saves the profile with the chosen levels", async () => {
+  const { user, requests } = await openForm(created());
+  await fillSeller(user);
+
+  await save(user);
+
+  expect(await screen.findByText(savedMessage)).toBeDefined();
+  const [sent, ...more] = posts(requests);
+  expect(more).toHaveLength(0);
+  const reader = ["comercial/clientes", "comercial/renovacoes"];
+  expect(sent.body).toEqual({
+    name: "Vendedor",
+    description: "Comercial",
+    levels: catalog.areas
+      .flatMap((area) => area.screens)
+      .map(({ key }) => ({
+        screen: key,
+        level: reader.includes(key) ? "leitor" : "negado",
+      })),
+  });
+  expect(await screen.findByRole("table")).toBeDefined();
+  expect(rowOf("Vendedor")).toBeDefined();
+  expect(document.activeElement).toBe(heading("Permissões"));
 });

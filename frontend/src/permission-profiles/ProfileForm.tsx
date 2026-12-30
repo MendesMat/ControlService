@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
 import { Button } from "../common/Button";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { AreaLevels, type Levels } from "./AreaLevels";
 import "./permission-profiles.css";
+import { createProfile } from "./profilesApi";
 
-type ProfileFormProps = { areas: Area[]; onBack: () => void };
+type ProfileFormProps = {
+  areas: Area[];
+  onBack: () => void;
+  onSaved: (message: string) => void;
+};
 
-export function ProfileForm({ areas, onBack }: ProfileFormProps) {
+export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   // A screen not chosen yet is denied (PERM-18).
@@ -31,13 +36,25 @@ export function ProfileForm({ areas, onBack }: ProfileFormProps) {
     });
   }
 
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const saved = await createProfile({
+      name,
+      description,
+      levels: areas
+        .flatMap((area) => area.screens)
+        .map(({ key }) => ({ screen: key, level: levels[key] ?? "negado" })),
+    });
+    onSaved(`Perfil ${saved.name} salvo.`);
+  }
+
   return (
     <>
       <PageTitle>Novo perfil</PageTitle>
       <p className="lead">
         Dê um nome ao perfil e escolha o nível de acesso de cada tela.
       </p>
-      <form className="profile-form stack">
+      <form className="profile-form stack" onSubmit={submit}>
         <section className="card stack">
           <h2 className="section-title">Dados do perfil</h2>
           <TextField
@@ -84,6 +101,7 @@ export function ProfileForm({ areas, onBack }: ProfileFormProps) {
           ))}
         </section>
         <div className="actions">
+          <Button type="submit">Salvar perfil</Button>
           <Button type="button" variant="secondary" onClick={onBack}>
             Cancelar
           </Button>
