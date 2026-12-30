@@ -86,7 +86,10 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
             error={errors.name}
             placeholder="Ex.: Vendedor, Financeiro"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setErrors((current) => ({ ...current, name: undefined }));
+            }}
           />
           <TextField
             label="Descrição (opcional)"

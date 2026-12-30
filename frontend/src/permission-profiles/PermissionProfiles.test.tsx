@@ -462,3 +462,15 @@ test("says how many fields need fixing", async () => {
   );
   expect(document.activeElement).toBe(nameField());
 });
+
+// #147-T18
+test("removes the message when the field is fixed", async () => {
+  const { user } = await openForm(refusedFields({ name: [nameError] }));
+  await save(user);
+  await screen.findByRole("alert");
+
+  await user.type(nameField(), "V");
+
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText(nameError)).toBeNull();
+});
