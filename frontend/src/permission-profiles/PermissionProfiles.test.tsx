@@ -390,3 +390,25 @@ test("saves the profile with the chosen levels", async () => {
   expect(rowOf("Vendedor")).toBeDefined();
   expect(document.activeElement).toBe(heading("Permissões"));
 });
+
+async function saveSeller(user: UserEvent) {
+  await user.type(nameField(), "Vendedor");
+  await save(user);
+  await screen.findByText(savedMessage);
+}
+
+// #147-T15
+test("removes the saved notice when the person moves on", async () => {
+  const { user } = await openForm(created(), created());
+  await openAnotherTab(user);
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await saveSeller(user);
+
+  await user.click(screen.getAllByRole("tab")[1]);
+  expect(screen.queryByText(savedMessage)).toBeNull();
+
+  await openNewProfile(user);
+  await saveSeller(user);
+  await openNewProfile(user);
+  expect(screen.queryByText(savedMessage)).toBeNull();
+});
