@@ -9,7 +9,7 @@ import {
 import { Button } from "../common/Button";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Notice, type NoticeProps } from "../common/Notice";
-import { type FormState, pathOf } from "../common/screen";
+import type { FormState } from "../common/screen";
 import { TopBar } from "../common/TopBar";
 import { allowedAreas } from "./allowedAreas";
 import { HomePage } from "./HomePage";
@@ -136,8 +136,6 @@ export function Workspace({
     }
     return (
       <Ready.Component
-        // Going from a record to another starts its screen again.
-        key={pathOf(view)}
         screenKey={screenKey}
         level={levels.get(screenKey)!}
         isActive={id === tabs.active?.id}

@@ -746,3 +746,17 @@ test("warns of a conflict only in the tab of the profile", async () => {
   await user.click(profileTab);
   expect(dialogTitle()).toBe("Outra pessoa alterou este cadastro");
 });
+
+// #149-T32
+test("keeps the confirmation open on returning to the tab", async () => {
+  const { user } = await openSeller();
+  await openListTab(user);
+  await goTo(sellerAddress);
+  await click(user, "Excluir perfil");
+
+  await goTo(listAddress);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await goTo(sellerAddress);
+
+  expect(dialogTitle()).toBe(deleteTitle);
+});
