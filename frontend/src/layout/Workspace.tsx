@@ -123,7 +123,7 @@ export function Workspace({
         onNew={() => tabs.navigate(id, true)}
         onBack={() => tabs.navigate(id, false)}
         onSaved={(message) => {
-          tabs.navigate(id, false, { tone: "info", message });
+          tabs.showSaved(id, message);
           onRecordSaved();
         }}
       />
@@ -186,6 +186,9 @@ export function Workspace({
             {arrivalNotice && <Notice {...arrivalNotice} />}
             {failure && <Notice tone="error" message={failure} />}
             {tabs.notice && <Notice {...tabs.notice} />}
+            {tabs.active?.savedNotice && (
+              <Notice {...tabs.active.savedNotice} />
+            )}
             {openScreens.length === 0 && (
               <HomePage
                 displayName={menu.person.displayName}

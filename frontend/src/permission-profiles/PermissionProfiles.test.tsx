@@ -743,3 +743,31 @@ test.each([
   expect(tabNames()).toEqual(["Novo perfil"]);
   expect(location.hash).toBe(newAddress);
 });
+
+// #147-T34
+test("keeps the saved notice in the tab that saved", async () => {
+  let answer!: (response: Response) => void;
+  const delayed = () =>
+    new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+  const { user } = await openForm(delayed, networkFailure);
+  await openAnotherTab(user);
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await user.type(nameField(), "Vendedor");
+  await save(user);
+  await user.click(screen.getByRole("tab", { name: "Permissões" }));
+  await click(user, "Sair");
+  await screen.findByText(noAnswerMessage);
+
+  await act(async () => answer(await created()()));
+
+  expect(screen.queryByText(savedMessage)).toBeNull();
+  expect(screen.getByText(noAnswerMessage)).toBeDefined();
+  const [saving, other] = screen.getAllByRole("tab");
+  await user.click(saving);
+  expect(screen.getByText(savedMessage)).toBeDefined();
+  await user.click(other);
+  await user.click(saving);
+  expect(screen.queryByText(savedMessage)).toBeNull();
+});
