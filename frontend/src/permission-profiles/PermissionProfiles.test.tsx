@@ -619,3 +619,22 @@ test("keeps the menu when reading it again fails", async () => {
   expect(screen.getByText(savedMessage)).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// #147-T26
+test("keeps what was typed when switching tabs", async () => {
+  const { user } = await openForm();
+  await openAnotherTab(user);
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+  await user.type(nameField(), "Vendedor");
+  await user.type(screen.getByLabelText("Descrição (opcional)"), "Comercial");
+  await user.click(levelOf("Clientes", "Editor"));
+
+  await user.click(screen.getByRole("tab", { name: "Permissões" }));
+  await user.click(screen.getByRole("tab", { name: "Novo perfil" }));
+
+  expect(nameField().value).toBe("Vendedor");
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Descrição (opcional)").value,
+  ).toBe("Comercial");
+  expect(levelOf("Clientes", "Editor").checked).toBe(true);
+});
