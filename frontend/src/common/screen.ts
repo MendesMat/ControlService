@@ -4,6 +4,8 @@ import type { AccessLevel, Area } from "./access";
 export type ScreenProps = {
   /** The level of the person on this screen. */
   level: AccessLevel;
+  /** Whether the tab of the screen is the one being seen. */
+  isActive: boolean;
   /** The screen catalog, in the order of the menu. */
   areas: Area[];
   /** The tab shows the form of a new record, not the list (NAV-03). */

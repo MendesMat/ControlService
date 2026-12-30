@@ -8,17 +8,20 @@ import type { ScreenProps } from "../common/screen";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "./permission-profiles.css";
 
-export function ProfileList({ level, onNew }: ScreenProps) {
+export function ProfileList({ level, isActive, onNew }: ScreenProps) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
 
   const [failure, setFailure] = useState("");
   const [attempt, setAttempt] = useState(0);
 
+  // NAV-09: read again each time the person returns to the tab.
   useEffect(() => {
+    if (!isActive) return;
+
     listProfiles()
       .then(setProfiles)
       .catch((error) => setFailure(errorMessage(error)));
-  }, [attempt]);
+  }, [isActive, attempt]);
 
   function tryAgain() {
     setFailure("");

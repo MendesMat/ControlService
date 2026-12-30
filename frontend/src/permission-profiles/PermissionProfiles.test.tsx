@@ -638,3 +638,42 @@ test("keeps what was typed when switching tabs", async () => {
   ).toBe("Comercial");
   expect(levelOf("Clientes", "Editor").checked).toBe(true);
 });
+
+const listOf = (...names: string[]) =>
+  json(
+    200,
+    names.map((name) => profile(name)),
+  );
+
+const shownProfiles = () =>
+  Array.from(
+    panel().querySelectorAll(".profile-name"),
+    (name) => name.textContent,
+  );
+
+/** Leaves the tab of the list for another one and comes back. */
+async function leaveAndReturn(user: UserEvent) {
+  await openAnotherTab(user);
+  await user.click(screen.getAllByRole("tab")[0]);
+}
+
+// #147-T27
+test("reads the list again when the person returns to its tab", async () => {
+  const { user } = await openAt();
+  await screen.findByRole("table");
+  let answer!: (response: Response) => void;
+  const delayed = () =>
+    new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+  // The other tab reads first; the return is the one that waits.
+  fakeRead(profilesUrl, listOf("Antigo"), delayed);
+
+  await leaveAndReturn(user);
+
+  expect(shownProfiles()).toEqual(["Financeiro", "Gerenciador"]);
+  await act(async () =>
+    answer(Response.json([profile("Financeiro"), profile("Vendedor")])),
+  );
+  expect(shownProfiles()).toEqual(["Financeiro", "Vendedor"]);
+});

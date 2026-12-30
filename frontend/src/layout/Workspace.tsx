@@ -116,6 +116,7 @@ export function Workspace({
     return (
       <Ready.Component
         level={levels.get(screenKey)!}
+        isActive={id === tabs.active?.id}
         areas={menu.areas}
         isNew={isNew}
         onNew={() => tabs.navigate(id, true)}
