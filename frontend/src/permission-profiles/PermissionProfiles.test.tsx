@@ -106,3 +106,18 @@ test("lets the list be read again when it does not load", async () => {
   expect(await screen.findByRole("table")).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+const newButton = () => screen.queryByRole("button", { name: "Novo perfil" });
+
+// #147-T03
+test.each([
+  ["leitor", false],
+  ["editor", true],
+  ["gerenciador", true],
+])("offers a new profile to %s: %s", async (level, offered) => {
+  await openAt(listAddress, level);
+
+  await screen.findByRole("table");
+
+  expect(newButton() !== null).toBe(offered);
+});

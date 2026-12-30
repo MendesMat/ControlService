@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
+import type { ScreenProps } from "../common/screen";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "./permission-profiles.css";
 
-export function ProfileList() {
+export function ProfileList({ level }: ScreenProps) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
 
   const [failure, setFailure] = useState("");
@@ -30,6 +32,11 @@ export function ProfileList() {
         Perfis definem o que cada pessoa pode fazer em cada tela. Depois de criar
         um perfil, escolha quem o usa na tela Usuários.
       </p>
+      {canEdit(level) && (
+        <div className="list-actions actions">
+          <Button type="button">Novo perfil</Button>
+        </div>
+      )}
       {failure && (
         <>
           <Notice tone="error" message={failure} />
