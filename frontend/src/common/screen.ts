@@ -5,12 +5,16 @@ export type FormState = "clean" | "dirty" | "saving";
 
 /** What a tab shows of its screen (NAV-03): the list, the form of a new record or a record. */
 export type View =
-  { kind: "list" } | { kind: "new" } | { kind: "record"; id: string };
+  | { kind: "list" }
+  /** With `copyOf`, filled with the data of the record being duplicated. */
+  | { kind: "new"; copyOf?: string }
+  | { kind: "record"; id: string };
 
 /** What the address has after the key of the screen. */
 export function pathOf(view: View) {
   if (view.kind === "list") return "";
-  return view.kind === "new" ? "/novo" : `/${view.id}`;
+  if (view.kind === "record") return `/${view.id}`;
+  return view.copyOf ? `/novo?copiar=${view.copyOf}` : "/novo";
 }
 
 /** The address of a view of a screen (NAV-13). */

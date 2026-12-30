@@ -35,5 +35,7 @@ const guid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 /** What the last part of an address asks of its screen; none when it means nothing. */
 function viewOf(last: string): View | undefined {
   if (last === "novo") return { kind: "new" };
+  const [start, copyOf = ""] = last.split("?copiar=");
+  if (start === "novo" && guid.test(copyOf)) return { kind: "new", copyOf };
   return guid.test(last) ? { kind: "record", id: last } : undefined;
 }

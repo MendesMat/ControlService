@@ -486,3 +486,128 @@ test.each([
   expect(await screen.findByRole("dialog")).toBeDefined();
   expect(sent(requests, "PUT")[1].headers.get("If-Match")).toBe('"318"');
 });
+
+const copyAddress = `${listAddress}/novo?copiar=${sellerId}`;
+
+async function duplicate(user: UserEvent) {
+  await click(user, "Duplicar perfil");
+  await screen.findByDisplayValue("Cópia de Vendedor");
+}
+
+// #149-T17
+test("opens the copy already filled in the same tab", async () => {
+  const { user, requests } = await openSeller();
+
+  await duplicate(user);
+
+  expect(tabNames()).toEqual(["Novo perfil"]);
+  expect(heading("Novo perfil")).toBeDefined();
+  expect(location.hash).toBe(copyAddress);
+  expect(descriptionField().value).toBe("Equipe comercial");
+  expect(levelOf("Clientes", "Editor").checked).toBe(true);
+  expect(screen.queryByText(/Criado por/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Excluir perfil" })).toBeNull();
+  expect(sent(requests, "POST")).toHaveLength(0);
+});
+
+const created = () => json(201, record({ name: "Cópia de Vendedor" }));
+
+// #149-T18
+test("saves the copy as a new profile", async () => {
+  const { user, requests } = await openSeller("gerenciador", created());
+  await duplicate(user);
+
+  await save(user);
+
+  expect(
+    await screen.findByText("Perfil Cópia de Vendedor salvo."),
+  ).toBeDefined();
+  const [post, ...more] = sent(requests, "POST");
+  expect(more).toHaveLength(0);
+  expect(post.body).toEqual({
+    name: "Cópia de Vendedor",
+    description: "Equipe comercial",
+    levels: record().levels,
+  });
+  expect(sent(requests, "PUT")).toHaveLength(0);
+});
+
+// #149-T19
+test("duplicates the system profile", async () => {
+  const user = await openManager("gerenciador");
+
+  await click(user, "Duplicar perfil");
+
+  expect(await screen.findByDisplayValue("Cópia de Gerenciador")).toBeDefined();
+  expect(nameField().matches(":disabled")).toBe(false);
+  for (const name of ["Usuários", "Clientes", "Contas a Pagar"]) {
+    expect(levelOf(name, "Gerenciador").checked).toBe(true);
+    expect(levelOf(name, "Gerenciador").matches(":disabled")).toBe(false);
+  }
+});
+
+const discardTitle = "Descartar as alterações?";
+
+// #149-T20
+test("asks before duplicating with changes", async () => {
+  const { user } = await openSeller();
+  await rename(user, "Outro nome");
+
+  await click(user, "Duplicar perfil");
+  expect(dialogTitle()).toBe(discardTitle);
+  await click(user, "Continuar editando");
+  expect(nameField().value).toBe("Outro nome");
+  expect(tabNames()).toEqual(["Vendedor (não salvo)"]);
+
+  await click(user, "Duplicar perfil");
+  await click(user, "Descartar alterações");
+
+  expect(await screen.findByDisplayValue("Cópia de Vendedor")).toBeDefined();
+  expect(tabNames()).toEqual(["Novo perfil"]);
+});
+
+// #149-T21
+test("opens the copy by its address", async () => {
+  await openAt(copyAddress);
+
+  expect(await screen.findByDisplayValue("Cópia de Vendedor")).toBeDefined();
+  expect(tabNames()).toEqual(["Novo perfil"]);
+  expect(location.hash).toBe(copyAddress);
+});
+
+const refusal =
+  "Você não tem permissão para fazer isso. Se precisar, fale com o responsável pelo sistema.";
+
+// #149-T22
+test("refuses the copy to someone who only reads", async () => {
+  const { requests } = await openAt(copyAddress, "leitor");
+
+  expect(screen.getByText(refusal)).toBeDefined();
+  expect(
+    screen.getByRole("button", { name: "Voltar para a lista" }),
+  ).toBeDefined();
+  expect(requests.filter(({ url }) => url === sellerUrl)).toHaveLength(0);
+});
+
+const deleteTitle = "Excluir este perfil?";
+
+// #149-T23
+test("asks for confirmation before deleting", async () => {
+  const { user, requests } = await openSeller();
+
+  await click(user, "Excluir perfil");
+
+  expect(dialogTitle()).toBe(deleteTitle);
+  expect(
+    within(dialog()).getByText(
+      "O perfil Vendedor será apagado. Não dá para desfazer.",
+    ),
+  ).toBeDefined();
+  expect(document.activeElement?.textContent).toBe("Cancelar");
+  await user.click(
+    within(dialog()).getByRole("button", { name: "Cancelar" }),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(nameField().value).toBe("Vendedor");
+  expect(sent(requests, "DELETE")).toHaveLength(0);
+});
