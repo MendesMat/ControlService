@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from "react";
-import { ApiError } from "../common/ApiError";
+import { ApiError, isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
@@ -18,10 +18,6 @@ type NewPasswordScreenProps = {
   onPasswordAlreadyChanged: (message: string) => void;
   onSignOut: () => void;
 };
-
-function isRefusedFields(error: unknown): error is ApiError {
-  return error instanceof ApiError && error.code === "validation_failed";
-}
 
 /** The change is only for who still has the temporary password (AUTH-24). */
 function isAlreadyChanged(error: unknown): error is ApiError {

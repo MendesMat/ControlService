@@ -1,11 +1,15 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
+import { isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
+import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { TextField } from "../common/TextField";
 import { AreaLevels, type Levels } from "./AreaLevels";
 import "./permission-profiles.css";
 import { createProfile } from "./profilesApi";
+
+type FieldErrors = { name?: string; levels?: string };
 
 type ProfileFormProps = {
   areas: Area[];
@@ -19,6 +23,9 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
   // A screen not chosen yet is denied (PERM-18).
   const [levels, setLevels] = useState<Levels>({});
   const [areaMessage, setAreaMessage] = useState({ areaId: "", text: "" });
+
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const nameField = useRef<HTMLInputElement>(null);
 
   function changeLevels(changed: Levels) {
     setLevels((current) => ({ ...current, ...changed }));
@@ -38,14 +45,20 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const saved = await createProfile({
-      name,
-      description,
-      levels: areas
-        .flatMap((area) => area.screens)
-        .map(({ key }) => ({ screen: key, level: levels[key] ?? "negado" })),
-    });
-    onSaved(`Perfil ${saved.name} salvo.`);
+    try {
+      const saved = await createProfile({
+        name,
+        description,
+        levels: areas
+          .flatMap((area) => area.screens)
+          .map(({ key }) => ({ screen: key, level: levels[key] ?? "negado" })),
+      });
+      onSaved(`Perfil ${saved.name} salvo.`);
+    } catch (error) {
+      if (!isRefusedFields(error)) throw error;
+      setErrors(error.details.fields!);
+      nameField.current?.focus();
+    }
   }
 
   return (
@@ -54,11 +67,19 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
       <p className="lead">
         Dê um nome ao perfil e escolha o nível de acesso de cada tela.
       </p>
+      {Object.keys(errors).length > 0 && (
+        <Notice
+          tone="error"
+          message="Falta corrigir 1 campo. Ele está destacado abaixo."
+        />
+      )}
       <form className="profile-form stack" onSubmit={submit}>
         <section className="card stack">
           <h2 className="section-title">Dados do perfil</h2>
           <TextField
             label="Nome do perfil"
+            ref={nameField}
+            error={errors.name}
             placeholder="Ex.: Vendedor, Financeiro"
             value={name}
             onChange={(event) => setName(event.target.value)}

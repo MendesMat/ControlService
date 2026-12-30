@@ -412,3 +412,39 @@ test("removes the saved notice when the person moves on", async () => {
   await openNewProfile(user);
   expect(screen.queryByText(savedMessage)).toBeNull();
 });
+
+const refusedFields = (errors: Record<string, string[]>) =>
+  json(400, {
+    code: "validation_failed",
+    message: "Alguns campos precisam ser corrigidos.",
+    errors,
+  });
+
+const nameError = "Dê um nome ao perfil.";
+const levelsError =
+  "Esta tela não existe mais no sistema. Atualize a página e tente de novo.";
+const oneField = "Falta corrigir 1 campo. Ele está destacado abaixo.";
+
+const descriptionOf = (element: HTMLElement) =>
+  (element.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+
+// #147-T16
+test("shows the error of the API below the field", async () => {
+  const { user } = await openForm(refusedFields({ name: [nameError] }));
+  await user.type(screen.getByLabelText("Descrição (opcional)"), "Comercial");
+  await user.click(levelOf("Clientes", "Editor"));
+
+  await save(user);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(oneField);
+  expect(nameField().getAttribute("aria-invalid")).toBe("true");
+  expect(descriptionOf(nameField())).toBe(nameError);
+  expect(document.activeElement).toBe(nameField());
+  expect(
+    screen.getByLabelText<HTMLInputElement>("Descrição (opcional)").value,
+  ).toBe("Comercial");
+  expect(levelOf("Clientes", "Editor").checked).toBe(true);
+});
