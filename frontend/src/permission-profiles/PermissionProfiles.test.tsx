@@ -728,3 +728,18 @@ test("removes the error when a later reading works", async () => {
   await waitFor(() => expect(shownProfiles()).toEqual(["Novo"]));
   expect(within(panel()).queryByRole("alert")).toBeNull();
 });
+
+// #147-T33
+test.each([
+  ["an address that does not exist", "#/comercial/inexistente"],
+  ["the address of Home", "#/"],
+])("keeps the address of the form after %s", async (_, hash) => {
+  const { user } = await openAt();
+  await openNewProfile(user);
+  await waitFor(() => expect(location.hash).toBe(newAddress));
+
+  await goTo(hash);
+
+  expect(tabNames()).toEqual(["Novo perfil"]);
+  expect(location.hash).toBe(newAddress);
+});

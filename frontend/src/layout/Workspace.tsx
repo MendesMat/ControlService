@@ -77,9 +77,10 @@ export function Workspace({
     [activeKey, activeIsNew],
   );
 
-  const followAddress = useEffectEvent(() =>
-    showAddress(tabs.follow(readAddress(location.hash, screens))),
-  );
+  const followAddress = useEffectEvent(() => {
+    const tab = tabs.follow(readAddress(location.hash, screens));
+    showAddress(tab?.screenKey, tab?.isNew);
+  });
   useEffect(() => {
     const listen = () => followAddress();
     window.addEventListener("hashchange", listen);

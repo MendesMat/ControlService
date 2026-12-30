@@ -102,12 +102,12 @@ function openedAt(route: Route): Tabs {
 export function useTabs(openingRoute: Route, onChange: () => void) {
   const [tabs, setTabs] = useState(() => openedAt(openingRoute));
 
-  /** Returns the screen of the tab left active, for the address to go back to it. */
+  /** Returns the tab left active, for the address to go back to what it shows. */
   function follow(route: Route) {
     const next = followed(tabs, route);
     if (next.activeId !== tabs.activeId) onChange();
     setTabs(next);
-    return next.open.find((tab) => tab.id === next.activeId)?.screenKey;
+    return next.open.find((tab) => tab.id === next.activeId);
   }
 
   function openTab(screenKey: string) {
