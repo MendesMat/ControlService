@@ -9,6 +9,8 @@ export type Tab = {
   isNew: boolean;
   /** Without a form on the screen, there is nothing to tell. */
   formState?: FormState;
+  /** Shows the mark of the tab; saving does not change it (NAV-07). */
+  hasChanges?: boolean;
   /** Says that the record was saved, to whoever is seeing this tab (PERM-32). */
   savedNotice?: NoticeProps;
 };
@@ -148,7 +150,13 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
   }
 
   function reportFormState(id: number, formState: FormState) {
-    setTabs((current) => changed(current, id, { formState }));
+    setTabs((current) => {
+      const before = current.open.find((tab) => tab.id === id)?.hasChanges;
+      const hasChanges =
+        formState === "saving" ? before : formState === "dirty";
+
+      return changed(current, id, { formState, hasChanges });
+    });
   }
 
   /** The tab that saved goes back to the list; the notices of the others stay (PERM-32). */

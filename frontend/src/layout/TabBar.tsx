@@ -60,7 +60,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
               onKeyDown={(event) => move(event, position)}
             >
               {tab.name}
-              {tab.formState && tab.formState !== "clean" && (
+              {tab.hasChanges && (
                 <>
                   <span className="tab-unsaved" aria-hidden="true" />{" "}
                   <span className="visually-hidden">(não salvo)</span>

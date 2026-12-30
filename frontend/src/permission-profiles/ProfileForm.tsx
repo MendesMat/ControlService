@@ -78,11 +78,9 @@ export function ProfileForm({
   const editing: FormState = isDirty ? "dirty" : "clean";
   const state: FormState = isSaving ? "saving" : editing;
   const report = useEffectEvent(onStateChange);
-  useEffect(() => {
-    report(state);
-    // A form that leaves the screen has nothing left to lose.
-    return () => report("clean");
-  }, [state]);
+  useEffect(() => report(state), [state]);
+  // A form that leaves the screen has nothing left to lose.
+  useEffect(() => () => report("clean"), []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
