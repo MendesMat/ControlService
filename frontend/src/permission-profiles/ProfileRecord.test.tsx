@@ -755,6 +755,7 @@ test("keeps the confirmation open on returning to the tab", async () => {
   await click(user, "Excluir perfil");
 
   await goTo(listAddress);
+  expect(document.querySelector("dialog")).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();
   await goTo(sellerAddress);
 
