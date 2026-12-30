@@ -289,3 +289,63 @@ test("does not close a tab while it saves", async () => {
   await user.click(other);
   expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
 });
+
+const saved = json(201, { id: "vendedor", name: "Vendedor" });
+
+/** Types the name of a profile and saves it. */
+async function saveSeller(user: UserEvent) {
+  await user.type(nameField(), "Vendedor");
+  await click(user, "Salvar perfil");
+}
+
+// #148-T13
+test("removes the mark after saving", async () => {
+  const { user } = await openForm(saved);
+
+  await saveSeller(user);
+
+  expect(await screen.findByText("Perfil Vendedor salvo.")).toBeDefined();
+  expect(tabNames()).toEqual(["Permissões"]);
+  await user.click(closeButton("Permissões"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("tab")).toBeNull();
+});
+
+const noAnswerMessage =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+// #148-T14
+test("keeps the mark when saving is not possible", async () => {
+  const { user } = await openForm(networkFailure);
+
+  await saveSeller(user);
+
+  expect(await screen.findByText(noAnswerMessage)).toBeDefined();
+  expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
+  expect(closeButton().getAttribute("aria-disabled")).toBeNull();
+  await user.click(closeButton());
+  expect(dialog()).toBeDefined();
+});
+
+// #148-T15
+test("removes the mark when the screen cannot be opened anymore", async () => {
+  const { user } = await openForm(
+    json(403, { code: "forbidden", message: "Sem permissão." }),
+  );
+  fakeRead(
+    "/api/v1/me",
+    json(200, me("Ana Souza", { "gerenciamento/permissoes": "negado" })),
+  );
+
+  await saveSeller(user);
+
+  expect(
+    await screen.findByText(
+      "Você não tem acesso a esta tela. Se precisar dela, fale com o responsável pelo sistema.",
+    ),
+  ).toBeDefined();
+  expect(tabNames()).toEqual(["Permissões"]);
+  await user.click(closeButton("Permissões"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("tab")).toBeNull();
+});
