@@ -53,14 +53,20 @@ otherTabs.onmessage = ({ data }: MessageEvent<Pick<Session, "userId">>) => {
 };
 
 /**
- * One renewal at a time, in this page and in the other tabs of the browser: each one rotates the
- * cookie, so two at once would have the second refused.
+ * One request that writes the session cookie at a time, in this page and in the other tabs of the
+ * browser. A renewal rotates the cookie, so two at once would have the second refused, and one
+ * answered after a sign-in would put back the cookie of the previous person (AUTH-41).
  */
+export function writingCookie<T>(request: () => Promise<T>): Promise<T> {
+  return navigator.locks.request("control-service:refresh", request);
+}
+
+/** Renews the session, or takes the one that arrived while waiting for its turn. */
 export function renewSession(stale = current): Promise<Session> {
   // Read before waiting for the lock: the page can leave while the renewal is still queued.
   const leftWhenAsked = sessionsLeft;
 
-  return navigator.locks.request("control-service:refresh", async () => {
+  return writingCookie(async () => {
     // Whoever waited uses the session that arrived in the meantime.
     if (current && current !== stale) return current;
 

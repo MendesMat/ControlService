@@ -3,10 +3,14 @@ import {
   postRenewingToken,
   postWithSession,
   type Session,
+  writingCookie,
 } from "../common/session";
 
 export function signIn(login: string, password: string): Promise<Session> {
-  return post<Session>("/api/v1/auth/sign-in", { body: { login, password } });
+  // AUTH-17: after the renewal in progress, so the cookie of who signs in is written last.
+  return writingCookie(() =>
+    post<Session>("/api/v1/auth/sign-in", { body: { login, password } }),
+  );
 }
 
 export function changePassword(
