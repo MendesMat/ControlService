@@ -677,3 +677,22 @@ test("reads the list again when the person returns to its tab", async () => {
   );
   expect(shownProfiles()).toEqual(["Financeiro", "Vendedor"]);
 });
+
+// #147-T28
+test("keeps the list when reading it again fails", async () => {
+  const { user } = await openAt();
+  await screen.findByRole("table");
+  fakeRead(profilesUrl, json(200, profiles), networkFailure, listOf("Novo"));
+
+  await leaveAndReturn(user);
+
+  const alert = await within(panel()).findByRole("alert");
+  expect(alert.textContent).toBe(noAnswerMessage);
+  expect(shownProfiles()).toEqual(["Financeiro", "Gerenciador"]);
+  expect(
+    alert.compareDocumentPosition(within(panel()).getByRole("table")),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  await click(user, "Tentar de novo");
+  await waitFor(() => expect(shownProfiles()).toEqual(["Novo"]));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
