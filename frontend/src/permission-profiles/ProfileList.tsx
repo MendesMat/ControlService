@@ -1,10 +1,10 @@
-import { type MouseEvent, useEffect, useState } from "react";
+import type { MouseEvent } from "react";
 import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
-import { errorMessage } from "../common/errorMessage";
-import { Notice } from "../common/Notice";
+import { ListReading } from "../common/ListReading";
 import { PageTitle } from "../common/PageTitle";
 import { addressOf, type ScreenProps, type View } from "../common/screen";
+import { useList } from "../common/useList";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "./permission-profiles.css";
 
@@ -15,33 +15,11 @@ export function ProfileList({
   onNavigate,
   onOpenTab,
 }: ScreenProps) {
-  const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
-
-  const [failure, setFailure] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  // NAV-09: read again each time the person returns to the tab.
-  useEffect(() => {
-    if (!isActive) return;
-
-    // An answer to a reading that is no longer the latest is discarded.
-    let isWanted = true;
-    listProfiles()
-      .then((read) => {
-        if (!isWanted) return;
-        setProfiles(read);
-        setFailure("");
-      })
-      .catch((error) => isWanted && setFailure(errorMessage(error)));
-    return () => {
-      isWanted = false;
-    };
-  }, [isActive, attempt]);
-
-  function tryAgain() {
-    setFailure("");
-    setAttempt((current) => current + 1);
-  }
+  const {
+    list: profiles,
+    failure,
+    tryAgain,
+  } = useList(listProfiles, isActive);
 
   return (
     <>
@@ -57,16 +35,11 @@ export function ProfileList({
           </Button>
         </div>
       )}
-      {failure && (
-        <>
-          <Notice tone="error" message={failure} />
-          <div className="actions">
-            <Button type="button" onClick={tryAgain}>
-              Tentar de novo
-            </Button>
-          </div>
-        </>
-      )}
+      <ListReading
+        failure={failure}
+        hasList={profiles !== null}
+        onTryAgain={tryAgain}
+      />
       {profiles && (
         <ProfileTable
           profiles={profiles}
@@ -75,7 +48,6 @@ export function ProfileList({
           onOpenTab={onOpenTab}
         />
       )}
-      {!profiles && !failure && <p className="loading">Carregando…</p>}
     </>
   );
 }

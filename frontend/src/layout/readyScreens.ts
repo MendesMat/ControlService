@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { ScreenProps } from "../common/screen";
 import { PermissionProfilesScreen } from "../permission-profiles/PermissionProfilesScreen";
+import { UsersScreen } from "../users/UsersScreen";
 
 type ReadyScreen = {
   Component: ComponentType<ScreenProps>;
@@ -16,5 +17,10 @@ export const readyScreens: Record<string, ReadyScreen> = {
     Component: PermissionProfilesScreen,
     newTitle: "Novo perfil",
     recordTitle: "Perfil",
+  },
+  "gerenciamento/usuarios": {
+    Component: UsersScreen,
+    newTitle: "",
+    recordTitle: "",
   },
 };
