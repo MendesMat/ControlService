@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../common/errorMessage";
+import { onForbidden } from "../common/session";
 import { loadMenu, type MenuData } from "./menuApi";
 
 /** Reads who is signed in and the screens of the menu (NAV-17). */
@@ -19,10 +20,20 @@ export function useMenuData() {
     };
   }, [attempt]);
 
+  /** Reads the menu again without taking the current one from the screen (PERM-14). */
+  function refresh() {
+    setAttempt((current) => current + 1);
+  }
+
+  useEffect(() => {
+    onForbidden(refresh);
+    return () => onForbidden(() => {});
+  }, []);
+
   function tryAgain() {
     setFailure("");
     setAttempt((current) => current + 1);
   }
 
-  return { menu, failure, tryAgain };
+  return { menu, failure, tryAgain, refresh };
 }

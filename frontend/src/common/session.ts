@@ -19,6 +19,13 @@ export function onSessionOver(listener: (message: string) => void) {
   sessionOver = listener;
 }
 
+let forbidden: () => void = () => {};
+
+/** `listener` is called when the API refuses something above the level of the person (PERM-14). */
+export function onForbidden(listener: () => void) {
+  forbidden = listener;
+}
+
 let sessionsLeft = 0;
 
 export function forgetSession() {
@@ -102,12 +109,16 @@ async function renewingToken<T>(request: Request<T>): Promise<T> {
   }
 }
 
-/** Like `renewingToken`, and also tells the system when the session is over. */
+/**
+ * Like `renewingToken`, and also tells the system when the session is over or when something was
+ * refused.
+ */
 async function withSession<T>(request: Request<T>): Promise<T> {
   try {
     return await renewingToken(request);
   } catch (error) {
     if (isSessionOver(error)) sessionOver(error.message);
+    if (isForbidden(error)) forbidden();
     throw error;
   }
 }
@@ -122,6 +133,10 @@ export function postWithSession<T>(path: string, body?: unknown) {
 
 export function getWithSession<T>(path: string) {
   return withSession((accessToken) => get<T>(path, { accessToken }));
+}
+
+function isForbidden(error: unknown) {
+  return error instanceof ApiError && error.code === "forbidden";
 }
 
 function isSessionExpired(error: unknown): error is ApiError {

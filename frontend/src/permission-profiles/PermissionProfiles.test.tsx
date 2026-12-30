@@ -523,3 +523,26 @@ test("sends the profile once and does not leave while saving", async () => {
     ).toBe("true");
   }
 });
+
+const forbidden = () => json(403, { code: "forbidden", message: refusal });
+
+const meWith = (level: string, others: Record<string, string> = {}) =>
+  json(200, me("Ana Souza", { "gerenciamento/permissoes": level, ...others }));
+
+const readsOfMe = (requests: SentRequest[]) =>
+  requests.filter(({ url }) => url === "/api/v1/me").length;
+
+// #147-T22
+test("keeps the form of who lost the level and reads the menu again", async () => {
+  const { user, requests } = await openForm(forbidden());
+  await fillSeller(user);
+  fakeRead("/api/v1/me", meWith("leitor"));
+  expect(readsOfMe(requests)).toBe(1);
+
+  await save(user);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  await waitFor(() => expect(readsOfMe(requests)).toBe(2));
+  expect(nameField().value).toBe("Vendedor");
+  expect(levelOf("Clientes", "Leitor").checked).toBe(true);
+});
