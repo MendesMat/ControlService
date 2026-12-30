@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
@@ -7,7 +7,6 @@ import {
   fakeApi,
   fakeRead,
   json,
-  networkFailure,
   type SentRequest,
 } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
@@ -72,6 +71,26 @@ async function openList(answers: Answer[] = [page(users)], level = "leitor") {
   return { actor, requests };
 }
 
+/** An answer that arrives only when the test says so. */
+function heldAnswer() {
+  let resolve: (response: Response) => void;
+  let reject: (error: Error) => void;
+  const response = new Promise<Response>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+
+  return {
+    answer: () => response,
+    arrive: async (answer: Answer) => {
+      await act(async () => resolve(await answer()));
+    },
+    fail: async () => {
+      await act(async () => reject(new TypeError("Failed to fetch")));
+    },
+  };
+}
+
 const searches = (requests: SentRequest[]) =>
   requests.filter(({ url }) => url === searchUrl);
 
@@ -113,11 +132,13 @@ const noAnswerMessage =
 
 // #150-T02
 test("lets the list be read again when it does not load", async () => {
-  const { actor } = await openList([networkFailure, page(users)]);
+  const first = heldAnswer();
+  const { actor } = await openList([first.answer, page(users)]);
 
   expect(
     await screen.findByText("Carregando…", { selector: ".loading" }),
   ).toBeDefined();
+  await first.fail();
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
     noAnswerMessage,
@@ -126,4 +147,217 @@ test("lets the list be read again when it does not load", async () => {
 
   expect(await screen.findByRole("table")).toBeDefined();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+const searchField = () =>
+  screen.getByLabelText<HTMLInputElement>("Buscar por nome, login ou CPF");
+
+const lastSearch = (requests: SentRequest[]) => searches(requests).at(-1)!.body;
+
+// #150-T03
+test("searches after the person stops typing", async () => {
+  const { actor, requests } = await openList([
+    page(users),
+    page([users[1]]),
+  ]);
+  await screen.findByRole("table");
+
+  await actor.type(searchField(), "lima");
+
+  await waitFor(() => expect(cellsOfRows()).toHaveLength(1));
+  expect(searches(requests)).toHaveLength(2);
+  expect(lastSearch(requests)).toMatchObject({ search: "lima" });
+});
+
+// #150-T04
+test("keeps the searched text out of the address and of the browser", async () => {
+  const { actor, requests } = await openList();
+  await screen.findByRole("table");
+
+  await actor.type(searchField(), "529.982");
+
+  await waitFor(() => expect(searches(requests)).toHaveLength(2));
+  expect(lastSearch(requests)).toMatchObject({ search: "529.982" });
+  expect(searches(requests).map(({ url }) => url)).toEqual([
+    searchUrl,
+    searchUrl,
+  ]);
+  expect(location.href).not.toContain("529");
+  expect(JSON.stringify({ ...localStorage })).not.toContain("529");
+});
+
+const statusField = () => screen.getByLabelText<HTMLSelectElement>("Situação");
+
+// #150-T05
+test("filters by status", async () => {
+  const gone = { ...user("Diego Reis"), status: "inactive" };
+  const { actor, requests } = await openList([
+    page(users),
+    page([gone]),
+    page([...users, gone]),
+  ]);
+  await screen.findByRole("table");
+  expect(statusField().selectedOptions[0].textContent).toBe("Ativos");
+  expect(
+    [...statusField().options].map((option) => option.textContent),
+  ).toEqual(["Ativos", "Só desativados", "Todos"]);
+
+  await actor.selectOptions(statusField(), "Só desativados");
+
+  await waitFor(() => expect(cellsOfRows()).toHaveLength(1));
+  expect(lastSearch(requests)).toMatchObject({ status: "inactive" });
+  expect(cellsOfRows()[0]).toContain("Desativado");
+
+  await actor.selectOptions(statusField(), "Todos");
+
+  await waitFor(() => expect(cellsOfRows()).toHaveLength(4));
+  expect(lastSearch(requests)).toMatchObject({ status: "all" });
+});
+
+const button = (name: string) => screen.getByRole("button", { name });
+
+/** A page of a list with 23 users. */
+const pageOf23 = (number: number) =>
+  page([user(`Pessoa ${number}`)], 23, number);
+
+/** Waits for the page to be on screen. */
+const shows = (text: string) => screen.findByText(text);
+
+// #150-T06
+test("changes the page keeping the search and the status", async () => {
+  const { actor, requests } = await openList([
+    pageOf23(1),
+    pageOf23(1),
+    pageOf23(1),
+    pageOf23(2),
+    pageOf23(1),
+  ]);
+  await shows("Página 1 de 3");
+  expect(screen.getByRole("status").textContent).toBe("23 usuários");
+  await actor.type(searchField(), "pessoa");
+  await waitFor(() => expect(searches(requests)).toHaveLength(2));
+  await actor.selectOptions(statusField(), "Todos");
+  await waitFor(() => expect(searches(requests)).toHaveLength(3));
+
+  await actor.click(button("Próxima"));
+
+  await shows("Página 2 de 3");
+  expect(lastSearch(requests)).toMatchObject({
+    page: 2,
+    search: "pessoa",
+    status: "all",
+  });
+  expect(document.activeElement).toBe(button("Próxima"));
+
+  await actor.click(button("Anterior"));
+
+  await shows("Página 1 de 3");
+  expect(lastSearch(requests)).toMatchObject({ page: 1 });
+});
+
+// #150-T07
+test("goes back to page 1 when the search or the status changes", async () => {
+  const { actor, requests } = await openList([
+    pageOf23(1),
+    pageOf23(2),
+    pageOf23(1),
+    pageOf23(2),
+    pageOf23(1),
+  ]);
+  await shows("Página 1 de 3");
+
+  await actor.click(button("Próxima"));
+  await shows("Página 2 de 3");
+  await actor.type(searchField(), "pessoa");
+
+  await shows("Página 1 de 3");
+  expect(lastSearch(requests)).toMatchObject({ page: 1, search: "pessoa" });
+
+  await actor.click(button("Próxima"));
+  await shows("Página 2 de 3");
+  await actor.selectOptions(statusField(), "Todos");
+
+  await shows("Página 1 de 3");
+  expect(lastSearch(requests)).toMatchObject({ page: 1, status: "all" });
+});
+
+// #150-T08
+test("does not go past the first or the last page", async () => {
+  const { actor, requests } = await openList([pageOf23(1), pageOf23(2), pageOf23(3)]);
+  await shows("Página 1 de 3");
+  expect(button("Anterior").getAttribute("aria-disabled")).toBe("true");
+
+  await actor.click(button("Anterior"));
+
+  expect(searches(requests)).toHaveLength(1);
+  expect(button("Próxima").getAttribute("aria-disabled")).toBeNull();
+  await actor.click(button("Próxima"));
+  await shows("Página 2 de 3");
+  await actor.click(button("Próxima"));
+  await shows("Página 3 de 3");
+  expect(button("Próxima").getAttribute("aria-disabled")).toBe("true");
+
+  await actor.click(button("Próxima"));
+
+  expect(searches(requests)).toHaveLength(3);
+});
+
+// #150-T09
+test("shows only the total when there is one page", async () => {
+  await openList([page([admin])]);
+
+  await screen.findByRole("table");
+
+  expect(screen.getByRole("status").textContent).toBe("1 usuário");
+  expect(screen.queryByText(/^Página/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Anterior" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Próxima" })).toBeNull();
+});
+
+// #150-T10
+test("goes to the last page when the one asked for no longer exists", async () => {
+  const { actor, requests } = await openList([
+    pageOf23(1),
+    pageOf23(2),
+    page([], 12, 3),
+    page([user("Pessoa 11")], 12, 2),
+  ]);
+  await shows("Página 1 de 3");
+  await actor.click(button("Próxima"));
+  await shows("Página 2 de 3");
+
+  await actor.click(button("Próxima"));
+
+  await shows("Página 2 de 2");
+  expect(searches(requests)).toHaveLength(4);
+  expect(lastSearch(requests)).toMatchObject({ page: 2 });
+  await waitFor(() => expect(cellsOfRows()).toHaveLength(1));
+});
+
+// #150-T11
+test("says that the search found nobody", async () => {
+  const { actor } = await openList([page(users), page([])]);
+  await screen.findByRole("table");
+
+  await actor.type(searchField(), "zulmira");
+
+  expect(
+    await screen.findByText(
+      "Nenhum usuário encontrado. Confira a escrita da busca e a situação escolhida.",
+    ),
+  ).toBeDefined();
+  expect(screen.queryByRole("table")).toBeNull();
+});
+
+// #150-T12
+test("says that nobody has the chosen status", async () => {
+  const { actor } = await openList([page(users), page([])]);
+  await screen.findByRole("table");
+
+  await actor.selectOptions(statusField(), "Só desativados");
+
+  expect(
+    await screen.findByText("Nenhum usuário nesta situação."),
+  ).toBeDefined();
+  expect(screen.queryByRole("table")).toBeNull();
 });
