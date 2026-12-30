@@ -17,7 +17,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
     [Fact]
     public async Task Sign_in_survives_a_reload_and_sign_out_ends_the_session()
     {
-        var carla = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Carla Nunes");
+        var carla = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Carla"));
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
@@ -42,8 +42,8 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
     [Fact]
     public async Task The_first_person_leaves_when_another_signs_in_on_the_same_browser()
     {
-        var ana = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Ana Souza");
-        var bruno = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Bruno Lima");
+        var ana = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Ana"));
+        var bruno = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Bruno"));
         await using var context = await browser.NewContextAsync();
         var first = await context.NewPageAsync();
         await first.GotoAsync("/");
@@ -69,7 +69,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
     [Fact]
     public async Task A_permission_profile_is_created_and_deleted()
     {
-        var manager = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: "Marta Reis");
+        var manager = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Marta"));
         await AuthTestSupport.GrantAsync(
             browser.Services, manager.Id, ScreenKeys.PermissionProfiles, AccessLevel.Manager);
         var name = $"Vendas {Guid.NewGuid():N}";
@@ -175,6 +175,10 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
             "() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
         excess.ShouldBeLessThanOrEqualTo(0, $"The page scrolls sideways at the step \"{step}\".");
     }
+
+    /// <summary>The display name is unique in the database that every test shares, and the home screen greets by
+    /// its first word.</summary>
+    private static string UniqueName(string firstName) => $"{firstName} {ProfileTestSupport.UniqueSuffix()}";
 
     private async Task<bool> ProfileExistsAsync(string name)
     {
