@@ -7,6 +7,7 @@ import {
   fakeRead,
   json,
   networkFailure,
+  noContent,
   noAnswerYet,
   type SentRequest,
 } from "../testing/fakeApi";
@@ -604,10 +605,142 @@ test("asks for confirmation before deleting", async () => {
     ),
   ).toBeDefined();
   expect(document.activeElement?.textContent).toBe("Cancelar");
-  await user.click(
-    within(dialog()).getByRole("button", { name: "Cancelar" }),
-  );
+  await user.click(within(dialog()).getByRole("button", { name: "Cancelar" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(nameField().value).toBe("Vendedor");
   expect(sent(requests, "DELETE")).toHaveLength(0);
+});
+
+async function confirmDeletion(user: UserEvent) {
+  await click(user, "Excluir perfil");
+  await user.click(
+    within(dialog()).getByRole("button", { name: "Excluir perfil" }),
+  );
+}
+
+// #149-T24
+test("deletes the profile with the version that was read", async () => {
+  const { user, requests } = await openSeller("gerenciador", noContent);
+
+  await confirmDeletion(user);
+
+  expect(await screen.findByText("Perfil Vendedor excluído.")).toBeDefined();
+  const [remove, ...more] = sent(requests, "DELETE");
+  expect(more).toHaveLength(0);
+  expect(remove.url).toBe(sellerUrl);
+  expect(remove.headers.get("If-Match")).toBe('"318"');
+  expect(await screen.findByRole("table")).toBeDefined();
+  expect(tabNames()).toEqual(["Permissões"]);
+  await waitFor(() => expect(readsOfMe(requests)).toBe(2));
+});
+
+const inUseMessage =
+  "Ana Souza, Bruno Lima usa(m) este perfil. Tire o perfil dessa(s) pessoa(s) na tela Usuários e depois volte para excluir.";
+
+// #149-T25
+test("explains who still has the profile", async () => {
+  const inUse = json(409, { code: "profile_in_use", message: inUseMessage });
+  const { user } = await openSeller("gerenciador", inUse);
+
+  await confirmDeletion(user);
+
+  await screen.findByText(inUseMessage);
+  expect(dialogTitle()).toBe("Este perfil está em uso");
+  expect(within(dialog()).getAllByRole("button")).toHaveLength(1);
+  await click(user, "Entendi");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(nameField().value).toBe("Vendedor");
+});
+
+// #149-T26
+test("does nothing else while it deletes", async () => {
+  const { user, requests } = await openSeller("gerenciador", noAnswerYet);
+
+  await confirmDeletion(user);
+  await click(user, "Excluir perfil");
+  await click(user, "Cancelar");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sent(requests, "DELETE")).toHaveLength(1);
+  expect(tabNames()).toEqual(["Vendedor"]);
+  for (const name of [
+    "Salvar perfil",
+    "Cancelar",
+    "Duplicar perfil",
+    "Excluir perfil",
+    "Fechar aba Vendedor",
+    "Sair",
+  ]) {
+    expect(
+      screen.getByRole("button", { name }).getAttribute("aria-disabled"),
+    ).toBe("true");
+  }
+});
+
+// #149-T27
+test("keeps what was typed when it cannot delete", async () => {
+  const { user } = await openSeller("gerenciador", networkFailure);
+  await rename(user, "Outro nome");
+
+  await confirmDeletion(user);
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe(noAnswerMessage);
+  // Just above the buttons.
+  expect(alert.nextElementSibling?.textContent).toContain("Salvar perfil");
+  expect(nameField().value).toBe("Outro nome");
+  expect(
+    screen
+      .getByRole("button", { name: "Excluir perfil" })
+      .getAttribute("aria-disabled"),
+  ).toBeNull();
+});
+
+// #149-T28
+test("warns of the conflict when deleting too", async () => {
+  const { user, requests } = await openSeller("gerenciador", conflict());
+
+  await confirmDeletion(user);
+
+  await screen.findByText(conflictMessage);
+  expect(dialogTitle()).toBe("Outra pessoa alterou este cadastro");
+  fakeRead(sellerUrl, json(200, changedByOther));
+  await click(user, "Recarregar");
+  expect(await screen.findByDisplayValue("Vendas")).toBeDefined();
+  expect(sent(requests, "DELETE")).toHaveLength(1);
+});
+
+// #149-T29
+test("separates the name of the profile from the system mark", async () => {
+  history.replaceState(null, "", listAddress);
+  fakeApi(session());
+  fakeRead(profilesUrl, json(200, [summaryOf(managerId, "Gerenciador", true)]));
+  render(<App />);
+
+  const link = await findLink("Gerenciador");
+
+  expect(link.closest("td")!.textContent).toContain("Gerenciador Sistema");
+});
+
+// #149-T31
+test("warns of a conflict only in the tab of the profile", async () => {
+  let answer!: (response: Response) => void;
+  const delayed = () =>
+    new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+  const { user } = await openSeller("gerenciador", delayed);
+  await openListTab(user);
+  const [profileTab, listTab] = screen.getAllByRole("tab");
+  await user.click(profileTab);
+  await rename(user, "Vendedor Sênior");
+  await save(user);
+  await user.click(listTab);
+
+  await act(async () => answer(await conflict()()));
+
+  // A modal opened in a hidden panel would block the page with nothing to see.
+  expect(document.querySelector("dialog")).toBeNull();
+  await user.click(profileTab);
+  expect(dialogTitle()).toBe("Outra pessoa alterou este cadastro");
 });

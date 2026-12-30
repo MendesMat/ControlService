@@ -140,7 +140,7 @@ function ProfileTable({
                   >
                     {profile.name}
                   </a>
-                </strong>
+                </strong>{" "}
                 {profile.isSystem && <span className="tag">Sistema</span>}
                 <p className="profile-description">
                   {profile.description || "Sem descrição."}

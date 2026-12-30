@@ -47,7 +47,7 @@ a.profile-name::after {
 
 .tag {
   white-space: nowrap;
-  margin-left: var(--space-2);
+  margin-left: var(--space-1);
   padding: 0 var(--space-2);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-control);

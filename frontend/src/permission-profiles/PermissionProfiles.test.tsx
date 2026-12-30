@@ -24,6 +24,14 @@ beforeEach(() => {
 const profilesUrl = "/api/v1/permission-profiles";
 const listAddress = "#/gerenciamento/permissoes";
 
+/** A GUID of its own for each name, as the API would give. */
+const idOf = (name: string) =>
+  `0192f1a2-0000-7000-8000-${[...name]
+    .map((letter) => letter.charCodeAt(0).toString(16))
+    .join("")
+    .slice(-12)
+    .padStart(12, "0")}`;
+
 const profile = (
   name: string,
   userCount = 0,
@@ -31,7 +39,7 @@ const profile = (
   isSystem = false,
   description = "",
 ) => ({
-  id: name,
+  id: idOf(name),
   name,
   description,
   isSystem,

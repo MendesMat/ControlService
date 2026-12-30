@@ -20,8 +20,12 @@ export function put<T>(path: string, options: RequestOptions = {}) {
   return send<T>("PUT", path, options);
 }
 
+export function del(path: string, options: RequestOptions = {}) {
+  return send<void>("DELETE", path, options);
+}
+
 async function send<T>(
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   { body, accessToken, version }: RequestOptions,
 ): Promise<T> {

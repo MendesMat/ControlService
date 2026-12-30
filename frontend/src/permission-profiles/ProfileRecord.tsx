@@ -5,8 +5,9 @@ import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import type { ScreenProps } from "../common/screen";
 import { ProfileForm } from "./ProfileForm";
-import { ProfileNotRead, useProfile } from "./profileReading";
-import { updateProfile } from "./profilesApi";
+import { ProfileNotRead } from "./ProfileNotRead";
+import { deleteProfile, updateProfile } from "./profilesApi";
+import { useProfile } from "./useProfile";
 
 const systemMessage =
   "O perfil Gerenciador é do sistema e não pode ser alterado nem excluído.";
@@ -24,6 +25,7 @@ export function ProfileRecord({
   id,
   level,
   areas,
+  isActive,
   onNavigate,
   onSaved,
   onFormStateChange,
@@ -65,6 +67,7 @@ export function ProfileRecord({
           <div className="profile-form stack">
             <ProfileForm
               areas={areas}
+              isActive={isActive}
               initial={profile}
               readOnly={!canChange}
               save={(data) => updateProfile(id, data, profile.version)}
@@ -74,7 +77,9 @@ export function ProfileRecord({
                   ? () => onNavigate({ kind: "new", copyOf: id })
                   : undefined
               }
-              onDelete={canDelete ? () => {} : undefined}
+              remove={
+                canDelete ? () => deleteProfile(id, profile.version) : undefined
+              }
               onBack={back}
               onSaved={onSaved}
               onStateChange={onFormStateChange}

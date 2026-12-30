@@ -1,5 +1,7 @@
 import type { ScreenLevel } from "../common/access";
+import { ApiError } from "../common/ApiError";
 import {
+  deleteWithSession,
   getWithSession,
   postWithSession,
   putWithSession,
@@ -47,4 +49,13 @@ export function createProfile(data: ProfileData) {
 
 export function updateProfile(id: string, data: ProfileData, version: string) {
   return putWithSession<{ name: string }>(`${url}/${id}`, data, version);
+}
+
+export function deleteProfile(id: string, version: string) {
+  return deleteWithSession(`${url}/${id}`, version);
+}
+
+/** Someone still has the profile, so it cannot be deleted; the message says who (PERM-20). */
+export function isProfileInUse(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === "profile_in_use";
 }

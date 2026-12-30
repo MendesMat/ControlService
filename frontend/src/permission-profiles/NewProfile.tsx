@@ -4,9 +4,10 @@ import { PageTitle } from "../common/PageTitle";
 import type { ScreenProps } from "../common/screen";
 import { ProfileForm } from "./ProfileForm";
 import { ProfileFormRefused } from "./ProfileFormRefused";
-import { ProfileNotRead, useProfile } from "./profileReading";
+import { ProfileNotRead } from "./ProfileNotRead";
 import { createProfile, type ProfileData } from "./profilesApi";
 import { ReadAgain } from "./ReadAgain";
+import { useProfile } from "./useProfile";
 
 type NewProfileProps = ScreenProps & {
   /** The profile being duplicated (PERM-19). */
@@ -47,6 +48,7 @@ export function NewProfile(props: NewProfileProps) {
 function NewProfileForm({
   initial,
   areas,
+  isActive,
   onNavigate,
   onSaved,
   onFormStateChange,
@@ -54,6 +56,7 @@ function NewProfileForm({
   return (
     <ProfileForm
       areas={areas}
+      isActive={isActive}
       initial={initial}
       save={createProfile}
       onBack={() => onNavigate({ kind: "list" })}

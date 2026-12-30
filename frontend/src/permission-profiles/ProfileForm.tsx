@@ -8,6 +8,7 @@ import {
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
 import { isConflict, isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
+import { ConfirmDialog } from "../common/ConfirmDialog";
 import { ConflictDialog } from "../common/ConflictDialog";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
@@ -15,12 +16,14 @@ import type { FormState } from "../common/screen";
 import { TextField } from "../common/TextField";
 import { AreaLevels, type Levels } from "./AreaLevels";
 import "./permission-profiles.css";
-import type { ProfileData } from "./profilesApi";
+import { isProfileInUse, type ProfileData } from "./profilesApi";
 
 type FieldErrors = { name?: string; levels?: string };
 
 type ProfileFormProps = {
   areas: Area[];
+  /** Whether its tab is the one being seen: a window only opens where it can be seen. */
+  isActive: boolean;
   /** What the form opens with. */
   initial?: ProfileData;
   /** Stores what was typed; the answer has the stored name. */
@@ -29,7 +32,7 @@ type ProfileFormProps = {
   readOnly?: boolean;
   /** Each one is offered only when given. */
   onDuplicate?: () => void;
-  onDelete?: () => void;
+  remove?: () => Promise<unknown>;
   /** Discards what was typed and shows the current version of the record (CNV-14). */
   onReload?: () => void;
   onBack: () => void;
@@ -51,11 +54,12 @@ function summary(fields: number) {
 
 export function ProfileForm({
   areas,
+  isActive,
   initial = empty,
   save,
   readOnly = false,
   onDuplicate,
-  onDelete,
+  remove,
   onReload,
   onBack,
   onSaved,
@@ -70,7 +74,13 @@ export function ProfileForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState("");
   const [conflict, setConflict] = useState("");
+  const [isAskingToDelete, setIsAskingToDelete] = useState(false);
+  /** Who still has the profile, as the API says it (PERM-20). */
+  const [inUse, setInUse] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // NAV-19: a deletion waits for its answer as a save does.
+  const isBusy = isSaving || isDeleting;
   const nameField = useRef<HTMLInputElement>(null);
   const levelsTitle = useRef<HTMLHeadingElement>(null);
 
@@ -104,11 +114,31 @@ export function ProfileForm({
         ({ key }) => (levels[key] ?? "negado") !== (before[key] ?? "negado"),
       );
   const editing: FormState = isDirty ? "dirty" : "clean";
-  const state: FormState = isSaving ? "saving" : editing;
+  const state: FormState = isBusy ? "saving" : editing;
   const report = useEffectEvent(onStateChange);
   useEffect(() => report(state), [state]);
   // A form that leaves the screen has nothing left to lose.
   useEffect(() => () => report("clean"), []);
+
+  /** A conflict asks what to do; any other failure shows above the buttons. */
+  function showFailure(error: unknown) {
+    if (isConflict(error)) return setConflict(error.message);
+    setFailure(errorMessage(error));
+  }
+
+  async function confirmDeletion() {
+    setIsAskingToDelete(false);
+    setFailure("");
+    setIsDeleting(true);
+    try {
+      await remove!();
+      onSaved(`Perfil ${initial.name} excluído.`);
+    } catch (error) {
+      setIsDeleting(false);
+      if (isProfileInUse(error)) return setInUse(error.message);
+      showFailure(error);
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -125,8 +155,7 @@ export function ProfileForm({
       onSaved(`Perfil ${saved.name} salvo.`);
     } catch (error) {
       setIsSaving(false);
-      if (isConflict(error)) return setConflict(error.message);
-      if (!isRefusedFields(error)) return setFailure(errorMessage(error));
+      if (!isRefusedFields(error)) return showFailure(error);
       const found: FieldErrors = error.details.fields!;
       setErrors(found);
       (found.name ? nameField : levelsTitle).current?.focus();
@@ -197,14 +226,14 @@ export function ProfileForm({
         {failure && <Notice tone="error" message={failure} />}
         <div className="actions">
           {!readOnly && (
-            <Button type="submit" busy={isSaving}>
+            <Button type="submit" busy={isBusy}>
               Salvar perfil
             </Button>
           )}
           <Button
             type="button"
             variant="secondary"
-            busy={isSaving}
+            busy={isBusy}
             onClick={onBack}
           >
             {readOnly ? "Voltar para a lista" : "Cancelar"}
@@ -213,25 +242,45 @@ export function ProfileForm({
             <Button
               type="button"
               variant="secondary"
-              busy={isSaving}
+              busy={isBusy}
               onClick={onDuplicate}
             >
               Duplicar perfil
             </Button>
           )}
-          {onDelete && (
+          {remove && (
             <Button
               type="button"
               variant="danger"
-              busy={isSaving}
-              onClick={onDelete}
+              busy={isBusy}
+              onClick={() => setIsAskingToDelete(true)}
             >
               Excluir perfil
             </Button>
           )}
         </div>
       </form>
-      {conflict && (
+      {isActive && isAskingToDelete && (
+        <ConfirmDialog
+          title="Excluir este perfil?"
+          keepLabel="Cancelar"
+          discardLabel="Excluir perfil"
+          onKeep={() => setIsAskingToDelete(false)}
+          onDiscard={confirmDeletion}
+        >
+          O perfil {initial.name} será apagado. Não dá para desfazer.
+        </ConfirmDialog>
+      )}
+      {isActive && inUse && (
+        <ConfirmDialog
+          title="Este perfil está em uso"
+          keepLabel="Entendi"
+          onKeep={() => setInUse("")}
+        >
+          {inUse}
+        </ConfirmDialog>
+      )}
+      {isActive && conflict && (
         <ConflictDialog
           message={conflict}
           onContinue={() => setConflict("")}
