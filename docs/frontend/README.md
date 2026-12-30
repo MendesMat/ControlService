@@ -154,7 +154,7 @@ Use only these measures:
 
 ## Accessibility
 
-The menu uses buttons with `aria-expanded` for the drawers and marks the current screen with `aria-current`. The tab bar follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`): only the active tab and its close button are reached with the Tab key, and on a narrow screen the bar scrolls to the side. Every tab stays mounted and only the active one shows, so switching keeps what was in it. Form errors are linked to their fields with `aria-describedby` and marked with `aria-invalid`. When the screen changes, and on the access screens, the focus goes to the title for screen reader users. All animations are disabled when the operating system asks for reduced motion.
+The menu uses buttons with `aria-expanded` for the drawers and marks the current screen with `aria-current`. The tab bar follows the WAI-ARIA tabs pattern (`tablist`, `tab`, `tabpanel`): only the active tab and its close button are reached with the Tab key, and on a narrow screen the bar scrolls to the side. Every tab stays mounted and only the active one shows, so switching keeps what was in it. Form errors are linked to their fields with `aria-describedby` and marked with `aria-invalid`. When the screen changes, and on the access screens, the focus goes to the title, for screen reader users, as soon as the screen appears. All animations are disabled when the operating system asks for reduced motion.
 
 ## Access and session
 

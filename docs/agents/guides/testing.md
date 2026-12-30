@@ -15,6 +15,13 @@ The front-end tests are apart: Vitest and Testing Library, in `frontend/src/`, n
 
 Framework of the .NET projects: xUnit v3 on Microsoft.Testing.Platform, assertions with Shouldly. Common packages come from `tests/Directory.Build.props`; do not repeat them in each project.
 
+To reproduce a front-end test that fails now and then because it does not wait, delay React. It schedules its work with `setImmediate`, and keeps the one that exists when it is loaded, so replace it in a setup file listed before `testing/setup.ts` in `setupFiles`, in a copy of `frontend/` outside the repository:
+
+```ts
+globalThis.setImmediate = ((task: () => void) =>
+  setTimeout(task, 25)) as unknown as typeof setImmediate;
+```
+
 ## Commands
 
 Run from `backend/ControlService`. `check.ps1` formats, builds and tests, printing only problems and summaries; a failing run keeps the whole output, as evidence of the Red:
