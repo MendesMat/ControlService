@@ -14,6 +14,7 @@ import {
   type UserSearch,
   type UserSummary,
 } from "./usersApi";
+import "../common/list-table.css";
 import "./users.css";
 
 const statusOptions: { value: StatusFilter; label: string }[] = [

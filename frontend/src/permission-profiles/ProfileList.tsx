@@ -7,6 +7,7 @@ import { SystemTag } from "../common/SystemTag";
 import { addressOf, type ScreenProps, type View } from "../common/screen";
 import { useList } from "../common/useList";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
+import "../common/list-table.css";
 import "./permission-profiles.css";
 
 export function ProfileList({
