@@ -546,3 +546,23 @@ test("keeps the form of who lost the level and reads the menu again", async () =
   expect(nameField().value).toBe("Vendedor");
   expect(levelOf("Clientes", "Leitor").checked).toBe(true);
 });
+
+const denied =
+  "Você não tem acesso a esta tela. Se precisar dela, fale com o responsável pelo sistema.";
+
+// #147-T23
+test("shows that the screen cannot be opened anymore", async () => {
+  const { user } = await openForm(forbidden());
+  fakeRead(
+    "/api/v1/me",
+    meWith("negado", { "comercial/clientes": "leitor" }),
+  );
+
+  await save(user);
+
+  expect(await screen.findByText(denied)).toBeDefined();
+  expect(screen.queryByLabelText("Nome do perfil")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Gerenciamento" }),
+  ).toBeNull();
+});
