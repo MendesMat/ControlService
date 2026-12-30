@@ -97,6 +97,19 @@ export function Workspace({
     return () => window.removeEventListener("hashchange", listen);
   }, []);
 
+  const isAnyForm = (state: FormState) =>
+    tabs.open.some((tab) => tab.formState === state);
+  const unsaved: FormState = isAnyForm("dirty") ? "dirty" : "clean";
+  const forms: FormState = isAnyForm("saving") ? "saving" : unsaved;
+
+  // NAV-08: the browser warns, with its own text, before closing or reloading the page.
+  useEffect(() => {
+    if (forms === "clean") return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [forms]);
+
   const areas = allowedAreas(menu.areas, menu.person.levels);
   const levels = new Map(
     menu.person.levels.map(({ screen, level }) => [screen, level]),
@@ -143,10 +156,6 @@ export function Workspace({
 
   const tabName = (tab: (typeof openScreens)[number]) =>
     tab.isNew ? readyScreens[tab.screenKey].newTitle : tab.screen.label;
-  const isAnyForm = (state: FormState) =>
-    openScreens.some((tab) => tab.formState === state);
-  const unsaved: FormState = isAnyForm("dirty") ? "dirty" : "clean";
-  const forms: FormState = isAnyForm("saving") ? "saving" : unsaved;
   const asked = openScreens.find((tab) => tab.id === question?.tabId);
 
   /** What loses the changes of a tab is only done after the person agrees (NAV-07). */

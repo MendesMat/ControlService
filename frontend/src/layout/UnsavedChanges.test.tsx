@@ -434,3 +434,41 @@ test("does not sign out while a tab saves", async () => {
   await click(user, "Sair");
   expect(await screen.findByText("Você saiu do sistema.")).toBeDefined();
 });
+
+/** Whether the browser would warn before closing or reloading the page. */
+function leavingWarns() {
+  const leaving = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(leaving);
+  return leaving.defaultPrevented;
+}
+
+// #148-T21
+test("makes the browser warn when leaving the page", async () => {
+  const { user } = await openForm(noAnswerYet);
+  await user.type(nameField(), "Vendedor");
+  expect(leavingWarns()).toBe(true);
+
+  await click(user, "Salvar perfil");
+
+  expect(leavingWarns()).toBe(true);
+});
+
+// #148-T22
+test("does not make the browser warn without changes", async () => {
+  const { user } = await openForm(saved, noContent);
+  expect(leavingWarns()).toBe(false);
+
+  await user.type(nameField(), "Vendedor");
+  await click(user, "Cancelar");
+  await click(user, "Descartar alterações");
+  expect(leavingWarns()).toBe(false);
+
+  await user.click(await screen.findByRole("button", { name: "Novo perfil" }));
+  await saveSeller(user);
+  await screen.findByText("Perfil Vendedor salvo.");
+  expect(leavingWarns()).toBe(false);
+
+  await click(user, "Sair");
+  await screen.findByText("Você saiu do sistema.");
+  expect(leavingWarns()).toBe(false);
+});
