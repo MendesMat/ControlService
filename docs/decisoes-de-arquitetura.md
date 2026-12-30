@@ -600,7 +600,7 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
    |---|---|---|---|
    | `Domain.Tests` | Value Objects, agregados, `EffectiveAccess` | 117 | Nada |
    | `Application.Tests` | Handlers, com fakes (decisão 27) | 38 | Nada |
-   | `Api.IntegrationTests` | Chamadas HTTP de verdade, login, banco | 150 | Docker |
+   | `Api.IntegrationTests` | Chamadas HTTP de verdade, login, banco e os fluxos principais num navegador | 150 | Docker, `npm ci` e Google Chrome |
    | `ArchitectureTests` | Regras entre as camadas (decisão 28) | 5 | Nada |
 
    As ferramentas são o xUnit v3, que é o framework de testes, e o Shouldly, que escreve as conferências (`result.IsSuccess.ShouldBeTrue()`). Os testes de integração sobem a API inteira em memória (`WebApplicationFactory`) contra um PostgreSQL real, num contêiner que o próprio teste liga e desliga (Testcontainers). Há um contêiner só para todos os testes:
@@ -620,6 +620,13 @@ Este bloco descreve o desenho decidido, e todo ele já está no código.
 4. **Quanto custa.** Os testes de integração exigem o Docker ligado e rodam em sequência, porque dividem o mesmo banco. Cada teste cria os próprios dados, com nomes únicos.
 5. **Alternativas mais simples.** O banco em memória ou o SQLite. Ou só testes de unidade.
 6. **Por que escolhemos assim.** As regras de negócio são o centro do projeto, e várias delas só existem de verdade dentro do PostgreSQL.
+
+**Os fluxos principais num navegador de verdade.** Quatro testes, na pasta `Browser/` de `Api.IntegrationTests`, abrem o Google Chrome instalado, sem janela, com o *Playwright* (a biblioteca que comanda o navegador): entrar, recarregar e sair; duas pessoas no mesmo navegador; criar e excluir um perfil de permissão; e as telas com 375 pixels de largura. A cada execução, eles geram o build do front-end numa pasta temporária, sobem a API numa porta real e usam o mesmo PostgreSQL dos outros testes. Cada um tem vários passos, uma exceção a "um comportamento por teste", porque o que provam são as partes funcionando juntas.
+
+- **Que problema resolvem.** O navegador simulado dos testes de tela não calcula tamanho nem posição, e usa substitutos para a janela de confirmação, para a trava entre abas e para o servidor. Uma página rolando para o lado passava nos testes e só aparecia na revisão.
+- **Quanto custam.** Um pacote a mais (`Microsoft.Playwright`), cerca de 15 segundos por execução, e o Chrome e o `npm ci` em cada máquina. Uma atualização do Chrome pode pedir a atualização do Playwright.
+- **Alternativas mais simples.** Conferir à mão em cada tela. Ou o Chromium que o Playwright baixa, o que acrescentaria um download em cada máquina e no CI.
+- **Onde ver no código:** [BrowserFlowTests.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Browser/BrowserFlowTests.cs) e [BrowserFixture.cs](../backend/ControlService/tests/ControlService.Api.IntegrationTests/Browser/BrowserFixture.cs).
 
 **O front-end** é testado com o *Vitest*, que roda os testes usando a configuração do Vite, e com a *Testing Library*, que confere o que a pessoa vê na tela (um título, um botão) em vez de detalhes internos dos componentes. Eles ficam ao lado do componente (`App.test.tsx`) e rodam com `npm test`, na pasta `frontend/`.
 
@@ -931,7 +938,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
    Ao voltar à aba, a pergunta continua lá.
 2. **Que problema resolve.** Uma janela precisa prender o foco do teclado nela, bloquear o que está atrás, fechar com Esc e devolver o foco para onde ele estava.
 3. **O que acontece sem isso.** Esses quatro comportamentos teriam de ser escritos à mão, e é fácil esquecer um deles para quem usa o teclado ou um leitor de tela.
-4. **Quanto custa.** O *jsdom* (o navegador simulado dos testes) não abre o `<dialog>`: o projeto mantém um substituto em `testing/`, e o foco preso e o fundo bloqueado só podem ser conferidos num navegador de verdade.
+4. **Quanto custa.** O *jsdom* (o navegador simulado dos testes) não abre o `<dialog>`: o projeto mantém um substituto em `testing/`, e o foco preso e o fundo bloqueado só podem ser conferidos num navegador de verdade. Um teste de navegador (decisão 26) confere no Chrome que a janela de exclusão abre com o foco em "Cancelar".
 5. **Alternativas mais simples.** O `window.confirm`, uma linha, mas com botões que não dá para nomear nem estilizar. Ou um pacote de janelas, que acrescentaria uma dependência.
 6. **Por que escolhemos assim.** O navegador já faz o difícil, e o mesmo componente serve às próximas telas que excluem ou desativam registros.
 

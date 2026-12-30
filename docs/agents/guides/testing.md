@@ -10,6 +10,7 @@ The strategy is in decisions 26 to 28 of the [decisions document](../../decisoes
 | `ControlService.Application.Tests` | Handlers and validators | In-memory fakes of the Application interfaces, classes of the test project (`Fakes/`); no mock library |
 | `ControlService.Api.IntegrationTests` | Real HTTP calls, authentication, authorization, persistence; also unit tests of the API's own helpers, such as the `Error` → Problem Details table (`Common/ErrorResultsTests.cs`), since there is no API unit test project | `WebApplicationFactory`, Testcontainers (PostgreSQL) |
 | `ControlService.ArchitectureTests` | Dependency rules between layers | None |
+| `ControlService.Api.IntegrationTests`, folder `Browser/` | The main flows in a real browser, with the built front-end ([below](#browser-tests)) | Google Chrome, driven by Playwright; the same API and database |
 
 The front-end tests are apart: Vitest and Testing Library, in `frontend/src/`, next to the component they cover. Run them from `frontend/` with `npm test`; `npm run check` also formats, lints and builds. Assert on what the person sees (role, text), not on component internals. The tests of a screen render the whole system (`App`), act with `@testing-library/user-event`, and replace `fetch` with `testing/fakeApi.ts`, which records each request. A `GET` is answered by its address (`fakeRead`, with the menu of a fictitious person from `testing/menu.ts` unless the test says otherwise); any other request takes the next prepared answer, in order. There is no mock package. Opening the system sends a refresh, so every such test prepares its answer first. jsdom has no `navigator.locks`: each test file installs `testing/fakeLocks.ts` before each test. To choose a dark or narrow device, a test replaces `matchMedia` with `testing/fakeDevice.ts`; a file that does, or that changes a preference, also clears `localStorage` and `data-theme` before each test. jsdom cannot open a `<dialog>`: `testing/fakeDialog.ts`, installed for every test by `testing/setup.ts`, gives it `showModal` and `close`, returns the focus and closes with Esc; keeping the focus inside and blocking what is behind are checked in a real browser. `BroadcastChannel` needs no substitute: the one of Node delivers between instances in the same test, so a test plays the other tab by posting to a new channel.
 
@@ -21,6 +22,18 @@ To reproduce a front-end test that fails now and then because it does not wait, 
 globalThis.setImmediate = ((task: () => void) =>
   setTimeout(task, 25)) as unknown as typeof setImmediate;
 ```
+
+## Browser tests
+
+`Browser/BrowserFixture.cs` builds the front-end with Vite into a temporary folder, starts the API on a real address with it and opens the installed Google Chrome, without a window. They need Docker, `npm ci` in `frontend/` and Chrome; without the last two they fail with a message that says which is missing.
+
+**When to write one:** only for what jsdom and the API tests cannot prove: the parts working together in a main flow (the session cookie, two tabs of one browser) and what depends on size and position (the page scrolling sideways, something out of sight). The detailed cases of a screen stay in Vitest, and so do late answers, whose order Vitest controls.
+
+- Each test takes a new context (`NewContextAsync`, no cookie nor preference) and creates its own people, never the Admin. The database is shared: unique names, and assert only on the records of the test.
+- Wait with the assertions of Playwright (`Expect`), never with a fixed pause.
+- Find elements by role and text, as the person does.
+- The fixture uses the real clock: the browser would discard a cookie of `AuthApiFactory`, whose clock stands still.
+- The screens usually exist already, so a new test passes at once: break the rule on purpose and see it fail.
 
 ## Commands
 

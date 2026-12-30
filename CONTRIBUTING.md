@@ -24,7 +24,7 @@
    docs: record the decision on signature storage
    ```
 
-3. Run the tests before pushing:
+3. Run the tests before pushing. They need Docker running, Google Chrome and the front-end packages (`npm ci` in `frontend/`):
 
    ```bash
    cd backend/ControlService

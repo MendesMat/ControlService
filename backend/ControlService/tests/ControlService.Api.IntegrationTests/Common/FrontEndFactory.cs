@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 namespace ControlService.Api.IntegrationTests.Common;
 
 /// <summary>The real API with a front-end to serve. The web root is a temporary folder with made-up files, so the
-/// tests do not depend on the front-end build, which CI only runs after the back-end tests.</summary>
+/// tests of how the API serves files do not depend on a front-end build. The browser tests (Browser/) build it.</summary>
 public sealed class FrontEndFactory(PostgresContainerFixture postgres) : ApiFactory(postgres)
 {
     public const string IndexHtml = "<!doctype html><title>Test front-end</title>";

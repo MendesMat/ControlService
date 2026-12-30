@@ -29,7 +29,7 @@ Na primeira vez, o build baixa o programa de linha de comando do Aspire (cerca d
 
 Sem o certificado confiável, o navegador mostra um aviso de segurança. Nesse caso, use o perfil `http` (`--launch-profile http`), com o painel em `http://localhost:15150`.
 
-Para rodar os testes:
+Para rodar os testes, além do Docker aberto, são precisos o Google Chrome instalado e os pacotes do front-end (`npm ci`, na pasta `frontend/`), usados pelos testes de navegador:
 
 ```bash
 dotnet test --solution ControlService.slnx
