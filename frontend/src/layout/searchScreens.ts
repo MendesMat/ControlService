@@ -1,4 +1,4 @@
-import type { Area } from "./menuApi";
+import type { Area } from "../common/access";
 
 /** Without accents and in lowercase, so "veiculos" finds "Veículos". */
 function comparable(text: string) {

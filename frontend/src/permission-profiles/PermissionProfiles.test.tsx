@@ -1,0 +1,80 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test } from "vitest";
+import { App } from "../App";
+import { fakeApi, fakeRead, json } from "../testing/fakeApi";
+import { fakeDevice } from "../testing/fakeDevice";
+import { fakeLocks } from "../testing/fakeLocks";
+import { me } from "../testing/menu";
+import { session } from "../testing/system";
+
+beforeEach(() => {
+  fakeLocks();
+  fakeDevice();
+  localStorage.clear();
+});
+
+const profilesUrl = "/api/v1/permission-profiles";
+const listAddress = "#/gerenciamento/permissoes";
+
+const profile = (
+  name: string,
+  userCount = 0,
+  grantedCount = 0,
+  isSystem = false,
+  description = "",
+) => ({
+  id: name,
+  name,
+  description,
+  isSystem,
+  userCount,
+  grantedCount,
+  screenCount: 20,
+});
+
+const profiles = [
+  profile("Financeiro", 1, 2),
+  profile("Gerenciador", 3, 20, true, "Acesso total."),
+];
+
+/** Opens the system at an address, as someone with `level` on Permissões. */
+async function openAt(hash = listAddress, level = "gerenciador") {
+  history.replaceState(null, "", hash);
+  const requests = fakeApi(session());
+  fakeRead(
+    "/api/v1/me",
+    json(200, me("Ana Souza", { "gerenciamento/permissoes": level })),
+  );
+  fakeRead(profilesUrl, json(200, profiles));
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole("tab");
+  return { user, requests };
+}
+
+const heading = (name: string) => screen.getByRole("heading", { level: 1, name });
+
+const rowOf = (name: string) =>
+  within(screen.getByText(name, { selector: ".profile-name" }).closest("tr")!);
+
+// #147-T01
+test("lists the profiles with how many people use each one", async () => {
+  await openAt();
+
+  await screen.findByRole("table");
+  const names = screen
+    .getAllByText(/./, { selector: ".profile-name" })
+    .map((name) => name.textContent);
+  expect(names).toEqual(["Financeiro", "Gerenciador"]);
+  const finance = rowOf("Financeiro");
+  expect(finance.getByText("Sem descrição.")).toBeDefined();
+  expect(finance.getByText("1 usuário")).toBeDefined();
+  expect(finance.getByText("2 de 20")).toBeDefined();
+  expect(finance.queryByText("Sistema")).toBeNull();
+  const manager = rowOf("Gerenciador");
+  expect(manager.getByText("Sistema")).toBeDefined();
+  expect(manager.getByText("3 usuários")).toBeDefined();
+  expect(manager.getByText("20 de 20")).toBeDefined();
+  expect(document.activeElement).toBe(heading("Permissões"));
+});
