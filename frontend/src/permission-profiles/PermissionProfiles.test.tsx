@@ -238,3 +238,16 @@ test("goes to the tab that already shows the form of the address", async () => {
   expect(tabNames()).toEqual(["Novo perfil", "Permissões"]);
   expect(selectedTab().textContent).toBe("Novo perfil");
 });
+
+// #147-T09
+test("warns that a screen without a form has no new record address", async () => {
+  history.replaceState(null, "", "#/comercial/clientes/novo");
+  fakeApi(session());
+  render(<App />);
+
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "Esta tela não existe. Confira o endereço ou escolha uma tela no menu.",
+  );
+  expect(screen.queryByRole("tab")).toBeNull();
+});
