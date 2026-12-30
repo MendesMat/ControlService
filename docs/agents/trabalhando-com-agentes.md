@@ -82,10 +82,11 @@ Cada issue tem uma lista numerada: `T01`, `T02`, ... Fora da issue, o teste 3 da
 
 ## Como ler o relatório de execução
 
-O relatório chega na conversa e fica publicado como comentário no pull request. Ele tem sempre as mesmas cinco partes, e uma sexta nas issues que alteram o front-end:
+O relatório chega na conversa e fica publicado como comentário no pull request. Depois da linha das skills, ele tem sempre as mesmas cinco partes, e uma sexta nas issues que alteram o front-end:
 
 | Parte | O que conferir |
 |---|---|
+| **Skills carregadas** | A linha no começo do relatório: quais skills instaladas o agente usou, e quais faltaram |
 | **Implementação** | O resumo bate com o escopo da issue? |
 | **Testes** | Cada ID aparece com PASSOU, FALHOU ou PULADO. Leia os motivos das falhas e de qualquer teste alterado, adicionado ou pulado |
 | **Regressões** | Algum teste antigo precisou mudar? Por quê? |

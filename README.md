@@ -14,10 +14,10 @@ An ERP for service companies: users and permissions, service catalog, clients an
 - **Accounts created by the team.** Nobody signs up alone: whoever registers a user sets a temporary password, and the system makes the person replace it when they first sign in.
 - **Safe concurrent editing.** Optimistic concurrency rejects a save when someone else changed the record in the meantime, and tells who did it.
 - **Traceability.** Every record stores who created it, who last changed it and when. Users are deactivated, never deleted.
-- **Test-driven development.** Every behavior starts as a failing test, in every layer, and business rules carry stable IDs that the tests cite ([decision 27](docs/decisoes-de-arquitetura.md)).
+- **Test-driven development.** Development is test-first, in every layer. A test that passes at once, because earlier code already covers its rule, is checked by breaking that rule on purpose. Business rules carry stable IDs that the tests cite ([decision 27](docs/decisoes-de-arquitetura.md)).
 - **Architecture enforced by tests.** Clean Architecture layers are separate projects, and architecture tests fail the build if a layer depends on the wrong one.
 - **Decisions on record.** Every significant technical choice is explained in the [decisions document](docs/decisoes-de-arquitetura.md), with what it costs and the alternatives considered.
-- **AI-assisted, human-reviewed.** AI coding agents implement changes following [AGENTS.md](AGENTS.md): they work on branches and open pull requests, and the owner reviews them and decides every merge.
+- **AI-assisted, owner-directed.** The owner defines the business rules, approves the scope of each issue and decides every merge. AI coding agents implement the changes following [AGENTS.md](AGENTS.md), and a separate AI session reviews each pull request against its issue.
 
 ## Tech stack
 

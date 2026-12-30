@@ -29,7 +29,10 @@ Talk to the owner in Brazilian Portuguese. The issue bodies are in Brazilian Por
 1. **Read** the updated `main` (`git fetch --prune`, then `git show origin/main:<path>`):
    - the roadmap in `README.md`; `docs/product/overview.md` (the screens and what is not specified yet); `docs/product/open-questions.md`; the feature documents the subject touches; the scope decisions in `AGENTS.md`;
    - the milestone that ended: its goal, and "Exceptions in the current milestone" in `docs/agents/workflows/issue-queue.md`;
-   - the candidates: every open issue in `triage` or `postponed`, with its comments. Check on `main` that the problem of a `triage` issue still exists.
+   - the candidates: every open issue in `triage` or `postponed`, with its comments. Check on `main` that the problem of a `triage` issue still exists;
+   - the open security alerts: `gh api 'repos/{owner}/{repo}/code-scanning/alerts?state=open'`. One without an issue enters as a candidate.
+
+   Then load the installed skills that `docs/agents/guides/skills.md` lists for this command, "Which skills each command loads".
 2. **Agree on the goal with the owner**, in business terms and a few questions at a time, each with your recommendation:
    - the goal, in one sentence;
    - what the owner will be able to show at the end, as a short walk through the system. This is what tells whether the milestone is finished;
