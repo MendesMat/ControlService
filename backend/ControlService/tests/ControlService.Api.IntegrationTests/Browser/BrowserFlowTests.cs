@@ -165,6 +165,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(Title(page)).ToHaveTextAsync("Garantias");
         await Expect(page.GetByRole(AriaRole.Tab)).ToHaveCountAsync(5);
         var unsaved = page.GetByRole(AriaRole.Tab, new() { Name = "(não salvo)" });
+        await Expect(unsaved).ToHaveCountAsync(1);
         await Expect(unsaved).Not.ToBeInViewportAsync();
         await ShouldFitTheWidthAsync(page, "cinco abas, uma não salva fora da parte visível");
     }
