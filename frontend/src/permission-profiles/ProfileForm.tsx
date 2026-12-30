@@ -34,6 +34,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const nameField = useRef<HTMLInputElement>(null);
   const levelsTitle = useRef<HTMLHeadingElement>(null);
 
@@ -59,6 +60,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setFailure("");
+    setIsSaving(true);
     try {
       const saved = await createProfile({
         name,
@@ -69,6 +71,7 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
       });
       onSaved(`Perfil ${saved.name} salvo.`);
     } catch (error) {
+      setIsSaving(false);
       if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       const found: FieldErrors = error.details.fields!;
       setErrors(found);
@@ -140,8 +143,15 @@ export function ProfileForm({ areas, onBack, onSaved }: ProfileFormProps) {
         </section>
         {failure && <Notice tone="error" message={failure} />}
         <div className="actions">
-          <Button type="submit">Salvar perfil</Button>
-          <Button type="button" variant="secondary" onClick={onBack}>
+          <Button type="submit" busy={isSaving}>
+            Salvar perfil
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            busy={isSaving}
+            onClick={onBack}
+          >
             Cancelar
           </Button>
         </div>

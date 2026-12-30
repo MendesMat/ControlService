@@ -7,6 +7,7 @@ import {
   fakeRead,
   json,
   networkFailure,
+  noAnswerYet,
   type SentRequest,
 } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
@@ -504,4 +505,21 @@ test("keeps what was typed when the profile cannot be saved", async () => {
   expect(levelOf("Clientes", "Leitor").checked).toBe(true);
   await save(user);
   expect(await screen.findByText(savedMessage)).toBeDefined();
+});
+
+// #147-T21
+test("sends the profile once and does not leave while saving", async () => {
+  const { user, requests } = await openForm(noAnswerYet);
+
+  await save(user);
+  await save(user);
+  await click(user, "Cancelar");
+
+  expect(posts(requests)).toHaveLength(1);
+  expect(tabNames()).toEqual(["Novo perfil"]);
+  for (const name of ["Salvar perfil", "Cancelar"]) {
+    expect(
+      screen.getByRole("button", { name }).getAttribute("aria-disabled"),
+    ).toBe("true");
+  }
 });
