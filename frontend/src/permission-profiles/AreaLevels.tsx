@@ -29,7 +29,9 @@ export function AreaLevels({
 
   return (
     <div className="area">
-      <h3 className="area-title">{area.label}</h3>
+      <h3 className="area-title" id={`${id}-title`}>
+        {area.label}
+      </h3>
       <div className="field">
         <label className="field-label" htmlFor={`${id}-all`}>
           Mudar todas desta área para
@@ -37,6 +39,7 @@ export function AreaLevels({
         <select
           className="input"
           id={`${id}-all`}
+          aria-describedby={`${id}-title`}
           value={commonLevel}
           onChange={(event) => onChangeAll(event.target.value as AccessLevel)}
         >

@@ -339,6 +339,15 @@ test("changes every screen of an area", async () => {
   expect(posts(requests)).toHaveLength(0);
 });
 
+// #147-T35
+test("says which area each area selector is of", async () => {
+  await openAt(newAddress);
+
+  for (const area of ["Gerenciamento", "Comercial", "Financeiro"]) {
+    expect(descriptionOf(areaSelect(area))).toBe(area);
+  }
+});
+
 // #147-T13
 test("shows that the screens of an area have different levels", async () => {
   const { user } = await openAt(newAddress);
