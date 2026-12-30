@@ -584,7 +584,7 @@ async function renewalInProgress() {
   fakeRead("/api/v1/me", sessionExpired);
   render(<App />);
   await vi.waitFor(() => expect(requests).toHaveLength(4));
-  return () => arrive(late.release);
+  return { requests, renewalArrives: () => arrive(late.release) };
 }
 
 /** The renewal of Ana waits for its turn when another person signs in, and succeeds after that. */
@@ -597,10 +597,11 @@ async function renewalQueued() {
   render(<App />);
   await vi.waitFor(() => expect(requests).toHaveLength(4));
 
-  return async () => {
+  const renewalArrives = async () => {
     await arrive(first.release);
     await arrive(queued.release);
   };
+  return { requests, renewalArrives };
 }
 
 // #179-T01
@@ -610,7 +611,7 @@ test.each([
 ])(
   "discards, without telling the other tabs, a late successful renewal (%s)",
   async (_, open) => {
-    const renewalArrives = await open();
+    const { requests, renewalArrives } = await open();
     const otherTabs = listenElsewhere();
     signInElsewhere("bruno");
     await screen.findByLabelText("Login");
@@ -622,6 +623,8 @@ test.each([
       "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
     );
     expect(otherTabs.heard).toEqual([{ userId: "bruno" }]);
+    // AUTH-41: nothing of the previous person is repeated; the renewal is the last request.
+    expect(requests.at(-1)!.url).toBe("/api/v1/auth/refresh");
     otherTabs.close();
   },
 );
