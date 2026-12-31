@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { ListReading } from "../common/ListReading";
@@ -7,6 +7,7 @@ import { SystemTag } from "../common/SystemTag";
 import type { ScreenProps } from "../common/screen";
 import { TextField } from "../common/TextField";
 import { useList } from "../common/useList";
+import { SelectField } from "./SelectField";
 import {
   pageSize,
   searchUsers,
@@ -163,26 +164,18 @@ function StatusField({
   value: StatusFilter;
   onChange: (value: StatusFilter) => void;
 }) {
-  const id = useId();
-
   return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        Situação
-      </label>
-      <select
-        className="input"
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value as StatusFilter)}
-      >
-        {statusOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <SelectField
+      label="Situação"
+      value={value}
+      onChange={(event) => onChange(event.target.value as StatusFilter)}
+    >
+      {statusOptions.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </SelectField>
   );
 }
 
