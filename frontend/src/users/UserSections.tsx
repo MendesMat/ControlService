@@ -22,8 +22,7 @@ export type BindMasked = (field: UserField) => Omit<
 
 const bloodTypes = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
-/** The data is someone else's, so the browser does not fill it in. */
-const notAsTyped = {
+const withoutCorrection = {
   autoCapitalize: "none",
   autoCorrect: "off",
   spellCheck: false,
@@ -88,7 +87,7 @@ export function AccessSection({
         <TextField
           label="Login"
           hint="Usado para entrar no sistema. Sugerido a partir do nome completo."
-          {...notAsTyped}
+          {...withoutCorrection}
           {...login}
           onChange={(event) => {
             onLoginTyped(event.target.value);
@@ -98,7 +97,7 @@ export function AccessSection({
         <TextField
           label="Senha temporária"
           hint="Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
-          {...notAsTyped}
+          {...withoutCorrection}
           {...bind("temporaryPassword")}
         />
       </div>

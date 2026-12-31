@@ -95,6 +95,7 @@ function UserForm({
 
   const bind: Bind = (field) => ({
     name: field,
+    // The data is someone else's, so the browser does not fill it in.
     autoComplete: "off",
     error: errors[field],
     value: values[field],
