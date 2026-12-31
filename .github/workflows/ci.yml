@@ -51,6 +51,18 @@ jobs:
       - name: Build
         run: dotnet build ${{ env.SOLUTION }} --configuration Release --no-restore
 
+      # Node.js and the packages come before the tests: the browser tests build the front-end.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install front-end packages
+        run: npm ci
+        working-directory: frontend
+
       - name: Test with coverage
         run: >
           dotnet test --solution ${{ env.SOLUTION }}
@@ -67,17 +79,6 @@ jobs:
           path: ${{ github.workspace }}/test-results
           if-no-files-found: warn
           retention-days: 14
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: frontend/package.json
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install front-end packages
-        run: npm ci
-        working-directory: frontend
 
       - name: Check front-end formatting
         run: npm run format:check

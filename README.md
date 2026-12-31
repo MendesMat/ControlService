@@ -49,7 +49,7 @@ Dependencies point inward only: `API → Application → Domain`, with `Infrastr
 
 ## Getting started
 
-**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](https://nodejs.org/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+**Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](https://nodejs.org/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/). The tests also need [Google Chrome](https://www.google.com/chrome/).
 
 Trust the HTTPS development certificate once per machine:
 
@@ -66,7 +66,7 @@ dotnet run --project src/ControlService.AppHost
 
 The first build downloads the Aspire CLI from NuGet (about 180 MB), so it takes longer. The console prints the Aspire dashboard login link. The front-end is at `http://localhost:5173`, and the interactive API reference at `https://localhost:7243/scalar`.
 
-Run the tests:
+Run the tests. The browser tests build the front-end, so install its packages first (`npm ci` in `frontend/`):
 
 ```bash
 dotnet test --solution ControlService.slnx

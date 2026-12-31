@@ -115,7 +115,7 @@ GitHub keeps the state of each issue in one `status:*` label, and what each comm
 
 - **One numbered list per issue.** Each test has a stable ID (`T01`, `T02`; `#10-T03` outside the issue) and a sentence in Portuguese ("Deve rejeitar login com senha incorreta"). The same list, with the same IDs, appears in the issue, in the pull request and in the final report. IDs are never renumbered or reused.
 - **Test-first.** Every behavior starts as a failing test: Red → Green → Refactor, one test at a time, without pauses. The evidence is the final report, with one result per test.
-- **One behavior, one layer.** A rule of a value object or an aggregate is tested in the domain. An operation is tested through its endpoint, against real PostgreSQL. A handler gets its own test with fakes only when its logic cannot be reached reasonably through HTTP. Do not test the same behavior twice.
+- **One behavior, one layer.** A rule of a value object or an aggregate is tested in the domain. An operation is tested through its endpoint, against real PostgreSQL. A browser test is only for what the parts prove together ([testing guide](docs/agents/guides/testing.md#browser-tests)). A handler gets its own test with fakes only when its logic cannot be reached reasonably through HTTP. Do not test the same behavior twice.
 - Prefer hand-written in-memory fakes to mocks. A piece with no meaningful Red (wiring, configuration, migrations) is named in the issue together with the test that covers it.
 
 Details: [testing guide](docs/agents/guides/testing.md).
@@ -128,7 +128,7 @@ Run from `backend/ControlService`, except the queue check, which runs from the r
 |---|---|
 | **Format, build and test, printing only problems and summaries (use this by default)** | `./check.ps1`, or `./check.ps1 -Project tests/ControlService.Domain.Tests -Filter '*Cpf*'`; from Git Bash: `powershell.exe -NoProfile -File check.ps1` |
 | Build (warnings are errors; prints only problems and the summary) | `dotnet build ControlService.slnx -v q -clp:Summary` |
-| All tests (the integration tests need Docker Desktop running) | `dotnet test --solution ControlService.slnx` |
+| All tests (the integration tests need Docker Desktop running; the browser ones also `npm ci` in `frontend/` and Google Chrome) | `dotnet test --solution ControlService.slnx` |
 | Tests of one project, filtered | `dotnet test --project tests/ControlService.Domain.Tests --filter-method '*Cpf*'` |
 | Style and formatting check | `dotnet format ControlService.slnx --verify-no-changes` |
 | Format, lint, test and build the front-end; required when `frontend/` changed, besides `check.ps1` | `npm run check`, from `frontend/` (after `npm ci`) |

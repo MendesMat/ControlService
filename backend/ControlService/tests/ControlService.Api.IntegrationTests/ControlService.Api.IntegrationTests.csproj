@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Real HTTP calls against the API, with PostgreSQL in a Testcontainers container. -->
+  <!-- Real HTTP calls against the API, with PostgreSQL in a Testcontainers container. Browser/ adds the built
+       front-end and Google Chrome, driven by Playwright. -->
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Npgsql" />
   </ItemGroup>

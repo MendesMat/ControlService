@@ -32,6 +32,8 @@ The project needs Node.js 24. Run the commands from `frontend/`, after `npm ci`:
 | `npm run format` / `npm run format:check` | Formats with Prettier, or only checks |
 | `npm run build` | Checks the types and writes the final files to `dist/` |
 
+The main flows are also tested in a real browser, from the back-end ([browser tests](../agents/guides/testing.md#browser-tests)): run them after changing a screen they walk through.
+
 Locally, Vite serves the pages; the API serves them only when its `wwwroot` folder has the build, which the Docker image does ([how to build it](../../backend/ControlService/README.md#gerar-e-testar-a-imagem-da-api)). Unknown addresses answer 404 instead of the start page, so the screen routes go after the `#`.
 
 The AppHost also starts the front-end ([local environment](../agents/guides/local-environment.md#running-the-system)).
