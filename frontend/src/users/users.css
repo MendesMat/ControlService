@@ -1,3 +1,7 @@
+.user-actions {
+  margin-bottom: var(--space-4);
+}
+
 .user-filters {
   display: flex;
   flex-wrap: wrap;
@@ -65,4 +69,39 @@
     content: attr(data-label) ": " / "";
     font-weight: 700;
   }
+}
+
+.profile-choices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The whole row marks the box; a name may have no space to break at. */
+.profile-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.profile-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+
+.profile-description {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.screen-link {
+  color: var(--ink);
 }

@@ -34,6 +34,10 @@ Rule IDs (`CNV-nn`) are stable: cite them in tests, pull requests and conversati
 | Phone, 11 digits | `21987654321` | `(21) 98765-4321` |
 | Phone, 10 digits | `2134567890` | `(21) 3456-7890` |
 
+| ID | Rule |
+|---|---|
+| CNV-21 | **Typing CPF, phone, CEP and birth date.** The field formats itself while the person types; a separator appears only when there is a digit after it, and what is not a number is ignored. Correcting in the middle keeps the cursor by the digit changed. With more digits than fit, they are shown without the mask and nothing is cut: the API refuses, with the message of the field. CPF, phone and CEP are sent digits only. A complete birth date (`dd/mm/aaaa`) is sent as `YYYY-MM-DD`; an incomplete one goes as typed, and the API answers with USR-37. |
+
 ## Name uniqueness
 
 | ID | Rule |

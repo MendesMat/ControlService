@@ -103,7 +103,8 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: personName);
         await AuthTestSupport.GrantAsync(
             browser.Services, person.Id, ScreenKeys.PermissionProfiles, AccessLevel.Manager);
-        foreach (var screen in new[] { ScreenKeys.Users, ScreenKeys.Vehicles, ScreenKeys.Products, ScreenKeys.Warranties })
+        await AuthTestSupport.GrantAsync(browser.Services, person.Id, ScreenKeys.Users, AccessLevel.Editor);
+        foreach (var screen in new[] { ScreenKeys.Vehicles, ScreenKeys.Products, ScreenKeys.Warranties })
         {
             await AuthTestSupport.GrantAsync(browser.Services, person.Id, screen, AccessLevel.Reader);
         }
@@ -157,6 +158,11 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(page.GetByRole(AriaRole.Table).GetByText(personName, new() { Exact = true })).ToBeVisibleAsync();
         await ShouldFitTheWidthAsync(page, "lista de usuários");
 
+        await Button(page, "Novo usuário").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = profileName })).ToBeVisibleAsync();
+        await ShouldFitTheWidthAsync(page, "cadastro de usuário com perfil de nome longo");
+        await Button(page, "Cancelar").ClickAsync();
+
         await OpenScreenAsync(page, "Gerenciamento", "Produtos");
         await OpenScreenAsync(page, "Gerenciamento", "Garantias");
         await Expect(Title(page)).ToHaveTextAsync("Garantias");
@@ -165,6 +171,40 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(unsaved).ToHaveCountAsync(1);
         await Expect(unsaved).Not.ToBeInViewportAsync();
         await ShouldFitTheWidthAsync(page, "cinco abas, uma não salva fora da parte visível");
+    }
+
+    // #189-T23
+    [Fact]
+    public async Task A_registered_person_signs_in_with_the_temporary_password()
+    {
+        var editor = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Elisa"));
+        await AuthTestSupport.GrantAsync(browser.Services, editor.Id, ScreenKeys.Users, AccessLevel.Editor);
+        var suffix = ProfileTestSupport.UniqueSuffix();
+        var login = $"davi.{Guid.NewGuid():N}"[..30];
+        const string TemporaryPassword = "senha-temporaria-1";
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, editor);
+        await OpenScreenAsync(page, "Gerenciamento", "Usuários");
+
+        await Button(page, "Novo usuário").ClickAsync();
+        await page.GetByLabel("Nome completo").FillAsync($"Davi {suffix}");
+        await page.GetByLabel("Nome de exibição").FillAsync($"Davi {suffix}");
+        await page.GetByLabel("Login").FillAsync(login);
+        await page.GetByLabel("Senha temporária").FillAsync(TemporaryPassword);
+        await Button(page, "Cadastrar usuário").ClickAsync();
+        await Button(page, "Salvar sem perfil").ClickAsync();
+        await Expect(page.GetByText($"Cadastro de Davi {suffix} criado.")).ToBeVisibleAsync();
+
+        await using var otherContext = await browser.NewContextAsync();
+        var other = await otherContext.NewPageAsync();
+        await other.GotoAsync("/");
+        await other.GetByLabel("Login").FillAsync(login);
+        await other.GetByLabel("Senha").FillAsync(TemporaryPassword);
+        await Button(other, "Entrar").ClickAsync();
+
+        await Expect(Title(other)).ToHaveTextAsync("Crie uma senha nova");
     }
 
     private static async Task ShouldFitTheWidthAsync(IPage page, string step)

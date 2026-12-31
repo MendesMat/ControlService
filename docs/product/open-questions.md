@@ -23,7 +23,6 @@ What is still undecided and affects the back-end or its integration with the fro
 |---|---|
 | OQ-08 | **RAAE.** The screen name in Relatórios was kept as given. The meaning of the acronym and the report's content still need to be described. |
 | OQ-09 | **Screens not specified yet.** 18 of the 20 menu screens have no fields defined. Each one will get a document in [features](features/), from the [template](features/template.md). |
-| OQ-10 | **Profiles in an open user form.** A profile created in another tab appears among the options of an open user form only when the form is reopened. The behavior was kept so nothing being typed is lost. |
 
 ## Resolved
 
@@ -52,3 +51,4 @@ Decisions cited by number are in the [decisions document](../decisoes-de-arquite
 | Where to store the signature (OQ-01) | In a column of the user's own record, as the prototype does; only the single-record response returns it. It stays out of the first back-end slice | [users](features/users.md#signature) (USR-36), "O que ficou de fora" in the decisions document |
 | Documentation language and structure | English by default, organized by feature, with stable rule IDs | [docs index](../README.md) |
 | Where the front-end is served (OQ-07) | Served by the API, at the same address, so no CORS is needed | [decision 36](../decisoes-de-arquitetura.md#36-a-api-entrega-o-front-end-no-mesmo-endereço) |
+| Profiles in an open user form (OQ-10) | Only the options are read again on return to the tab; what was typed and chosen stays | [users](features/users.md#the-registration-form-on-screen) (USR-47) |

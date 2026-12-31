@@ -177,6 +177,36 @@ The paging rules (page and page size, limits, a page after the last) are API-17.
 | Search without results | Nenhum usuário encontrado. Confira a escrita da busca e a situação escolhida. |
 | Status without anyone, without a search | Nenhum usuário nesta situação. |
 
+## The registration form on screen
+
+| ID | Rule |
+|---|---|
+| USR-45 | **Form.** *"Novo usuário"* appears only to an Editor or Manager (PERM-11) and opens the form in the same tab (NAV-03). The level that counts is the one of when the form opened. Without the Editor level, the address of the form shows the message of PERM-26 with *"Voltar para a lista"*, and nothing is read from the API. The sections are, in this order, Dados pessoais, Acesso ao sistema, Telefone e endereço, Contato de emergência and Perfis de permissão; short fields sit side by side when they fit. The temporary password (USR-35) is visible while typed and is kept nowhere but in the field. The fields refuse the browser's autofill, since the data is someone else's; login and password also have no spell check nor automatic capitals. |
+| USR-46 | **Login suggestion.** It is asked for 300 ms after the last key in the full name, with the name in the body (API-04). It stops when someone types a login; if the login is emptied, it comes back at the next change of the name. A late answer is discarded. If it fails, no message appears: the person types the login. |
+| USR-47 | **Profiles.** One checkbox per profile, in the order of the API, with name, description (*"Sem descrição."* without one) and the mark *"Sistema"*, also for someone without access to Permissões (PERM-04). While loading, *"Carregando…"*; if it fails, the message of the error and *"Tentar de novo"*, without losing what was typed. On return to the tab only the options are read again: what was typed and chosen stays, and a profile that no longer exists leaves the choice. The *"Permissões"* link opens the list of profiles in another tab, which becomes the active one, with any kind of click (NAV-04), and appears only to people with access to Permissões. Saving without a profile asks before sending, at each attempt (USR-22); without a display name, the question says *"Esta pessoa"*. |
+| USR-48 | **Saving.** Only the API validates (CNV-01). Errors appear below each field, `address.cep` and `emergencyContact.phone` included, with the summary at the top and the focus on the first one, in the order of the screen (CNV-18); a message goes when its field changes, also when the suggestion changes the login. Any other failure appears above the buttons, and everything typed stays, the temporary password included. While saving, *"Cadastrar usuário"*, *"Cancelar"*, closing the tab and *"Sair"* do not answer (NAV-19). With changes, *"Cancelar"* asks first (NAV-07). After saving, the tab goes back to the updated list with the creation message, and the menu is read again (PERM-14). |
+
+| Situation | Text |
+|---|---|
+| Button of the list, title and name of the tab | Novo usuário |
+| Below the title | Preencha os dados da pessoa e defina uma senha temporária para o primeiro acesso. |
+| Sections | Dados pessoais / Acesso ao sistema / Telefone e endereço (opcional) / Contato de emergência (opcional) / Perfis de permissão |
+| Personal data | Nome completo / Nome de exibição / CPF (opcional) / RG (opcional) / Data de nascimento (opcional) / Tipo sanguíneo (opcional) |
+| Help of the display name | É como a pessoa aparece no sistema. Precisa ser diferente para cada pessoa. Ex.: Ana Souza. |
+| Blood type without a choice | Não informado |
+| Access to the system | Login / Senha temporária / E-mail (opcional) |
+| Help of the login | Usado para entrar no sistema. Sugerido a partir do nome completo. |
+| Help of the temporary password | Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar. |
+| Help of the e-mail | Só para contato. Pode ser o mesmo de outra pessoa, como o e-mail de um setor. |
+| Phone and address | Telefone / CEP / Rua / Número / Complemento / Bairro / Cidade |
+| Emergency contact | Nome do contato / Parentesco / Telefone do contato |
+| Help of the emergency contact | Pessoa para avisar em caso de acidente ou urgência. |
+| Examples inside the fields | 000.000.000-00 / dd/mm/aaaa / (00) 00000-0000 / 00000-000 / Ex.: apto 101 / Ex.: mãe, irmão |
+| Help of the profiles | Quando a pessoa tem mais de um perfil, vale o nível de acesso mais alto em cada tela. Sem nenhum perfil, ela consegue entrar no sistema, mas não vê nenhuma tela. |
+| Link, after the help of the profiles | Para criar ou mudar perfis, use a tela *Permissões* (abre em outra aba, sem perder o que você já preencheu). |
+| Question without a profile and without a display name | Esta pessoa vai conseguir entrar no sistema, mas não vai ver nenhuma tela até receber um perfil. |
+| Buttons | Cadastrar usuário / Cancelar / Voltar para a lista |
+
 ## Users without a profile
 
 | ID | Rule |

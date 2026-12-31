@@ -35,8 +35,8 @@ export function fakeRead(url: string, ...answers: Answer[]) {
   reads.set(url, answers);
 }
 
-/** A search is a reading too, though the API asks for it with POST (API-04). */
-const searches = ["/api/v1/users/search"];
+/** These read too, though the API asks for them with POST (API-04). */
+const readsByPost = ["/api/v1/users/search", "/api/v1/users/login-suggestion"];
 
 function nextRead(url: string) {
   const answers = reads.get(url) ?? [];
@@ -44,8 +44,8 @@ function nextRead(url: string) {
 }
 
 /**
- * Replaces `fetch`: records each request. A GET or a search is answered by its address, as set
- * with `fakeRead`; any other request takes the next answer, in order. The menu of Ana is read
+ * Replaces `fetch`: records each request. A GET, a search or a suggestion is answered by its
+ * address, as set with `fakeRead`; any other request takes the next answer, in order. The menu of Ana is read
  * unless the test says otherwise.
  */
 export function fakeApi(...answers: Answer[]): SentRequest[] {
@@ -60,7 +60,8 @@ export function fakeApi(...answers: Answer[]): SentRequest[] {
       headers: new Headers(init.headers),
       body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
     });
-    const isRead = (init.method ?? "GET") === "GET" || searches.includes(url);
+    const isRead =
+      (init.method ?? "GET") === "GET" || readsByPost.includes(url);
     const answer = isRead ? nextRead(url) : answers.shift();
     return answer
       ? answer()
