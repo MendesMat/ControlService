@@ -104,7 +104,8 @@ export function AccessSection({
       <TextField
         label="E-mail (opcional)"
         hint="Só para contato. Pode ser o mesmo de outra pessoa, como o e-mail de um setor."
-        type="email"
+        inputMode="email"
+        {...withoutCorrection}
         {...bind("email")}
       />
     </section>

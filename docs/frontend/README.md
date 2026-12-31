@@ -170,7 +170,7 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 ## Record forms
 
 - **Buttons follow the level** (PERM-11).
-- **Users.** The registration follows USR-45 to USR-48: login suggested while the full name is typed, numbers masked while typed (CNV-21), and a question before saving without a profile (USR-22). The account status in "Acesso ao sistema" comes with the open record.
+- **Users.** The registration follows USR-45 to USR-48: login suggested while the full name is typed, numbers masked while typed (CNV-21), and a question before saving without a profile (USR-22). The e-mail field is `type="text"` with `inputMode="email"`, so that the browser neither refuses nor rewrites what was typed before the API answers (USR-48). The account status in "Acesso ao sistema" comes with the open record.
 - **Authorship footer** on every open record (CNV-11).
 - **Version.** Each tab keeps the version of the open record and sends it when saving; on a conflict it shows "Recarregar" / "Continuar aqui" (CNV-14).
 - **Lists.** A list is read by `common/useList.ts` (NAV-09). The user list is paged on the server, 10 per page, with search and status filter (USR-42 to USR-44). Each tab keeps its search, filter and page while it shows the list; keeping them across a record and back arrives with [issue 152](https://github.com/MendesMat/ControlService/issues/152).

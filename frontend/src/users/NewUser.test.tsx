@@ -746,3 +746,23 @@ test("drops from the choice a profile that no longer exists", async () => {
   await waitFor(() => expect(sent(requests)).toHaveLength(1));
   expect(sent(requests)[0].body).toMatchObject({ profileIds: ["Vendedor"] });
 });
+
+// #189-T27
+test("leaves a mistyped e-mail for the API to refuse", async () => {
+  const message =
+    "Este e-mail não parece válido. Confira se ele tem @ e o domínio, por exemplo ana@empresa.com.br.";
+  const { actor, requests } = await openForm([], {
+    answers: [refused({ email: message })],
+  });
+  const email = field("E-mail (opcional)");
+  await actor.type(email, "ana");
+
+  await register(actor);
+
+  await waitFor(() => expect(sent(requests)).toHaveLength(1));
+  expect(sent(requests)[0].body).toMatchObject({ email: "ana" });
+  await waitFor(() => expect(describedBy(email)).toContain(message));
+  expect(email.getAttribute("inputmode")).toBe("email");
+  expect(email.getAttribute("autocapitalize")).toBe("none");
+  expect(email.getAttribute("spellcheck")).toBe("false");
+});
