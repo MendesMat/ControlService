@@ -9,6 +9,8 @@ type ConfirmDialogProps = {
   /** Without them there is nothing to lose: the dialog only tells, with one button. */
   discardLabel?: string;
   onDiscard?: () => void;
+  /** `primary` for a confirmation that loses nothing. */
+  discardVariant?: "primary" | "danger";
 };
 
 /**
@@ -22,6 +24,7 @@ export function ConfirmDialog({
   discardLabel,
   onKeep,
   onDiscard,
+  discardVariant = "danger",
 }: ConfirmDialogProps) {
   const titleId = useId();
   const textId = useId();
@@ -57,7 +60,7 @@ export function ConfirmDialog({
           {keepLabel}
         </Button>
         {discardLabel && (
-          <Button type="button" variant="danger" onClick={onDiscard}>
+          <Button type="button" variant={discardVariant} onClick={onDiscard}>
             {discardLabel}
           </Button>
         )}

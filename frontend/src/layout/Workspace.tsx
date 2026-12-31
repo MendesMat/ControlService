@@ -142,7 +142,8 @@ export function Workspace({
         areas={menu.areas}
         view={view}
         onNavigate={(next) => discarding(id, () => tabs.navigate(id, next))}
-        onOpenTab={(next) => tabs.openTab(screenKey, next)}
+        canOpen={(key) => allowedKeys.has(key)}
+        onOpenTab={(next, key = screenKey) => tabs.openTab(key, next)}
         onTabNameChange={(name) => tabs.nameTab(id, name)}
         onSaved={(message) => {
           tabs.showSaved(id, message);
@@ -161,7 +162,7 @@ export function Workspace({
   }: (typeof openScreens)[number]) {
     if (view.kind === "list") return screen.label;
     const { newTitle, recordTitle } = readyScreens[screenKey].records!;
-    return view.kind === "new" ? newTitle : (recordName ?? recordTitle);
+    return view.kind === "new" ? newTitle : (recordName ?? recordTitle!);
   }
   const asked = openScreens.find((tab) => tab.id === question?.tabId);
 

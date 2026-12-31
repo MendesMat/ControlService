@@ -1,4 +1,5 @@
-import { postWithSession } from "../common/session";
+import { getWithSession, postWithSession } from "../common/session";
+import type { requestOf } from "./userForm";
 
 export type UserSummary = {
   id: string;
@@ -35,4 +36,27 @@ export function searchUsers({ page, search, status }: UserSearch) {
     search,
     status,
   });
+}
+
+/** The name goes in the body, never in the address (API-04). No login means no suggestion (USR-15). */
+export function suggestLogin(fullName: string) {
+  return postWithSession<{ login: string }>("/api/v1/users/login-suggestion", {
+    fullName,
+  });
+}
+
+export type ProfileOption = {
+  id: string;
+  name: string;
+  description: string;
+  isSystem: boolean;
+};
+
+/** Only what the form shows; anyone who registers users may read it (PERM-04). */
+export function listProfiles() {
+  return getWithSession<ProfileOption[]>("/api/v1/permission-profiles");
+}
+
+export function createUser(data: ReturnType<typeof requestOf>) {
+  return postWithSession<{ displayName: string }>("/api/v1/users", data);
 }

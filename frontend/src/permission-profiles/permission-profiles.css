@@ -21,20 +21,6 @@ a.profile-name::after {
   margin-bottom: var(--space-4);
 }
 
-.profile-form {
-  max-width: 720px;
-}
-
-.section-title,
-.area-title {
-  margin: 0;
-  font-size: var(--font-size-large);
-}
-
-.section-hint {
-  margin: 0;
-}
-
 .level-guide {
   display: grid;
   gap: var(--space-1);

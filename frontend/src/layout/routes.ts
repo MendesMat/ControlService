@@ -24,10 +24,18 @@ export function readAddress(
   const cut = path.lastIndexOf("/");
   const screenKey = path.slice(0, cut);
   const view = viewOf(path.slice(cut + 1));
-  if (!view || !screens.has(screenKey) || !readyScreens[screenKey]?.records) {
+  if (!view || !screens.has(screenKey) || !hasAddress(screenKey, view)) {
     return "unknown";
   }
   return { screenKey, view };
+}
+
+/** A new record needs a screen with a form; a stored one, or its copy, one that opens records. */
+function hasAddress(screenKey: string, view: View) {
+  const records = readyScreens[screenKey]?.records;
+  const isBlankForm = view.kind === "new" && !view.copyOf;
+
+  return Boolean(isBlankForm ? records : records?.recordTitle);
 }
 
 const guid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;

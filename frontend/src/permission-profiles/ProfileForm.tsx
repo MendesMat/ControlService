@@ -1,10 +1,4 @@
-import {
-  type FormEvent,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { type AccessLevel, accessLevels, type Area } from "../common/access";
 import { isConflict, isRefusedFields } from "../common/ApiError";
 import { Button } from "../common/Button";
@@ -12,9 +6,12 @@ import { ConfirmDialog } from "../common/ConfirmDialog";
 import { ConflictDialog } from "../common/ConflictDialog";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
+import { refusedSummary } from "../common/refusedFields";
 import type { FormState } from "../common/screen";
 import { TextField } from "../common/TextField";
+import { useFormState } from "../common/useFormState";
 import { AreaLevels, type Levels } from "./AreaLevels";
+import "../common/form.css";
 import "./permission-profiles.css";
 import { isProfileInUse, type ProfileData } from "./profilesApi";
 
@@ -44,13 +41,6 @@ const empty: ProfileData = { name: "", description: "", levels: [] };
 
 const byScreen = ({ levels }: ProfileData): Levels =>
   Object.fromEntries(levels.map(({ screen, level }) => [screen, level]));
-
-/** CNV-18 */
-function summary(fields: number) {
-  return fields === 1
-    ? "Falta corrigir 1 campo. Ele está destacado abaixo."
-    : `Falta corrigir ${fields} campos. Eles estão destacados abaixo.`;
-}
 
 export function ProfileForm({
   areas,
@@ -113,12 +103,7 @@ export function ProfileForm({
       .some(
         ({ key }) => (levels[key] ?? "negado") !== (before[key] ?? "negado"),
       );
-  const editing: FormState = isDirty ? "dirty" : "clean";
-  const state: FormState = isBusy ? "saving" : editing;
-  const report = useEffectEvent(onStateChange);
-  useEffect(() => report(state), [state]);
-  // A form that leaves the screen has nothing left to lose.
-  useEffect(() => () => report("clean"), []);
+  useFormState({ isDirty, isBusy }, onStateChange);
 
   /** A conflict asks what to do; any other failure shows above the buttons. */
   function showFailure(error: unknown) {
@@ -164,8 +149,10 @@ export function ProfileForm({
 
   return (
     <>
-      {fieldCount > 0 && <Notice tone="error" message={summary(fieldCount)} />}
-      <form className="profile-form stack" onSubmit={submit}>
+      {fieldCount > 0 && (
+        <Notice tone="error" message={refusedSummary(fieldCount)} />
+      )}
+      <form className="record-form stack" onSubmit={submit}>
         <section className="card stack">
           <h2 className="section-title">Dados do perfil</h2>
           <TextField

@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { ListReading } from "../common/ListReading";
+import { middleButton } from "../common/middleButton";
 import { PageTitle } from "../common/PageTitle";
 import { SystemTag } from "../common/SystemTag";
 import { addressOf, type ScreenProps, type View } from "../common/screen";
@@ -72,21 +73,6 @@ function ProfileTable({
     onNavigate(view);
   }
 
-  /** The middle button opens one more tab, and does not start the scrolling of Windows. */
-  function middleButton(view: View) {
-    const isMiddle = (event: MouseEvent) => event.button === 1;
-
-    return {
-      onMouseDown: (event: MouseEvent) =>
-        isMiddle(event) && event.preventDefault(),
-      onAuxClick: (event: MouseEvent) => {
-        if (!isMiddle(event)) return;
-        event.preventDefault();
-        onOpenTab(view);
-      },
-    };
-  }
-
   return (
     <div className="card list-card">
       <table className="list-table profile-table">
@@ -106,7 +92,7 @@ function ProfileTable({
                     className="profile-name"
                     href={addressOf(screenKey, { kind: "record", id })}
                     onClick={(event) => follow(event, { kind: "record", id })}
-                    {...middleButton({ kind: "record", id })}
+                    {...middleButton(() => onOpenTab({ kind: "record", id }))}
                   >
                     {profile.name}
                   </a>
