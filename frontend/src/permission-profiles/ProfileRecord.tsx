@@ -64,7 +64,7 @@ export function ProfileRecord({
               message={isSystem ? systemMessage : readerNotice}
             />
           )}
-          <div className="profile-form stack">
+          <div className="record-form stack">
             <ProfileForm
               areas={areas}
               isActive={isActive}

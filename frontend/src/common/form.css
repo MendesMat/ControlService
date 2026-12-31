@@ -1,0 +1,27 @@
+/* What the forms of records share. */
+.record-form {
+  max-width: 720px;
+}
+
+.section-title,
+.area-title {
+  margin: 0;
+  font-size: var(--font-size-large);
+}
+
+.section-hint {
+  margin: 0;
+}
+
+/* Short fields side by side, and one below the other where they do not fit. */
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.field-row > * {
+  flex: 1 1 220px;
+  min-width: 0;
+}

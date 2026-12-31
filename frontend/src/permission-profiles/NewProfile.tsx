@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { canEdit } from "../common/access";
+import { FormRefused } from "../common/FormRefused";
 import { PageTitle } from "../common/PageTitle";
 import type { ScreenProps } from "../common/screen";
 import { ProfileForm } from "./ProfileForm";
-import { ProfileFormRefused } from "./ProfileFormRefused";
 import { ProfileNotRead } from "./ProfileNotRead";
 import { createProfile, type ProfileData } from "./profilesApi";
 import { ReadAgain } from "./ReadAgain";
@@ -23,7 +23,12 @@ export function NewProfile(props: NewProfileProps) {
   const { copyOf, onNavigate } = props;
 
   if (!isAllowed) {
-    return <ProfileFormRefused onBack={() => onNavigate({ kind: "list" })} />;
+    return (
+      <FormRefused
+        title="Novo perfil"
+        onBack={() => onNavigate({ kind: "list" })}
+      />
+    );
   }
 
   return (
