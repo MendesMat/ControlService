@@ -143,7 +143,7 @@ Stored in each person's `localStorage`; not business data.
 
 ## Themes and colors
 
-Every color and measure is a CSS variable in [`common/theme.css`](../../frontend/src/common/theme.css). Each color declares its light and dark values with `light-dark()`: the theme follows the device unless the person chose one with the theme button (NAV-16). The main color tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` and `--field-border` (borders) and `--danger*` (errors and deletions). A disabled field has the `--bg` ground and the `--line` border, with the text still in `--ink` (CNV-22). The font is Atkinson Hyperlegible, served by the system itself; if it fails to load, the browser falls back to the system font.
+Every color and measure is a CSS variable in [`common/theme.css`](../../frontend/src/common/theme.css). Each color declares its light and dark values with `light-dark()`: the theme follows the device unless the person chose one with the theme button (NAV-16). The main color tokens are `--bg` (content background), `--surface` (cards and top bar), `--ink` and `--ink-muted` (text), `--line` and `--field-border` (borders) and `--danger*` (errors and deletions). The example text inside an empty field uses `--ink-muted`. A disabled field has the `--bg` ground and the `--line` border, with the text still in `--ink` (CNV-22). The font is Atkinson Hyperlegible, served by the system itself; if it fails to load, the browser falls back to the system font.
 
 Use only these measures:
 
