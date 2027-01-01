@@ -7,7 +7,7 @@ import { readerNotice } from "../common/readerNotice";
 import { RecordNotRead } from "../common/RecordNotRead";
 import type { ScreenProps } from "../common/screen";
 import { useRecord } from "../common/useRecord";
-import { RecordForm } from "./RecordForm";
+import { UserForm } from "./UserForm";
 import { getUser } from "./usersApi";
 
 type UserRecordProps = ScreenProps & {
@@ -39,7 +39,7 @@ export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
             />
           )}
           <div className="record-form stack">
-            <RecordForm
+            <UserForm
               {...props}
               record={user}
               readOnly={!canChange}

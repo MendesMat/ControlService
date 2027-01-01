@@ -3,7 +3,7 @@ import { MaskedField } from "../common/MaskedField";
 import { TextField } from "../common/TextField";
 import { when } from "../common/when";
 import { SelectField } from "./SelectField";
-import type { UserField } from "./userForm";
+import type { UserField } from "./userValues";
 import type { User } from "./usersApi";
 
 /** What ties a field to the form: its value, its error and what changes it. */

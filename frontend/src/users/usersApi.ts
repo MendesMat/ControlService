@@ -3,7 +3,7 @@ import {
   postWithSession,
   putWithSession,
 } from "../common/session";
-import type { requestOf } from "./userForm";
+import type { requestOf } from "./userValues";
 
 export type UserSummary = {
   id: string;

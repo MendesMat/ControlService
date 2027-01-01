@@ -3,7 +3,7 @@ import { canEdit } from "../common/access";
 import { FormRefused } from "../common/FormRefused";
 import { PageTitle } from "../common/PageTitle";
 import type { ScreenProps } from "../common/screen";
-import { RecordForm } from "./RecordForm";
+import { UserForm } from "./UserForm";
 
 /** The level counts when the form opens, as in the form of a profile (PERM-14, PERM-26). */
 export function NewUser(props: ScreenProps) {
@@ -26,7 +26,7 @@ export function NewUser(props: ScreenProps) {
         Preencha os dados da pessoa e defina uma senha temporária para o
         primeiro acesso.
       </p>
-      <RecordForm {...props} />
+      <UserForm {...props} />
     </>
   );
 }

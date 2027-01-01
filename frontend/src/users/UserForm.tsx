@@ -19,7 +19,7 @@ import {
   type UserErrors,
   type UserField,
   valuesOf,
-} from "./userForm";
+} from "./userValues";
 import {
   AccessSection,
   type Bind,
@@ -41,7 +41,7 @@ type UserFormProps = ScreenProps & {
   onReload?: () => void;
 };
 
-export function RecordForm({
+export function UserForm({
   record,
   readOnly = false,
   onReload,
