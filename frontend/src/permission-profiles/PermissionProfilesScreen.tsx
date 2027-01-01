@@ -2,7 +2,7 @@ import type { ScreenProps } from "../common/screen";
 import { NewProfile } from "./NewProfile";
 import { ProfileList } from "./ProfileList";
 import { ProfileRecord } from "./ProfileRecord";
-import { ReadAgain } from "./ReadAgain";
+import { ReadAgain } from "../common/ReadAgain";
 
 export function PermissionProfilesScreen(props: ScreenProps) {
   const { view } = props;

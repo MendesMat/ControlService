@@ -3,17 +3,15 @@ import { canEdit } from "../common/access";
 import { Authorship } from "../common/Authorship";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
+import { readerNotice } from "../common/readerNotice";
 import type { ScreenProps } from "../common/screen";
 import { ProfileForm } from "./ProfileForm";
-import { ProfileNotRead } from "./ProfileNotRead";
-import { deleteProfile, updateProfile } from "./profilesApi";
-import { useProfile } from "./useProfile";
+import { RecordNotRead } from "../common/RecordNotRead";
+import { deleteProfile, getProfile, updateProfile } from "./profilesApi";
+import { useRecord } from "../common/useRecord";
 
 const systemMessage =
   "O perfil Gerenciador é do sistema e não pode ser alterado nem excluído.";
-
-const readerNotice =
-  "Você pode consultar este cadastro, mas não alterar. Para mudar alguma informação, fale com quem tem acesso de Editor nesta tela.";
 
 type ProfileRecordProps = ScreenProps & {
   id: string;
@@ -33,7 +31,7 @@ export function ProfileRecord({
   onReadAgain,
 }: ProfileRecordProps) {
   const [openedLevel] = useState(level);
-  const { profile, failure } = useProfile(id);
+  const { record: profile, failure } = useRecord(getProfile, id);
   const isEditor = canEdit(openedLevel);
   const isSystem = profile?.isSystem ?? false;
   const canChange = isEditor && !isSystem;
@@ -47,7 +45,7 @@ export function ProfileRecord({
     <>
       <PageTitle>{profile?.name ?? "Perfil"}</PageTitle>
       {!profile ? (
-        <ProfileNotRead
+        <RecordNotRead
           failure={failure}
           onReadAgain={onReadAgain}
           onBack={back}

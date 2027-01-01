@@ -4,10 +4,10 @@ import { FormRefused } from "../common/FormRefused";
 import { PageTitle } from "../common/PageTitle";
 import type { ScreenProps } from "../common/screen";
 import { ProfileForm } from "./ProfileForm";
-import { ProfileNotRead } from "./ProfileNotRead";
-import { createProfile, type ProfileData } from "./profilesApi";
-import { ReadAgain } from "./ReadAgain";
-import { useProfile } from "./useProfile";
+import { RecordNotRead } from "../common/RecordNotRead";
+import { createProfile, getProfile, type ProfileData } from "./profilesApi";
+import { ReadAgain } from "../common/ReadAgain";
+import { useRecord } from "../common/useRecord";
 
 type NewProfileProps = ScreenProps & {
   /** The profile being duplicated (PERM-19). */
@@ -77,11 +77,11 @@ function CopyForm({
   onReadAgain,
   ...props
 }: NewProfileProps & { id: string; onReadAgain: () => void }) {
-  const { profile, failure } = useProfile(id);
+  const { record: profile, failure } = useRecord(getProfile, id);
 
   if (!profile) {
     return (
-      <ProfileNotRead
+      <RecordNotRead
         failure={failure}
         onReadAgain={onReadAgain}
         onBack={() => props.onNavigate({ kind: "list" })}

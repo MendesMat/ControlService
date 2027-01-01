@@ -74,9 +74,11 @@ export function PersonalSection({
 export function AccessSection({
   bind,
   onLoginTyped,
+  isNew,
 }: {
   bind: Bind;
   onLoginTyped: (value: string) => void;
+  isNew: boolean;
 }) {
   const login = bind("login");
 
@@ -94,12 +96,14 @@ export function AccessSection({
             login.onChange(event);
           }}
         />
-        <TextField
-          label="Senha temporária"
-          hint="Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
-          {...withoutCorrection}
-          {...bind("temporaryPassword")}
-        />
+        {isNew && (
+          <TextField
+            label="Senha temporária"
+            hint="Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
+            {...withoutCorrection}
+            {...bind("temporaryPassword")}
+          />
+        )}
       </div>
       <TextField
         label="E-mail (opcional)"

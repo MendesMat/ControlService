@@ -30,12 +30,12 @@ export function readAddress(
   return { screenKey, view };
 }
 
-/** A new record needs a screen with a form; a stored one, or its copy, one that opens records. */
+/** A new or a stored record needs a screen with records; a copy, one that duplicates them. */
 function hasAddress(screenKey: string, view: View) {
   const records = readyScreens[screenKey]?.records;
-  const isBlankForm = view.kind === "new" && !view.copyOf;
+  const isCopy = view.kind === "new" && Boolean(view.copyOf);
 
-  return Boolean(isBlankForm ? records : records?.recordTitle);
+  return Boolean(isCopy ? records?.acceptsCopy : records);
 }
 
 const guid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;

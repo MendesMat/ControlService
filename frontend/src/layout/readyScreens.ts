@@ -9,11 +9,10 @@ type ReadyScreen = {
   records?: {
     /** Names the tab of the form of a new record. */
     newTitle: string;
-    /**
-     * Names the tab of a record while its name is not read. A screen without it has no address
-     * for a stored record nor for a copy of one.
-     */
-    recordTitle?: string;
+    /** Names the tab of a record while its name is not read. */
+    recordTitle: string;
+    /** Whether the screen has an address for the copy of a record. */
+    acceptsCopy?: boolean;
   };
 };
 
@@ -21,10 +20,14 @@ type ReadyScreen = {
 export const readyScreens: Record<string, ReadyScreen> = {
   "gerenciamento/permissoes": {
     Component: PermissionProfilesScreen,
-    records: { newTitle: "Novo perfil", recordTitle: "Perfil" },
+    records: {
+      newTitle: "Novo perfil",
+      recordTitle: "Perfil",
+      acceptsCopy: true,
+    },
   },
   "gerenciamento/usuarios": {
     Component: UsersScreen,
-    records: { newTitle: "Novo usuário" },
+    records: { newTitle: "Novo usuário", recordTitle: "Usuário" },
   },
 };

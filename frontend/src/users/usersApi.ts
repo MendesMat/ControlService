@@ -57,6 +57,37 @@ export function listProfiles() {
   return getWithSession<ProfileOption[]>("/api/v1/permission-profiles");
 }
 
+type Address = {
+  cep: string;
+  street: string;
+  number: string;
+  complement: string;
+  district: string;
+  city: string;
+};
+
+export type User = {
+  id: string;
+  version: string;
+  login: string;
+  email: string;
+  status: "active" | "inactive";
+  fullName: string;
+  displayName: string;
+  cpf: string;
+  rg: string;
+  birthDate: string;
+  bloodType: string;
+  phone: string;
+  address: Address;
+  emergencyContact: { name: string; relationship: string; phone: string };
+  profileIds: string[];
+};
+
+export function getUser(id: string) {
+  return getWithSession<User>(`/api/v1/users/${id}`);
+}
+
 export function createUser(data: ReturnType<typeof requestOf>) {
   return postWithSession<{ displayName: string }>("/api/v1/users", data);
 }

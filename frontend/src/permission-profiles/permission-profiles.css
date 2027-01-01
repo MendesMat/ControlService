@@ -1,22 +1,3 @@
-/* The link of the name covers the whole row (NAV-04). */
-.profile-table tbody tr {
-  position: relative;
-}
-
-.profile-table tbody tr:hover {
-  background: var(--row-hover);
-}
-
-a.profile-name {
-  color: var(--ink);
-}
-
-a.profile-name::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
 .list-actions {
   margin-bottom: var(--space-4);
 }
