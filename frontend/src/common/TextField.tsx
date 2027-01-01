@@ -18,21 +18,30 @@ export function TextField({
   const describedBy = [error && errorId, hint && hintId]
     .filter(Boolean)
     .join(" ");
+  const fieldAttributes = {
+    className: "input",
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy || undefined,
+  } as const;
 
   return (
     <div className="field">
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      <input
-        className="input"
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        {...inputProps}
-        // An example looks like content, or like an invitation to type (CNV-22).
-        placeholder={inputProps.disabled ? undefined : inputProps.placeholder}
-      />
+      {inputProps.disabled ? (
+        // A disabled field cannot be scrolled, so the text takes as many lines as it needs. It gets no
+        // example text, which would look like content or like an invitation to type (CNV-22).
+        <textarea
+          {...fieldAttributes}
+          value={inputProps.value}
+          rows={2}
+          disabled
+        />
+      ) : (
+        <input {...fieldAttributes} {...inputProps} />
+      )}
       {hint && (
         <p className="field-hint" id={hintId}>
           {hint}

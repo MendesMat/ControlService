@@ -207,6 +207,56 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(Title(other)).ToHaveTextAsync("Crie uma senha nova");
     }
 
+    // #197-T01
+    [Fact]
+    public async Task A_read_only_profile_shows_its_whole_description_at_375_pixels()
+    {
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenProfileAsReaderAsync(context, "Gerenciador");
+
+        var description = page.GetByLabel("Descrição (opcional)");
+        await Expect(description).ToBeDisabledAsync();
+        await Expect(description).ToHaveValueAsync("Acesso total a todas as telas do sistema.");
+        await ShouldShowItsWholeTextAsync(description);
+    }
+
+    // #197-T02
+    [Fact]
+    public async Task A_read_only_profile_shows_its_whole_long_name_at_375_pixels()
+    {
+        var profileName = $"{Guid.NewGuid():N}{Guid.NewGuid():N}".PadRight(81, 'z');
+        await ProfileTestSupport.CreateProfileAsync(browser.Services, profileName);
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenProfileAsReaderAsync(context, profileName);
+
+        var name = page.GetByLabel("Nome do perfil");
+        await Expect(name).ToBeDisabledAsync();
+        await Expect(name).ToHaveValueAsync(profileName);
+        await ShouldShowItsWholeTextAsync(name);
+        await ShouldFitTheWidthAsync(page, "perfil só para consulta de nome longo");
+    }
+
+    private async Task<IPage> OpenProfileAsReaderAsync(IBrowserContext context, string profileName)
+    {
+        var reader = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Lia"));
+        await AuthTestSupport.GrantAsync(
+            browser.Services, reader.Id, ScreenKeys.PermissionProfiles, AccessLevel.Reader);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, reader);
+        await OpenScreenAsync(page, "Gerenciamento", "Permissões");
+        await page.GetByRole(AriaRole.Link, new() { Name = profileName, Exact = true }).ClickAsync();
+        return page;
+    }
+
+    private static async Task ShouldShowItsWholeTextAsync(ILocator field)
+    {
+        var hiddenPixels = await field.EvaluateAsync<int[]>(
+            "field => [field.scrollWidth - field.clientWidth, field.scrollHeight - field.clientHeight]");
+        hiddenPixels[0].ShouldBeLessThanOrEqualTo(0, "Part of the text is cut off at the side of the field.");
+        hiddenPixels[1].ShouldBeLessThanOrEqualTo(0, "Part of the text is cut off at the bottom of the field.");
+    }
+
     private static async Task ShouldFitTheWidthAsync(IPage page, string step)
     {
         var excess = await page.EvaluateAsync<int>(
