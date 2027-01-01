@@ -236,6 +236,58 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await ShouldFitTheWidthAsync(page, "perfil só para consulta de nome longo");
     }
 
+    // #151-T19
+    [Fact]
+    public async Task A_read_only_user_record_shows_a_long_display_name_at_375_pixels()
+    {
+        var personName = $"{Guid.NewGuid():N}{Guid.NewGuid():N}".PadRight(81, 'w');
+        var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: personName);
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenUserListAsReaderAsync(context, person);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = personName, Exact = true }).ClickAsync();
+
+        var displayName = page.GetByLabel("Nome de exibição");
+        await Expect(displayName).ToBeDisabledAsync();
+        await Expect(displayName).ToHaveValueAsync(personName);
+        await ShouldShowItsWholeTextAsync(displayName);
+        await ShouldFitTheWidthAsync(page, "usuário só para consulta de nome longo");
+        var bloodType = page.GetByLabel("Tipo sanguíneo (opcional)");
+        await Expect(bloodType).ToBeDisabledAsync();
+        await Expect(bloodType).ToHaveCSSAsync("opacity", "1");
+    }
+
+    // #151-T20
+    [Fact]
+    public async Task A_click_anywhere_on_the_row_opens_the_user()
+    {
+        var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Rui"));
+        var profileName = $"Rotas {ProfileTestSupport.UniqueSuffix()}";
+        var profileId = await ProfileTestSupport.CreateProfileAsync(browser.Services, profileName);
+        await ProfileTestSupport.AssignProfileAsync(browser.Services, person.Id, profileId);
+        await using var context = await browser.NewContextAsync();
+        var page = await OpenUserListAsReaderAsync(context, person);
+
+        // The link of the name lies over the cell, so the click is sent to whatever is on top of it.
+        await page.GetByRole(AriaRole.Cell, new() { Name = profileName }).ClickAsync(new() { Force = true });
+
+        await Expect(Title(page)).ToHaveTextAsync(person.DisplayName);
+        await Expect(page.GetByLabel("Login")).ToHaveValueAsync(person.Login);
+    }
+
+    private async Task<IPage> OpenUserListAsReaderAsync(IBrowserContext context, TestUser person)
+    {
+        var reader = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Lia"));
+        await AuthTestSupport.GrantAsync(browser.Services, reader.Id, ScreenKeys.Users, AccessLevel.Reader);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, reader);
+        await OpenScreenAsync(page, "Gerenciamento", "Usuários");
+        await page.GetByLabel("Buscar por nome, login ou CPF").FillAsync(person.Login);
+        await Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "1 usuário" })).ToBeVisibleAsync();
+        return page;
+    }
+
     private async Task<IPage> OpenProfileAsReaderAsync(IBrowserContext context, string profileName)
     {
         var reader = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Lia"));
