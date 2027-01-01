@@ -383,6 +383,29 @@ test.each([
   expect(buttonNames()).toEqual(buttons);
 });
 
+const levelsRequest =
+  "Para cada tela abaixo, escolha um destes níveis. Telas novas começam como Negado.";
+const levelsExplanation = "O que cada nível permite fazer.";
+
+// #198-T01
+test.each([
+  ["a reader on a profile", () => openSeller("leitor")],
+  ["a manager on the system profile", () => openManager("gerenciador")],
+])("explains the levels to %s without asking to choose", async (_, open) => {
+  await open();
+
+  expect(screen.queryByText(levelsExplanation)).not.toBeNull();
+  expect(screen.queryByText(levelsRequest)).toBeNull();
+});
+
+// #198-T02
+test("keeps asking who may change the profile to choose the levels", async () => {
+  await openSeller("editor");
+
+  expect(screen.queryByText(levelsRequest)).not.toBeNull();
+  expect(screen.queryByText(levelsExplanation)).toBeNull();
+});
+
 const sent = (requests: SentRequest[], method: string) =>
   requests.filter(
     (request) =>

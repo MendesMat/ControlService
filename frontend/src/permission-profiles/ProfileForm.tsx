@@ -181,8 +181,9 @@ export function ProfileForm({
           </h2>
           {errors.levels && <p className="field-error">{errors.levels}</p>}
           <p className="section-hint">
-            Para cada tela abaixo, escolha um destes níveis. Telas novas começam
-            como Negado.
+            {readOnly
+              ? "O que cada nível permite fazer."
+              : "Para cada tela abaixo, escolha um destes níveis. Telas novas começam como Negado."}
           </p>
           <dl className="level-guide">
             {accessLevels.map((level) => (
