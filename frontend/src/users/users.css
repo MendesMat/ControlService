@@ -101,6 +101,16 @@
   cursor: default;
 }
 
+/* A marked profile stays in evidence, also when it is only to be seen. */
+.profile-choice:has(input:disabled:not(:checked)) {
+  border-color: var(--line);
+}
+
+.profile-choice:has(input:checked) {
+  background: var(--row-hover);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
 .account-status {
   margin: 0;
 }
