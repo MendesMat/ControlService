@@ -92,6 +92,12 @@ code {
   color: var(--ink-muted);
 }
 
+/* The field of a record only to be seen grows with its text. */
+textarea.input {
+  field-sizing: content;
+  resize: none;
+}
+
 /* A record only to be seen (CNV-22). The border tells it apart: the two grounds are alike in the dark. */
 .input:disabled {
   background: var(--bg);
