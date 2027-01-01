@@ -607,3 +607,77 @@ test("shows the current version when reloading", async () => {
   await screen.findByText("Cadastro de Bruno Lima salvo.");
   expect(puts(requests)[1].headers.get("If-Match")).toBe('"800"');
 });
+
+const openListTab = (actor: UserEvent) =>
+  actor.click(screen.getByRole("tab", { name: "Usuários" }));
+
+const openRecordBesideTheList = async (opening: Opening = {}) => {
+  const opened = await openUsers(opening);
+  await opened.actor.pointer({
+    keys: "[MouseMiddle]",
+    target: await findLink("Bruno Lima"),
+  });
+  await findBox("Vendedor");
+  return opened;
+};
+
+// #151-T21
+test("keeps the level of when the record was opened", async () => {
+  const forbidden = json(403, {
+    code: "forbidden",
+    message: "Sem permissão.",
+  });
+  const { actor } = await openRecord({ answers: [forbidden] });
+  fakeRead(
+    "/api/v1/me",
+    json(
+      200,
+      me("Ana Souza", {
+        "gerenciamento/usuarios": "leitor",
+        "comercial/clientes": "leitor",
+      }),
+    ),
+  );
+
+  await save(actor);
+
+  // The menu was read again, with the new levels.
+  await screen.findByRole("button", { name: "Comercial" });
+  expect(field("Nome completo").disabled).toBe(false);
+  expect(buttons()).toEqual(["Salvar usuário", "Cancelar"]);
+});
+
+// #151-T22
+test("does not count a profile deleted by someone else as a change", async () => {
+  const { actor } = await openRecordBesideTheList();
+  fakeRead(profilesUrl, json(200, profiles.slice(0, 2)));
+
+  await openListTab(actor);
+  await actor.click(screen.getByRole("tab", { name: "Bruno Lima" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("checkbox", { name: /Vendedor/ })).toBeNull(),
+  );
+  expect(tabNames()).toEqual(["Usuários", "Bruno Lima"]);
+});
+
+// #151-T23
+test("warns of a conflict only in the tab of the user", async () => {
+  const held = heldAnswer();
+  const { actor, requests } = await openRecordBesideTheList({
+    answers: [held.answer],
+  });
+  await replace(actor, "Nome de exibição", "Bruno Alves");
+  await save(actor);
+  await waitFor(() => expect(puts(requests)).toHaveLength(1));
+  await openListTab(actor);
+
+  await held.arrive(conflict);
+
+  // A modal opened in a hidden panel would block the page with nothing to see.
+  expect(document.querySelector("dialog")).toBeNull();
+  await actor.click(screen.getByRole("tab", { name: /Bruno Lima/ }));
+  expect(
+    screen.getByRole("dialog", { name: "Outra pessoa alterou este cadastro" }),
+  ).toBeDefined();
+});
