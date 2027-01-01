@@ -83,6 +83,11 @@ a.profile-name::after {
   cursor: default;
 }
 
+/* The chosen level stays in evidence (PERM-36). */
+.level-option:has(input:disabled:not(:checked)) {
+  border-color: var(--line);
+}
+
 .level-option:has(input:checked) {
   font-weight: 700;
   background: var(--row-hover);

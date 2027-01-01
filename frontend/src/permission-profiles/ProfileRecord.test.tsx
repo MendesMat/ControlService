@@ -316,6 +316,35 @@ test("lets a reader only look at the profile", async () => {
   expect(areaSelects()).toHaveLength(0);
 });
 
+/** Opens a profile that has no description, as someone with `level` on Permissões. */
+async function openWithoutDescription(level: string) {
+  history.replaceState(null, "", sellerAddress);
+  fakeApi(session());
+  fakeRead("/api/v1/me", meWith(level));
+  fakeRead(sellerUrl, json(200, record({ description: "" })));
+  render(<App />);
+  await screen.findByDisplayValue("Vendedor");
+}
+
+// #184-T01
+test("shows a disabled field with no value empty, without example text", async () => {
+  await openWithoutDescription("leitor");
+
+  expect(descriptionField().matches(":disabled")).toBe(true);
+  expect(descriptionField().value).toBe("");
+  expect(descriptionField().getAttribute("placeholder")).toBeNull();
+});
+
+// #184-T02
+test("keeps the example text in a field that accepts typing", async () => {
+  await openWithoutDescription("editor");
+
+  expect(descriptionField().matches(":disabled")).toBe(false);
+  expect(descriptionField().getAttribute("placeholder")).toBe(
+    "Para quem é este perfil",
+  );
+});
+
 const managerId = "00000000-0000-7000-8000-000000000002";
 const managerUrl = `${profilesUrl}/${managerId}`;
 const systemMessage =
