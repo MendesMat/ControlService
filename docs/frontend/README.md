@@ -1,6 +1,6 @@
 # Front-end
 
-The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change, the frame of the system (top bar, menu by permission, tabs and home screen), on the Permissões screen, the list of profiles and the form to create, see, change, duplicate and delete one, with a question before discarding what was typed, and, on the Usuários screen, the list of users with search, status filter and pages, and the form to register one; the other screens are under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
+The front-end is written in React with TypeScript, lives in [`frontend/`](../../frontend/) and is served by the API from the Docker image (decisions 35 and 36 of the [decisions document](../decisoes-de-arquitetura.md)). **So far it has the sign-in screen, the screen of the mandatory password change, the frame of the system (top bar, menu by permission, tabs and home screen), on the Permissões screen, the list of profiles and the form to create, see, change, duplicate and delete one, with a question before discarding what was typed, and, on the Usuários screen, the list of users with search, status filter and pages, and the form to register, see and change one; the other screens are under construction:** milestone [M2](https://github.com/MendesMat/ControlService/milestone/2) builds the rest.
 
 Back-end work does not need this document: the contract between both sides is in the [API conventions](../api/conventions.md) and in each [feature](../product/features/). Read it when working on the front-end.
 
@@ -12,8 +12,8 @@ Back-end work does not need this document: the contract between both sides is in
 | `frontend/src/layout/` | The frame of the system shown after sign-in: top bar, side menu with the screen search, theme button, tab bar, routes, home screen, the screen under construction and the screen without access. It reads `GET /api/v1/me` and `GET /api/v1/screens`. It puts features inside the frame, so it may import them |
 | `frontend/src/auth/` | The sign-in and new password screens, the **Sair** button and the calls `signIn`, `changePassword` and `signOut` |
 | `frontend/src/permission-profiles/` | The list of profiles and the form of one (new, existing or copy), on the Permissões screen, and their calls to the API |
-| `frontend/src/users/` | The list of users and the registration form, on the Usuários screen, and their calls to the API |
-| `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, confirmation dialog, conflict dialog (CNV-14), authorship footer (CNV-11), masked field (CNV-21), summary of refused fields (CNV-18), refused form, report of the form state to the tab, middle button of a link, notice, title, top bar, screen catalog and access levels (`access.ts`), what the lists share (their reading, the styles of their table and the mark "Sistema"), the styles of the record forms, what the frame gives to a screen and what its form tells back (`screen.ts`), colors and measures |
+| `frontend/src/users/` | The list of users and the form of one (new or existing), on the Usuários screen, and their calls to the API |
+| `frontend/src/common/` | What any feature uses: HTTP client, session (`session.ts`), `ApiError`, error message, field, button, confirmation dialog, conflict dialog (CNV-14), authorship footer (CNV-11), masked field (CNV-21), summary of refused fields (CNV-18), refused form, report of the form state to the tab, middle button of a link, notice, title, top bar, screen catalog and access levels (`access.ts`), what the lists share (their reading, the styles of their table, the link that covers a row and the mark "Sistema"), what the records share (their reading, reading again, what shows when one cannot be read and the notice of the Reader), the styles of the record forms, what the frame gives to a screen and what its form tells back (`screen.ts`), colors and measures |
 | `frontend/src/testing/` | The hand-written substitutes of `fetch`, `navigator.locks`, `matchMedia` and the `<dialog>` of the browser used by the tests, the menu data they answer with, the helpers that open the system and the setup that clears the address before each test |
 | `frontend/index.html` | The page the browser loads |
 | `frontend/vite.config.ts` | Development server, the `/api` proxy and the test settings |
@@ -129,7 +129,7 @@ The page address follows the active tab (NAV-13):
 
 The sign-in screen has no route: it does not change the address, which keeps where someone who is about to sign in wants to go.
 
-**So far** the lists (`#/{area}/{screen}`) and Home exist; the new record on Permissões and Usuários; and the existing record and the copy only on Permissões. `{id}` is a GUID, and any other address is one that does not exist. Going to an address selects the tab that already shows it. The routes are in `layout/routes.ts`, without a package (decision 38).
+**So far** the lists (`#/{area}/{screen}`) and Home exist; the new and the existing record on Permissões and Usuários; and the copy only on Permissões. `{id}` is a GUID, and any other address is one that does not exist. Going to an address selects the tab that already shows it. The routes are in `layout/routes.ts`, without a package (decision 38).
 
 ## Preferences stored in the browser
 
@@ -170,7 +170,7 @@ The menu uses buttons with `aria-expanded` for the drawers and marks the current
 ## Record forms
 
 - **Buttons follow the level** (PERM-11).
-- **Users.** The registration follows USR-45 to USR-48: login suggested while the full name is typed, numbers masked while typed (CNV-21), and a question before saving without a profile (USR-22). The e-mail field is `type="text"` with `inputMode="email"`, so that the browser neither refuses nor rewrites what was typed before the API answers (USR-48). The account status in "Acesso ao sistema" comes with the open record.
+- **Users.** The registration follows USR-45 to USR-48: login suggested while the full name is typed, numbers masked while typed (CNV-21), and a question before saving without a profile (USR-22). The e-mail field is `type="text"` with `inputMode="email"`, so that the browser neither refuses nor rewrites what was typed before the API answers (USR-48). An open record shows the account status in "Acesso ao sistema"; a Reader and the Admin's record are only to be seen (USR-49 to USR-51).
 - **Authorship footer** on every open record (CNV-11).
 - **Version.** Each tab keeps the version of the open record and sends it when saving; on a conflict it shows "Recarregar" / "Continuar aqui" (CNV-14).
 - **Lists.** A list is read by `common/useList.ts` (NAV-09). The user list is paged on the server, 10 per page, with search and status filter (USR-42 to USR-44). Each tab keeps its search, filter and page while it shows the list; keeping them across a record and back arrives with [issue 152](https://github.com/MendesMat/ControlService/issues/152).

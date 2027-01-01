@@ -207,12 +207,28 @@ The paging rules (page and page size, limits, a page after the last) are API-17.
 | Question without a profile and without a display name | Esta pessoa vai conseguir entrar no sistema, mas não vai ver nenhuma tela até receber um perfil. |
 | Buttons | Cadastrar usuário / Cancelar / Voltar para a lista |
 
+## The user record on screen
+
+| ID | Rule |
+|---|---|
+| USR-49 | **Opening.** A click anywhere on the row of the list opens the record in the same tab (NAV-03), with the display name as a real link; Ctrl (or Cmd), Shift and middle click open it in another tab (NAV-04). The address is `#/gerenciamento/usuarios/{id}` (NAV-13); a user has no address for a copy. The tab and the title show the stored display name, and *"Usuário"* while it is being read or if the reading fails; then the screen shows the message of the error, *"Tentar de novo"* (not for a user that does not exist) and *"Voltar para a lista"*. |
+| USR-50 | **Changing.** The form of the registration, filled with the stored record: CPF, phones and CEP with their masks and the date as `dd/mm/aaaa` (CNV-07, CNV-21), without *"Senha temporária"*. *"Acesso ao sistema"* shows the account status: *"Situação: Ativo"*, or who deactivated and when, in Brasília time. The login is not suggested again (USR-14 is only for registering). *"Salvar usuário"* sends the whole record with the version that was read (CNV-12). After saving, the tab goes back to the updated list and the menu is read again (PERM-14). The tab is marked as changed while the form differs from what was read (NAV-07). If the profile options cannot be read, saving keeps the profiles the person had. On a conflict, CNV-14. The footer shows who created and changed the record (CNV-11). |
+| USR-51 | **Only to be seen.** For a Reader, with the message of PERM-11, and for anyone on the Admin, with the message of USR-28 instead: every field, the blood type and the profiles are disabled, and the only button is *"Voltar para a lista"*. The help below the fields and the *"Permissões"* link, which are for whoever fills the form in, are not shown; the explanations of the sections stay. The level that counts is the one of when the record was opened. |
+
+| Situation | Text |
+|---|---|
+| Title and tab while reading or if it fails | Usuário |
+| Save button | Salvar usuário |
+| Account status, active | Situação: Ativo |
+| Account status, deactivated | Situação: Desativado por *{nome}* em *{dd/mm/aaaa}* às *{hh:mm}* |
+| Help of the login in a stored record | Usado para entrar no sistema. |
+
 ## Users without a profile
 
 | ID | Rule |
 |---|---|
 | USR-21 | A user may have **no permission profile**. That equals `negado` on every screen: the person can sign in, but the menu is empty and the home screen shows *"Você ainda não tem acesso a nenhuma tela. Fale com o responsável pelo sistema."* This is useful to register someone before deciding what they may do. |
-| USR-22 | So that nobody forgets to choose a profile, saving a user without one asks for confirmation: **Salvar sem nenhum perfil?** *{Nome de exibição} vai conseguir entrar no sistema, mas não vai ver nenhuma tela até receber um perfil.* The options are **"Salvar sem perfil"** and **"Escolher um perfil"**, which goes back to the form. The list shows "Nenhum perfil" in the Perfis column. |
+| USR-22 | So that nobody forgets to choose a profile, saving a user without one asks for confirmation: **Salvar sem nenhum perfil?** *{Nome de exibição} vai conseguir entrar no sistema, mas não vai ver nenhuma tela até receber um perfil.* The options are **"Salvar sem perfil"** and **"Escolher um perfil"**, which goes back to the form. A deactivated user is saved without the question, since its text says the person will be able to sign in, which would not be true (USR-40). The list shows "Nenhum perfil" in the Perfis column. |
 
 ## The Admin system user
 
