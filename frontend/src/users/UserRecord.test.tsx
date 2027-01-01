@@ -233,7 +233,7 @@ const noAnswerText =
 // #151-T05
 test("offers to try again when the user is not read", async () => {
   const held = heldAnswer();
-  const { actor } = await openUsers({
+  const { actor, requests } = await openUsers({
     address: brunoAddress,
     reads: [held.answer, json(200, record())],
   });
@@ -242,6 +242,10 @@ test("offers to try again when the user is not read", async () => {
   expect(heading("Usuário")).toBeDefined();
   expect(screen.getByText("Carregando…")).toBeDefined();
 
+  // The tab may show before the user is asked for.
+  await waitFor(() =>
+    expect(requests.some(({ url }) => url === brunoUrl)).toBe(true),
+  );
   await held.arrive(networkFailure);
   expect(screen.getByRole("alert").textContent).toBe(noAnswerText);
   expect(tabNames()).toEqual(["Usuário"]);
