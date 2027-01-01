@@ -34,10 +34,13 @@ import "./users.css";
 type UserFormProps = ScreenProps & {
   /** The stored record; without it, a new one is registered. */
   record?: User;
+  /** Only to be seen: nothing is changed nor saved (USR-51). */
+  readOnly?: boolean;
 };
 
 export function RecordForm({
   record,
+  readOnly = false,
   isActive,
   canOpen,
   onOpenTab,
@@ -81,6 +84,7 @@ export function RecordForm({
     name: field,
     // The data is someone else's, so the browser does not fill it in.
     autoComplete: "off",
+    disabled: readOnly,
     error: errors[field],
     value: values[field],
     onChange: (event: { target: { value: string } }) =>
@@ -131,29 +135,43 @@ export function RecordForm({
         <Notice tone="error" message={refusedSummary(fieldCount)} />
       )}
       <form className="record-form stack" ref={form} onSubmit={submit}>
-        <PersonalSection bind={bind} bindMasked={bindMasked} />
-        <AccessSection bind={bind} onLoginTyped={typeLogin} isNew={!record} />
+        <PersonalSection
+          bind={bind}
+          bindMasked={bindMasked}
+          readOnly={readOnly}
+        />
+        <AccessSection
+          bind={bind}
+          onLoginTyped={typeLogin}
+          account={record}
+          readOnly={readOnly}
+        />
         <ContactSection bind={bind} bindMasked={bindMasked} />
         <EmergencySection bind={bind} bindMasked={bindMasked} />
         <ProfileChoices
           reading={profiles}
           chosen={selected}
           onChange={setChosen}
+          readOnly={readOnly}
         >
-          <PermissionsLink canOpen={canOpen} onOpenTab={onOpenTab} />
+          {!readOnly && (
+            <PermissionsLink canOpen={canOpen} onOpenTab={onOpenTab} />
+          )}
         </ProfileChoices>
         {failure && <Notice tone="error" message={failure} />}
         <div className="actions">
-          <Button type="submit" busy={isSaving}>
-            Cadastrar usuário
-          </Button>
+          {!readOnly && (
+            <Button type="submit" busy={isSaving}>
+              {record ? "Salvar usuário" : "Cadastrar usuário"}
+            </Button>
+          )}
           <Button
             type="button"
             variant="secondary"
             busy={isSaving}
             onClick={() => onNavigate({ kind: "list" })}
           >
-            Cancelar
+            {readOnly ? "Voltar para a lista" : "Cancelar"}
           </Button>
         </div>
       </form>

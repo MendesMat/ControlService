@@ -11,6 +11,7 @@ type ProfileChoicesProps = {
   };
   chosen: string[];
   onChange: (chosen: string[]) => void;
+  readOnly: boolean;
   /** What comes after the explanation of the profiles. */
   children?: ReactNode;
 };
@@ -20,6 +21,7 @@ export function ProfileChoices({
   reading: { list, failure, tryAgain },
   chosen,
   onChange,
+  readOnly,
   children,
 }: ProfileChoicesProps) {
   const titleId = useId();
@@ -47,6 +49,7 @@ export function ProfileChoices({
               key={profile.id}
               profile={profile}
               checked={chosen.includes(profile.id)}
+              disabled={readOnly}
               onToggle={(checked) =>
                 onChange(
                   checked
@@ -65,10 +68,12 @@ export function ProfileChoices({
 function ProfileChoice({
   profile,
   checked,
+  disabled,
   onToggle,
 }: {
   profile: ProfileOption;
   checked: boolean;
+  disabled: boolean;
   onToggle: (checked: boolean) => void;
 }) {
   return (
@@ -76,6 +81,7 @@ function ProfileChoice({
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(event) => onToggle(event.target.checked)}
       />
       <span>

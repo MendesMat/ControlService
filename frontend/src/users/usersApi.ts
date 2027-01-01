@@ -72,6 +72,9 @@ export type User = {
   login: string;
   email: string;
   status: "active" | "inactive";
+  isSystem: boolean;
+  deactivatedAt: string;
+  deactivatedByName: string;
   fullName: string;
   displayName: string;
   cpf: string;

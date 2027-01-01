@@ -1,8 +1,14 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
-import { type Answer, fakeApi, fakeRead, json } from "../testing/fakeApi";
+import {
+  type Answer,
+  fakeApi,
+  fakeRead,
+  json,
+  networkFailure,
+} from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
 import { me } from "../testing/menu";
@@ -130,6 +136,25 @@ const findBox = (name: string) =>
 
 const findLink = (name: string) => screen.findByRole("link", { name });
 
+/** An answer that arrives only when the test says so. */
+function heldAnswer() {
+  let resolve: (response: Response) => void;
+  let reject: (error: unknown) => void;
+  const response = new Promise<Response>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+
+  return {
+    answer: () => response,
+    arrive: async (answer: Answer) => {
+      await act(async () => {
+        await answer().then(resolve, reject);
+      });
+    },
+  };
+}
+
 // #151-T01
 test("opens the user in the same tab from the list", async () => {
   const { actor } = await openUsers();
@@ -150,3 +175,220 @@ test("opens the user in the same tab from the list", async () => {
   expect(box("Gerente").checked).toBe(false);
   expect(screen.queryByLabelText("Senha temporária")).toBeNull();
 });
+
+const newTabGestures: [string, (actor: UserEvent, link: Element) => unknown][] =
+  [
+    [
+      "Ctrl",
+      async (actor, link) => {
+        await actor.keyboard("{Control>}");
+        await actor.click(link);
+        await actor.keyboard("{/Control}");
+      },
+    ],
+    [
+      "Shift",
+      async (actor, link) => {
+        await actor.keyboard("{Shift>}");
+        await actor.click(link);
+        await actor.keyboard("{/Shift}");
+      },
+    ],
+    [
+      "the middle button",
+      (actor, link) => actor.pointer({ keys: "[MouseMiddle]", target: link }),
+    ],
+  ];
+
+// #151-T02
+test.each(newTabGestures)(
+  "opens the user in another tab with %s",
+  async (_, gesture) => {
+    const { actor } = await openUsers();
+
+    await gesture(actor, await findLink("Bruno Lima"));
+
+    await findBox("Vendedor");
+    expect(tabNames()).toEqual(["Usuários", "Bruno Lima"]);
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe(
+      "Bruno Lima",
+    );
+  },
+);
+
+// #151-T03
+test("opens the user by its address", async () => {
+  await openUsers({ address: brunoAddress });
+
+  await findBox("Vendedor");
+
+  expect(tabNames()).toEqual(["Bruno Lima"]);
+  expect(field("Nome completo").value).toBe("Bruno Alves Lima");
+});
+
+const noAnswerText =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+// #151-T05
+test("offers to try again when the user is not read", async () => {
+  const held = heldAnswer();
+  const { actor } = await openUsers({
+    address: brunoAddress,
+    reads: [held.answer, json(200, record())],
+  });
+
+  expect(tabNames()).toEqual(["Usuário"]);
+  expect(heading("Usuário")).toBeDefined();
+  expect(screen.getByText("Carregando…")).toBeDefined();
+
+  await held.arrive(networkFailure);
+  expect(screen.getByRole("alert").textContent).toBe(noAnswerText);
+  expect(tabNames()).toEqual(["Usuário"]);
+  expect(
+    screen.getByRole("button", { name: "Voltar para a lista" }),
+  ).toBeDefined();
+
+  await actor.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+  await findBox("Vendedor");
+  expect(tabNames()).toEqual(["Bruno Lima"]);
+});
+
+// #151-T06
+test("says that the user does not exist", async () => {
+  const notFound = json(404, {
+    code: "not_found",
+    message: "Registro não encontrado.",
+  });
+  const { actor } = await openUsers({
+    address: brunoAddress,
+    reads: [notFound],
+  });
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Registro não encontrado.",
+  );
+  expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+
+  await actor.click(
+    screen.getByRole("button", { name: "Voltar para a lista" }),
+  );
+
+  expect(heading("Usuários")).toBeDefined();
+});
+
+const openRecord = async (opening: Opening = {}) => {
+  const opened = await openUsers({ address: brunoAddress, ...opening });
+  await findBox("Vendedor");
+  return opened;
+};
+
+const admin = record({
+  displayName: "Admin",
+  fullName: "Administrador do sistema",
+  login: "admin",
+  isSystem: true,
+});
+
+// #151-T07
+test.each([
+  [{}, "Situação: Ativo"],
+  [
+    {
+      status: "inactive",
+      deactivatedAt: "2026-09-21T01:41:00Z",
+      deactivatedByName: "Ana Souza",
+    },
+    "Situação: Desativado por Ana Souza em 20/09/2026 às 22:41",
+  ],
+])("shows the status of the account: %s", async (changes, status) => {
+  await openRecord({ reads: [json(200, record(changes))] });
+
+  expect(screen.getByText(status)).toBeDefined();
+});
+
+const buttons = () =>
+  ["Salvar usuário", "Cancelar", "Voltar para a lista"].filter((name) =>
+    screen.queryByRole("button", { name }),
+  );
+
+// #151-T08
+test.each([
+  ["leitor", ["Voltar para a lista"]],
+  ["editor", ["Salvar usuário", "Cancelar"]],
+  ["gerenciador", ["Salvar usuário", "Cancelar"]],
+])("offers the buttons of the level: %s", async (level, offered) => {
+  await openRecord({ level });
+
+  expect(buttons()).toEqual(offered);
+});
+
+const readerNotice =
+  "Você pode consultar este cadastro, mas não alterar. Para mudar alguma informação, fale com quem tem acesso de Editor nesta tela.";
+
+const fieldsOfTheRecord = [
+  ["Nome completo", "Bruno Alves Lima"],
+  ["Nome de exibição", "Bruno Lima"],
+  ["CPF (opcional)", "529.982.247-25"],
+  ["RG (opcional)", "12.345.678-9"],
+  ["Data de nascimento (opcional)", "17/04/1990"],
+  ["Tipo sanguíneo (opcional)", "O+"],
+  ["Login", "bruno.lima"],
+  ["E-mail (opcional)", "bruno.lima@example.com"],
+  ["Telefone", "(21) 98765-4321"],
+  ["CEP", "20040-020"],
+  ["Rua", "Rua da Assembleia"],
+  ["Número", "10"],
+  ["Complemento", "sala 501"],
+  ["Bairro", "Centro"],
+  ["Cidade", "Rio de Janeiro"],
+  ["Nome do contato", "Marcos Lima"],
+  ["Parentesco", "irmão"],
+  ["Telefone do contato", "(21) 99876-5432"],
+];
+
+const helpTexts = [
+  /É como a pessoa aparece/,
+  /Usado para entrar no sistema/,
+  /Só para contato/,
+];
+
+function expectOnlyToBeSeen() {
+  for (const [name, value] of fieldsOfTheRecord) {
+    expect(field(name).value).toBe(value);
+    expect(field(name).disabled).toBe(true);
+  }
+  for (const name of ["Financeiro", "Gerente", "Vendedor"]) {
+    expect(box(name).disabled).toBe(true);
+  }
+  for (const help of helpTexts) expect(screen.queryByText(help)).toBeNull();
+  expect(screen.queryByRole("link", { name: "Permissões" })).toBeNull();
+}
+
+// #151-T09
+test("lets someone who only reads see the record", async () => {
+  await openRecord({ level: "leitor" });
+
+  expect(screen.getByText(readerNotice)).toBeDefined();
+  expectOnlyToBeSeen();
+});
+
+const adminMessage =
+  "O usuário Admin é do sistema e não pode ser alterado nem desativado.";
+
+// #151-T10
+test.each(["gerenciador", "leitor"])(
+  "protects the Admin from: %s",
+  async (level) => {
+    await openRecord({ level, reads: [json(200, admin)] });
+
+    expect(screen.getByText(adminMessage)).toBeDefined();
+    expect(screen.queryByText(readerNotice)).toBeNull();
+    for (const input of screen.getAllByRole("checkbox")) {
+      expect((input as HTMLInputElement).disabled).toBe(true);
+    }
+    expect(field("Nome completo").disabled).toBe(true);
+    expect(field("Tipo sanguíneo (opcional)").disabled).toBe(true);
+    expect(buttons()).toEqual(["Voltar para a lista"]);
+  },
+);

@@ -1,13 +1,16 @@
 import type { ChangeEvent } from "react";
 import { MaskedField } from "../common/MaskedField";
 import { TextField } from "../common/TextField";
+import { when } from "../common/when";
 import { SelectField } from "./SelectField";
 import type { UserField } from "./userForm";
+import type { User } from "./usersApi";
 
 /** What ties a field to the form: its value, its error and what changes it. */
 export type Bind = (field: UserField) => {
   name: UserField;
   autoComplete: string;
+  disabled: boolean;
   error?: string;
   value: string;
   onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
@@ -31,9 +34,12 @@ const withoutCorrection = {
 export function PersonalSection({
   bind,
   bindMasked,
+  readOnly,
 }: {
   bind: Bind;
   bindMasked: BindMasked;
+  /** The help of a field is for whoever fills it in (USR-51). */
+  readOnly: boolean;
 }) {
   return (
     <section className="card stack">
@@ -41,7 +47,11 @@ export function PersonalSection({
       <TextField label="Nome completo" {...bind("fullName")} />
       <TextField
         label="Nome de exibição"
-        hint="É como a pessoa aparece no sistema. Precisa ser diferente para cada pessoa. Ex.: Ana Souza."
+        hint={
+          readOnly
+            ? undefined
+            : "É como a pessoa aparece no sistema. Precisa ser diferente para cada pessoa. Ex.: Ana Souza."
+        }
         {...bind("displayName")}
       />
       <div className="field-row">
@@ -74,21 +84,28 @@ export function PersonalSection({
 export function AccessSection({
   bind,
   onLoginTyped,
-  isNew,
+  account,
+  readOnly,
 }: {
   bind: Bind;
   onLoginTyped: (value: string) => void;
-  isNew: boolean;
+  /** The stored record; without it, a new one is registered. */
+  account?: User;
+  readOnly: boolean;
 }) {
   const login = bind("login");
+  const loginHint = account
+    ? "Usado para entrar no sistema."
+    : "Usado para entrar no sistema. Sugerido a partir do nome completo.";
 
   return (
     <section className="card stack">
       <h2 className="section-title">Acesso ao sistema</h2>
+      {account && <p className="account-status">{statusOf(account)}</p>}
       <div className="field-row">
         <TextField
           label="Login"
-          hint="Usado para entrar no sistema. Sugerido a partir do nome completo."
+          hint={readOnly ? undefined : loginHint}
           {...withoutCorrection}
           {...login}
           onChange={(event) => {
@@ -96,7 +113,7 @@ export function AccessSection({
             login.onChange(event);
           }}
         />
-        {isNew && (
+        {!account && (
           <TextField
             label="Senha temporária"
             hint="Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
@@ -107,13 +124,24 @@ export function AccessSection({
       </div>
       <TextField
         label="E-mail (opcional)"
-        hint="Só para contato. Pode ser o mesmo de outra pessoa, como o e-mail de um setor."
+        hint={
+          readOnly
+            ? undefined
+            : "Só para contato. Pode ser o mesmo de outra pessoa, como o e-mail de um setor."
+        }
         inputMode="email"
         {...withoutCorrection}
         {...bind("email")}
       />
     </section>
   );
+}
+
+/** USR-50: whether the person may sign in and, if not, who stopped it and when. */
+function statusOf({ status, deactivatedByName, deactivatedAt }: User) {
+  if (status === "active") return "Situação: Ativo";
+
+  return `Situação: Desativado por ${deactivatedByName} ${when(deactivatedAt)}`;
 }
 
 export function ContactSection({

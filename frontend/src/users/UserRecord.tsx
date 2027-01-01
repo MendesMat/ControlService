@@ -1,5 +1,8 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { canEdit } from "../common/access";
+import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
+import { readerNotice } from "../common/readerNotice";
 import { RecordNotRead } from "../common/RecordNotRead";
 import type { ScreenProps } from "../common/screen";
 import { useRecord } from "../common/useRecord";
@@ -11,9 +14,14 @@ type UserRecordProps = ScreenProps & {
   onReadAgain: () => void;
 };
 
-/** An existing user (USR-49). */
+const systemMessage =
+  "O usuário Admin é do sistema e não pode ser alterado nem desativado.";
+
+/** An existing user (USR-49). The level counts when it is opened (USR-51). */
 export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
+  const [openedLevel] = useState(props.level);
   const { record: user, failure } = useRecord(getUser, id);
+  const canChange = canEdit(openedLevel) && !user?.isSystem;
 
   const nameTab = useEffectEvent(props.onTabNameChange);
   useEffect(() => nameTab(user?.displayName), [user?.displayName]);
@@ -22,7 +30,15 @@ export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
     <>
       <PageTitle>{user?.displayName ?? "Usuário"}</PageTitle>
       {user ? (
-        <RecordForm {...props} record={user} />
+        <>
+          {!canChange && (
+            <Notice
+              tone="info"
+              message={user.isSystem ? systemMessage : readerNotice}
+            />
+          )}
+          <RecordForm {...props} record={user} readOnly={!canChange} />
+        </>
       ) : (
         <RecordNotRead
           failure={failure}

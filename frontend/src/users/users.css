@@ -97,6 +97,19 @@
   accent-color: var(--ink);
 }
 
+/* As legible as the disabled fields around it (CNV-22). */
+.profile-choice input:disabled {
+  opacity: 1;
+}
+
+.profile-choice:has(input:disabled) {
+  cursor: default;
+}
+
+.account-status {
+  margin: 0;
+}
+
 .profile-description {
   display: block;
   color: var(--ink-muted);
