@@ -307,6 +307,11 @@ test("lets a reader only look at the profile", async () => {
 
   expect(screen.getByRole("status").textContent).toBe(readerNotice);
   expect(screen.queryByText(editorLead)).toBeNull();
+  expect(
+    screen.queryByText(
+      "Para cada tela abaixo, escolha um destes níveis. Telas novas começam como Negado.",
+    ),
+  ).toBeNull();
   expect(nameField().matches(":disabled")).toBe(true);
   expect(descriptionField().matches(":disabled")).toBe(true);
   for (const radio of screen.getAllByRole("radio")) {
