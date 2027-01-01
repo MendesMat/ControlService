@@ -30,6 +30,8 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         {...inputProps}
+        // An example looks like content, or like an invitation to type (CNV-22).
+        placeholder={inputProps.disabled ? undefined : inputProps.placeholder}
       />
       {hint && (
         <p className="field-hint" id={hintId}>
