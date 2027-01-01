@@ -1,4 +1,8 @@
-import { getWithSession, postWithSession } from "../common/session";
+import {
+  getWithSession,
+  postWithSession,
+  putWithSession,
+} from "../common/session";
 import type { requestOf } from "./userForm";
 
 export type UserSummary = {
@@ -75,6 +79,10 @@ export type User = {
   isSystem: boolean;
   deactivatedAt: string;
   deactivatedByName: string;
+  createdAt: string;
+  createdByName: string;
+  updatedAt: string;
+  updatedByName: string;
   fullName: string;
   displayName: string;
   cpf: string;
@@ -91,6 +99,17 @@ export function getUser(id: string) {
   return getWithSession<User>(`/api/v1/users/${id}`);
 }
 
-export function createUser(data: ReturnType<typeof requestOf>) {
+type UserData = ReturnType<typeof requestOf>;
+
+export function createUser(data: UserData & { temporaryPassword: string }) {
   return postWithSession<{ displayName: string }>("/api/v1/users", data);
+}
+
+/** Replaces the whole record, if it is still the version that was read (CNV-12). */
+export function updateUser(id: string, data: UserData, version: string) {
+  return putWithSession<{ displayName: string }>(
+    `/api/v1/users/${id}`,
+    data,
+    version,
+  );
 }

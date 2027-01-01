@@ -102,6 +102,5 @@ export function requestOf(values: UserValues, profileIds: string[]) {
       phone: digitsOf(values["emergencyContact.phone"]),
     },
     profileIds,
-    temporaryPassword: values.temporaryPassword,
   };
 }

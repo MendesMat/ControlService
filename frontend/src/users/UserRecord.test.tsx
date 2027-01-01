@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { App } from "../App";
@@ -8,6 +8,7 @@ import {
   fakeRead,
   json,
   networkFailure,
+  type SentRequest,
 } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
@@ -392,3 +393,213 @@ test.each(["gerenciador", "leitor"])(
     expect(buttons()).toEqual(["Voltar para a lista"]);
   },
 );
+
+const puts = (requests: SentRequest[]) =>
+  requests.filter(({ method }) => method === "PUT");
+
+const saved = (changes: Record<string, unknown> = {}) =>
+  json(200, record(changes));
+
+const save = (actor: UserEvent) =>
+  actor.click(screen.getByRole("button", { name: "Salvar usuário" }));
+
+const replace = async (actor: UserEvent, name: string, value: string) => {
+  await actor.clear(field(name));
+  await actor.type(field(name), value);
+};
+
+// #151-T11
+test("saves the changes with the version that was read", async () => {
+  const { actor, requests } = await openRecord({
+    answers: [saved({ displayName: "Bruno Alves" })],
+  });
+  const menuReads = () =>
+    requests.filter(({ url }) => url === "/api/v1/me").length;
+  const readBefore = menuReads();
+
+  await replace(actor, "Nome de exibição", "Bruno Alves");
+  await save(actor);
+
+  expect(
+    await screen.findByText("Cadastro de Bruno Alves salvo."),
+  ).toBeDefined();
+  expect(heading("Usuários")).toBeDefined();
+  expect(puts(requests)).toHaveLength(1);
+  const [{ url, headers, body }] = puts(requests);
+  expect(url).toBe(brunoUrl);
+  expect(headers.get("If-Match")).toBe('"742"');
+  expect(body).toEqual({
+    login: "bruno.lima",
+    email: "bruno.lima@example.com",
+    fullName: "Bruno Alves Lima",
+    displayName: "Bruno Alves",
+    cpf: "52998224725",
+    rg: "12.345.678-9",
+    birthDate: "1990-04-17",
+    bloodType: "O+",
+    phone: "21987654321",
+    address: record().address,
+    emergencyContact: record().emergencyContact,
+    profileIds: ["p-financeiro", "p-vendedor"],
+  });
+  await waitFor(() => expect(menuReads()).toBeGreaterThan(readBefore));
+});
+
+// #151-T12
+test("marks the tab only while the record differs from the stored one", async () => {
+  const { actor } = await openRecord();
+  expect(tabNames()).toEqual(["Bruno Lima"]);
+
+  await actor.click(box("Financeiro"));
+  expect(tabNames()).toEqual(["Bruno Lima (não salvo)"]);
+
+  await actor.click(box("Financeiro"));
+  expect(tabNames()).toEqual(["Bruno Lima"]);
+});
+
+// #151-T13
+test("keeps the login when the full name changes", async () => {
+  const { actor, requests } = await openRecord();
+
+  await replace(actor, "Nome completo", "Bruno Souza");
+  await act(() => new Promise((done) => setTimeout(done, 400)));
+
+  expect(
+    requests.filter(({ url }) => url === "/api/v1/users/login-suggestion"),
+  ).toEqual([]);
+  expect(field("Login").value).toBe("bruno.lima");
+});
+
+const uncheckAll = async (actor: UserEvent) => {
+  await actor.click(box("Financeiro"));
+  await actor.click(box("Vendedor"));
+};
+
+// #151-T14
+test("asks before saving an active user without a profile", async () => {
+  const { actor, requests } = await openRecord({ answers: [saved()] });
+
+  await uncheckAll(actor);
+  await save(actor);
+
+  expect(
+    screen.getByRole("dialog", { name: "Salvar sem nenhum perfil?" }),
+  ).toBeDefined();
+  expect(puts(requests)).toEqual([]);
+
+  await actor.click(screen.getByRole("button", { name: "Salvar sem perfil" }));
+
+  await screen.findByText("Cadastro de Bruno Lima salvo.");
+  expect(puts(requests)).toHaveLength(1);
+});
+
+// #151-T14
+test("saves a deactivated user without a profile at once", async () => {
+  const { actor, requests } = await openRecord({
+    reads: [
+      json(
+        200,
+        record({
+          status: "inactive",
+          deactivatedAt: "2026-09-21T01:41:00Z",
+          deactivatedByName: "Ana Souza",
+        }),
+      ),
+    ],
+    answers: [saved()],
+  });
+
+  await uncheckAll(actor);
+  await save(actor);
+
+  await screen.findByText("Cadastro de Bruno Lima salvo.");
+  expect(puts(requests)).toMatchObject([{ body: { profileIds: [] } }]);
+});
+
+// #151-T15
+test("keeps the profiles when the options are not read", async () => {
+  const { actor, requests } = await openUsers({
+    address: brunoAddress,
+    answers: [saved()],
+  });
+  fakeRead(profilesUrl, networkFailure);
+  await screen.findByDisplayValue("Bruno Alves Lima");
+
+  await save(actor);
+
+  await screen.findByText("Cadastro de Bruno Lima salvo.");
+  expect(puts(requests)).toMatchObject([
+    { body: { profileIds: ["p-financeiro", "p-vendedor"] } },
+  ]);
+});
+
+const createdLine = "Criado por Admin em 12/09/2026 às 09:58";
+const changedLine = "Última alteração por Ana Souza em 20/09/2026 às 14:41";
+
+// #151-T16
+test("shows who created and who changed the record", async () => {
+  await openRecord();
+
+  expect(screen.getByText(createdLine)).toBeDefined();
+  expect(screen.getByText(changedLine)).toBeDefined();
+});
+
+// #151-T16
+test("has no authorship in a new record", async () => {
+  await openUsers({ address: `${listAddress}/novo` });
+
+  await findBox("Vendedor");
+
+  expect(screen.queryByText(/Criado por/)).toBeNull();
+});
+
+const conflictMessage =
+  "Este cadastro foi alterado por Bruno Lima enquanto você editava. Recarregue para ver a versão atual.";
+const conflict = json(409, {
+  code: "concurrency_conflict",
+  message: conflictMessage,
+});
+
+const saveIntoConflict = async (...answers: Answer[]) => {
+  const opened = await openRecord({
+    answers: [conflict, ...answers],
+    reads: [
+      json(200, record()),
+      json(200, record({ displayName: "Bruno Souza", version: "800" })),
+    ],
+  });
+  await replace(opened.actor, "Nome de exibição", "Bruno Alves");
+  await save(opened.actor);
+  await screen.findByRole("dialog", {
+    name: "Outra pessoa alterou este cadastro",
+  });
+  return opened;
+};
+
+// #151-T17
+test("warns that someone else changed the user", async () => {
+  const { actor } = await saveIntoConflict();
+
+  expect(within(screen.getByRole("dialog")).getByText(conflictMessage));
+  await actor.click(screen.getByRole("button", { name: "Continuar aqui" }));
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(field("Nome de exibição").value).toBe("Bruno Alves");
+  expect(tabNames()).toEqual(["Bruno Lima (não salvo)"]);
+});
+
+// #151-T18
+test("shows the current version when reloading", async () => {
+  const { actor, requests } = await saveIntoConflict(saved());
+
+  await actor.click(screen.getByRole("button", { name: "Recarregar" }));
+
+  await findBox("Vendedor");
+  expect(field("Nome de exibição").value).toBe("Bruno Souza");
+  expect(tabNames()).toEqual(["Bruno Souza"]);
+
+  await save(actor);
+
+  await screen.findByText("Cadastro de Bruno Lima salvo.");
+  expect(puts(requests)[1].headers.get("If-Match")).toBe('"800"');
+});

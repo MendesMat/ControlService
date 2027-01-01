@@ -1,7 +1,8 @@
 import { type FormEvent, useRef, useState } from "react";
 import { Button } from "../common/Button";
 import { ConfirmDialog } from "../common/ConfirmDialog";
-import { isRefusedFields } from "../common/ApiError";
+import { ConflictDialog } from "../common/ConflictDialog";
+import { isConflict, isRefusedFields } from "../common/ApiError";
 import { errorMessage } from "../common/errorMessage";
 import { Notice } from "../common/Notice";
 import { refusedSummary } from "../common/refusedFields";
@@ -27,7 +28,7 @@ import {
   EmergencySection,
   PersonalSection,
 } from "./UserSections";
-import { createUser, listProfiles, type User } from "./usersApi";
+import { createUser, listProfiles, updateUser, type User } from "./usersApi";
 import "../common/form.css";
 import "./users.css";
 
@@ -36,11 +37,14 @@ type UserFormProps = ScreenProps & {
   record?: User;
   /** Only to be seen: nothing is changed nor saved (USR-51). */
   readOnly?: boolean;
+  /** Discards what was typed and shows the current version of the record (CNV-14). */
+  onReload?: () => void;
 };
 
 export function RecordForm({
   record,
   readOnly = false,
+  onReload,
   isActive,
   canOpen,
   onOpenTab,
@@ -57,15 +61,18 @@ export function RecordForm({
   const [chosen, setChosen] = useState(initial.profileIds);
   const [errors, setErrors] = useState<UserErrors>({});
   const [failure, setFailure] = useState("");
+  const [conflict, setConflict] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const profiles = useList(listProfiles, isActive);
   // USR-47: a profile that no longer exists leaves the choice.
-  const selected = profiles.list
-    ? chosen.filter((id) => profiles.list!.some((profile) => profile.id === id))
-    : chosen;
+  const stillThere = (ids: string[]) =>
+    profiles.list
+      ? ids.filter((id) => profiles.list!.some((profile) => profile.id === id))
+      : ids;
+  const selected = stillThere(chosen);
   const isDirty =
-    selected.join() !== initial.profileIds.join() ||
+    !isSameChoice(selected, stillThere(initial.profileIds)) ||
     screenOrder.some((field) => values[field] !== initial.values[field]);
   useFormState({ isDirty, isBusy: isSaving }, onFormStateChange);
   const [isAskingAboutProfiles, setIsAskingAboutProfiles] = useState(false);
@@ -76,7 +83,8 @@ export function RecordForm({
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  const typeLogin = useLoginSuggestion(values.fullName, (login) =>
+  // USR-14: only a new record gets a suggested login.
+  const typeLogin = useLoginSuggestion(record ? "" : values.fullName, (login) =>
     change("login", login),
   );
 
@@ -98,22 +106,35 @@ export function RecordForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    // USR-22: asked at each attempt.
-    if (selected.length === 0) return setIsAskingAboutProfiles(true);
-    register();
+    // USR-22: asked at each attempt. A deactivated person cannot sign in, so there is nothing
+    // to ask about them.
+    if (selected.length === 0 && record?.status !== "inactive") {
+      return setIsAskingAboutProfiles(true);
+    }
+    save();
   }
 
-  async function register() {
+  async function store() {
+    const data = requestOf(values, selected);
+    if (record) {
+      const saved = await updateUser(record.id, data, record.version);
+      return `Cadastro de ${saved.displayName} salvo.`;
+    }
+
+    const { temporaryPassword } = values;
+    const saved = await createUser({ ...data, temporaryPassword });
+    return `Cadastro de ${saved.displayName} criado. Passe a senha temporária para a pessoa: ela vai criar a própria senha ao entrar.`;
+  }
+
+  async function save() {
     setIsAskingAboutProfiles(false);
     setFailure("");
     setIsSaving(true);
     try {
-      const saved = await createUser(requestOf(values, selected));
-      onSaved(
-        `Cadastro de ${saved.displayName} criado. Passe a senha temporária para a pessoa: ela vai criar a própria senha ao entrar.`,
-      );
+      onSaved(await store());
     } catch (error) {
       setIsSaving(false);
+      if (isConflict(error)) return setConflict(error.message);
       if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       showRefused(error.details.fields!);
     }
@@ -182,12 +203,26 @@ export function RecordForm({
           discardLabel="Salvar sem perfil"
           discardVariant="primary"
           onKeep={() => setIsAskingAboutProfiles(false)}
-          onDiscard={register}
+          onDiscard={save}
         >
           {values.displayName.trim() || "Esta pessoa"} vai conseguir entrar no
           sistema, mas não vai ver nenhuma tela até receber um perfil.
         </ConfirmDialog>
       )}
+      {isActive && conflict && (
+        <ConflictDialog
+          message={conflict}
+          onContinue={() => setConflict("")}
+          onReload={() => onReload?.()}
+        />
+      )}
     </>
+  );
+}
+
+/** The order in which the boxes were marked does not matter. */
+function isSameChoice(chosen: string[], stored: string[]) {
+  return (
+    chosen.length === stored.length && stored.every((id) => chosen.includes(id))
   );
 }

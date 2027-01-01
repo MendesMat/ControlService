@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { canEdit } from "../common/access";
+import { Authorship } from "../common/Authorship";
 import { Notice } from "../common/Notice";
 import { PageTitle } from "../common/PageTitle";
 import { readerNotice } from "../common/readerNotice";
@@ -37,7 +38,15 @@ export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
               message={user.isSystem ? systemMessage : readerNotice}
             />
           )}
-          <RecordForm {...props} record={user} readOnly={!canChange} />
+          <div className="record-form stack">
+            <RecordForm
+              {...props}
+              record={user}
+              readOnly={!canChange}
+              onReload={onReadAgain}
+            />
+            <Authorship {...user} />
+          </div>
         </>
       ) : (
         <RecordNotRead
