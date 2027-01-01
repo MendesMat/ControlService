@@ -87,6 +87,11 @@ code {
   border-radius: var(--radius-control);
 }
 
+/* The browser's own color does not follow the theme. */
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
 /* A record only to be seen (CNV-22). The border tells it apart: the two grounds are alike in the dark. */
 .input:disabled {
   background: var(--bg);
