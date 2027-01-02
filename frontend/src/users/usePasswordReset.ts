@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isRefusedFields } from "../common/ApiError";
 import { resetUserPassword, type User } from "./usersApi";
 
 /**
@@ -10,21 +11,35 @@ export function usePasswordReset(user: User | undefined) {
   const [password, setPassword] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [done, setDone] = useState("");
+  const [fieldError, setFieldError] = useState("");
 
   function open() {
     setPassword("");
     setDone("");
+    setFieldError("");
     setIsOpen(true);
   }
 
   async function send() {
     setIsSending(true);
-    await resetUserPassword(user!.id, password);
-    setIsSending(false);
+    try {
+      await resetUserPassword(user!.id, password);
+    } catch (error) {
+      if (!isRefusedFields(error)) throw error;
+      return setFieldError(error.details.fields!.temporaryPassword!);
+    } finally {
+      setIsSending(false);
+    }
     setIsOpen(false);
     setDone(
       `Senha temporária de ${user!.displayName} definida. A pessoa vai criar a própria senha ao entrar.`,
     );
+  }
+
+  function type(value: string) {
+    setPassword(value);
+    // CNV-18: the message goes as soon as its field changes.
+    setFieldError("");
   }
 
   return {
@@ -32,7 +47,8 @@ export function usePasswordReset(user: User | undefined) {
     open,
     close: () => setIsOpen(false),
     password,
-    type: setPassword,
+    type,
+    fieldError,
     send,
     isSending,
     done,

@@ -312,3 +312,37 @@ test("sets the temporary password without touching the record", async () => {
   expect(field("Rua").value).toBe("Rua da Assembleia Nova");
   expect(tabNames()).toEqual(["Bruno Lima (não salvo)"]);
 });
+
+const tooShort = "A senha precisa ter pelo menos 8 caracteres.";
+
+const sendPassword = async (actor: UserEvent, password: string) => {
+  await actor.type(field("Senha temporária"), password);
+  await answerDialog(actor, "Redefinir senha");
+};
+
+// #204-T13
+test("shows the error below the temporary password", async () => {
+  const { actor } = await openReset({
+    answers: [
+      json(400, {
+        code: "validation_failed",
+        message: "Dados inválidos.",
+        errors: { temporaryPassword: [tooShort] },
+      }),
+    ],
+  });
+
+  await sendPassword(actor, "curta");
+
+  const message = await within(dialogOfReset()).findByText(tooShort);
+  const input = field("Senha temporária");
+  expect(input.getAttribute("aria-describedby")).toContain(message.id);
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  expect(document.activeElement).toBe(input);
+  expect(input.value).toBe("curta");
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  await actor.type(input, "x");
+
+  expect(screen.queryByText(tooShort)).toBeNull();
+});

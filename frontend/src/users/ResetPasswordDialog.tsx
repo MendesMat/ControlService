@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useRef } from "react";
+import { type FormEvent, useEffect, useId, useRef } from "react";
 import { Button } from "../common/Button";
 import { Dialog } from "../common/Dialog";
 import { TextField } from "../common/TextField";
@@ -13,6 +13,11 @@ type ResetPasswordDialogProps = {
 export function ResetPasswordDialog({ name, reset }: ResetPasswordDialogProps) {
   const textId = useId();
   const password = useRef<HTMLInputElement>(null);
+
+  // CNV-18: the field to fix takes the focus.
+  useEffect(() => {
+    if (reset.fieldError) password.current!.focus();
+  }, [reset.fieldError]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -38,6 +43,7 @@ export function ResetPasswordDialog({ name, reset }: ResetPasswordDialogProps) {
           spellCheck={false}
           ref={password}
           value={reset.password}
+          error={reset.fieldError}
           onChange={(event) => reset.type(event.target.value)}
         />
         <div className="actions">
