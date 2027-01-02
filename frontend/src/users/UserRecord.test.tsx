@@ -1,10 +1,8 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { type UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { App } from "../App";
 import {
   type Answer,
-  fakeApi,
   fakeRead,
   json,
   networkFailure,
@@ -13,148 +11,36 @@ import {
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeLocks } from "../testing/fakeLocks";
 import { me } from "../testing/menu";
-import { session } from "../testing/system";
+import {
+  listAddress,
+  profilesUrl,
+  brunoUrl,
+  brunoAddress,
+  openUsers,
+  profiles,
+  record,
+  tabNames,
+  heading,
+  field,
+  box,
+  findBox,
+  findLink,
+  heldAnswer,
+  openRecord,
+  admin,
+  saved,
+  save,
+  replace,
+  conflictMessage,
+  conflict,
+  type Opening,
+} from "../testing/userRecord";
 
 beforeEach(() => {
   fakeLocks();
   fakeDevice();
   localStorage.clear();
 });
-
-const listAddress = "#/gerenciamento/usuarios";
-const profilesUrl = "/api/v1/permission-profiles";
-const searchUrl = "/api/v1/users/search";
-const brunoId = "0192f1a3-9e2b-7c4d-8a1f-3b5c7d9e1f20";
-const brunoUrl = `/api/v1/users/${brunoId}`;
-const brunoAddress = `${listAddress}/${brunoId}`;
-
-const profile = (id: string, name: string) => ({
-  id,
-  name,
-  description: "",
-  isSystem: false,
-});
-
-const profiles = [
-  profile("p-financeiro", "Financeiro"),
-  profile("p-gerente", "Gerente"),
-  profile("p-vendedor", "Vendedor"),
-];
-
-const record = (changes: Record<string, unknown> = {}) => ({
-  id: brunoId,
-  login: "bruno.lima",
-  email: "bruno.lima@example.com",
-  status: "active",
-  isSystem: false,
-  deactivatedAt: "",
-  deactivatedByName: "",
-  fullName: "Bruno Alves Lima",
-  displayName: "Bruno Lima",
-  cpf: "52998224725",
-  rg: "12.345.678-9",
-  birthDate: "1990-04-17",
-  bloodType: "O+",
-  phone: "21987654321",
-  address: {
-    cep: "20040020",
-    street: "Rua da Assembleia",
-    number: "10",
-    complement: "sala 501",
-    district: "Centro",
-    city: "Rio de Janeiro",
-  },
-  emergencyContact: {
-    name: "Marcos Lima",
-    relationship: "irmão",
-    phone: "21998765432",
-  },
-  profileIds: ["p-financeiro", "p-vendedor"],
-  createdAt: "2026-09-12T12:58:00Z",
-  createdByName: "Admin",
-  updatedAt: "2026-09-20T17:41:00Z",
-  updatedByName: "Ana Souza",
-  version: "742",
-  ...changes,
-});
-
-const summary = {
-  id: brunoId,
-  login: "bruno.lima",
-  displayName: "Bruno Lima",
-  fullName: "Bruno Alves Lima",
-  status: "active",
-  isSystem: false,
-  profileNames: ["Financeiro", "Vendedor"],
-};
-
-type Opening = {
-  address?: string;
-  level?: string;
-  /** What reading the user answers, in order. */
-  reads?: Answer[];
-  /** The answers to what is sent, in order. */
-  answers?: Answer[];
-};
-
-async function openUsers({
-  address = listAddress,
-  level = "editor",
-  reads = [json(200, record())],
-  answers = [],
-}: Opening = {}) {
-  history.replaceState(null, "", address);
-  const requests = fakeApi(session(), ...answers);
-  fakeRead(
-    "/api/v1/me",
-    json(200, me("Ana Souza", { "gerenciamento/usuarios": level })),
-  );
-  fakeRead(
-    searchUrl,
-    json(200, { items: [summary], page: 1, pageSize: 10, totalCount: 1 }),
-  );
-  fakeRead(profilesUrl, json(200, profiles));
-  fakeRead(brunoUrl, ...reads);
-  const actor = userEvent.setup();
-  render(<App />);
-  await screen.findByRole("tab");
-  return { actor, requests };
-}
-
-const tabNames = () =>
-  screen.queryAllByRole("tab").map((tab) => tab.textContent);
-
-const heading = (name: string) =>
-  screen.getByRole("heading", { level: 1, name });
-
-const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
-
-const box = (name: string) =>
-  screen.getByRole<HTMLInputElement>("checkbox", { name: new RegExp(name) });
-
-const findBox = (name: string) =>
-  screen.findByRole("checkbox", { name: new RegExp(name) });
-
-const findLink = (name: string) => screen.findByRole("link", { name });
-
-/** An answer that arrives only when the test says so. */
-function heldAnswer() {
-  let resolve: (response: Response) => void;
-  let reject: (error: unknown) => void;
-  const response = new Promise<Response>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-
-  return {
-    answer: () => response,
-    arrive: async (answer: Answer) => {
-      await act(async () => {
-        await answer().then(resolve, reject);
-      });
-    },
-  };
-}
 
 // #151-T01
 test("opens the user in the same tab from the list", async () => {
@@ -282,19 +168,6 @@ test("says that the user does not exist", async () => {
   expect(heading("Usuários")).toBeDefined();
 });
 
-const openRecord = async (opening: Opening = {}) => {
-  const opened = await openUsers({ address: brunoAddress, ...opening });
-  await findBox("Vendedor");
-  return opened;
-};
-
-const admin = record({
-  displayName: "Admin",
-  fullName: "Administrador do sistema",
-  login: "admin",
-  isSystem: true,
-});
-
 // #151-T07
 test.each([
   [{}, "Situação: Ativo"],
@@ -400,17 +273,6 @@ test.each(["gerenciador", "leitor"])(
 
 const puts = (requests: SentRequest[]) =>
   requests.filter(({ method }) => method === "PUT");
-
-const saved = (changes: Record<string, unknown> = {}) =>
-  json(200, record(changes));
-
-const save = (actor: UserEvent) =>
-  actor.click(screen.getByRole("button", { name: "Salvar usuário" }));
-
-const replace = async (actor: UserEvent, name: string, value: string) => {
-  await actor.clear(field(name));
-  await actor.type(field(name), value);
-};
 
 // #151-T11
 test("saves the changes with the version that was read", async () => {
@@ -555,13 +417,6 @@ test("has no authorship in a new record", async () => {
   await findBox("Vendedor");
 
   expect(screen.queryByText(/Criado por/)).toBeNull();
-});
-
-const conflictMessage =
-  "Este cadastro foi alterado por Bruno Lima enquanto você editava. Recarregue para ver a versão atual.";
-const conflict = json(409, {
-  code: "concurrency_conflict",
-  message: conflictMessage,
 });
 
 const saveIntoConflict = async (...answers: Answer[]) => {
