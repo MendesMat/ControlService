@@ -3,6 +3,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import {
   json,
+  networkFailure,
   noAnswerYet,
   noContent,
   type SentRequest,
@@ -345,4 +346,25 @@ test("shows the error below the temporary password", async () => {
   await actor.type(input, "x");
 
   expect(screen.queryByText(tooShort)).toBeNull();
+});
+
+const noAnswerText =
+  "Não foi possível concluir agora. Verifique a internet e tente de novo.";
+
+// #204-T14
+test("shows in the window why the password was not set", async () => {
+  const { actor, requests } = await openReset({
+    answers: [networkFailure, noContent],
+  });
+
+  await sendPassword(actor, "senha-temporaria-1");
+
+  const alert = await within(dialogOfReset()).findByRole("alert");
+  expect(alert.textContent).toBe(noAnswerText);
+  expect(field("Senha temporária").value).toBe("senha-temporaria-1");
+
+  await answerDialog(actor, "Redefinir senha");
+
+  expect(await screen.findByText(resetDoneMessage)).toBeDefined();
+  expect(posts(requests, "reset-password")).toHaveLength(2);
 });

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isRefusedFields } from "../common/ApiError";
+import { errorMessage } from "../common/errorMessage";
 import { resetUserPassword, type User } from "./usersApi";
 
 /**
@@ -12,20 +13,23 @@ export function usePasswordReset(user: User | undefined) {
   const [isSending, setIsSending] = useState(false);
   const [done, setDone] = useState("");
   const [fieldError, setFieldError] = useState("");
+  const [failure, setFailure] = useState("");
 
   function open() {
     setPassword("");
     setDone("");
     setFieldError("");
+    setFailure("");
     setIsOpen(true);
   }
 
   async function send() {
+    setFailure("");
     setIsSending(true);
     try {
       await resetUserPassword(user!.id, password);
     } catch (error) {
-      if (!isRefusedFields(error)) throw error;
+      if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       return setFieldError(error.details.fields!.temporaryPassword!);
     } finally {
       setIsSending(false);
@@ -49,6 +53,7 @@ export function usePasswordReset(user: User | undefined) {
     password,
     type,
     fieldError,
+    failure,
     send,
     isSending,
     done,

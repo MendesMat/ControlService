@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useRef } from "react";
 import { Button } from "../common/Button";
 import { Dialog } from "../common/Dialog";
+import { Notice } from "../common/Notice";
 import { TextField } from "../common/TextField";
 import type { PasswordReset } from "./usePasswordReset";
 
@@ -46,6 +47,7 @@ export function ResetPasswordDialog({ name, reset }: ResetPasswordDialogProps) {
           error={reset.fieldError}
           onChange={(event) => reset.type(event.target.value)}
         />
+        {reset.failure && <Notice tone="error" message={reset.failure} />}
         <div className="actions">
           <Button type="button" variant="secondary" onClick={reset.close}>
             Cancelar
