@@ -490,3 +490,18 @@ test("goes back to the field when the same password is refused again", async () 
     expect(document.activeElement).toBe(field("Senha temporária")),
   );
 });
+
+// #204-T21
+test("does not show an old failure next to the password that was set", async () => {
+  const { actor } = await openManaged({
+    answers: [networkFailure, noContent],
+  });
+  await press(actor, "Salvar usuário");
+  await screen.findByText(noAnswerText);
+
+  await press(actor, "Redefinir senha");
+  await sendPassword(actor, "senha-temporaria-1");
+
+  expect(await screen.findByText(resetDoneMessage)).toBeDefined();
+  expect(screen.queryByText(noAnswerText)).toBeNull();
+});

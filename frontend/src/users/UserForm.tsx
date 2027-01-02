@@ -158,6 +158,12 @@ export function UserForm({
     }
   }
 
+  function openPasswordReset() {
+    // Like every other action, it starts without the failure of the one before.
+    setFailure("");
+    passwordReset.open();
+  }
+
   /** CNV-18: each message below its field, and the first of them, on screen, takes the focus. */
   function showRefused(found: UserErrors) {
     setErrors(found);
@@ -221,7 +227,7 @@ export function UserForm({
           {canManage && record && (
             <AccountActions
               busy={isSending}
-              onResetPassword={passwordReset.open}
+              onResetPassword={openPasswordReset}
               statusChange={statusChange}
             />
           )}
