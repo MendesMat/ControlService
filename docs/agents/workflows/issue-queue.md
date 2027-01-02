@@ -150,3 +150,4 @@ Issues of **M2: Front-end connected to the API** that do not serve its goal, and
 | #154 | Maintenance that cannot wait: a test that depends on the order can turn CI red on a pull request with no defect, which blocks the merge |
 | #191 | Maintenance that cannot wait: a test that checks the focus without waiting for it fails now and then, and can block the merge of a pull request with no defect |
 | #161 | Maintenance that cannot wait: Aspire 13.6 is out of support, and issue 141 may change the same AppHost |
+| #206 | Maintenance that cannot wait: older front-end tests that do not wait, or come close to the time limit, can turn CI red on a pull request with no defect, which blocks the merge |
