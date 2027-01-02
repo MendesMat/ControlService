@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { NoticeProps } from "../common/Notice";
 import { type FormState, pathOf, type View } from "../common/screen";
+import { readPlace } from "./place";
 import type { Route } from "./routes";
 
 /** One screen the person went through inside a tab. */
@@ -8,8 +9,8 @@ export type Entry = {
   view: View;
   /** The name of the open record, once the screen has read it. */
   recordName?: string;
-  /** Where the page was when the screen was left; without it, at the top (NAV-20). */
-  scroll?: number;
+  /** Where the screen was left, as `place.ts` counts it; without it, at the top (NAV-20). */
+  place?: number;
 };
 
 export type Tab = {
@@ -66,12 +67,12 @@ const list: View = { kind: "list" };
 export const currentOf = ({ entries }: Tab) => entries[entries.length - 1];
 
 /** Keeps where the page is on the screen being seen, which is about to be left (NAV-20). */
-function keptPlace(tabs: Tabs, scroll: number): Tabs {
+function keptPlace(tabs: Tabs, place?: number): Tabs {
   const open = tabs.open.map((tab) =>
     tab.id === tabs.activeId
       ? {
           ...tab,
-          entries: [...tab.entries.slice(0, -1), { ...currentOf(tab), scroll }],
+          entries: [...tab.entries.slice(0, -1), { ...currentOf(tab), place }],
         }
       : tab,
   );
@@ -163,10 +164,16 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     latestActiveId.current = tabs.activeId;
   }, [tabs.activeId]);
 
+  /** Of the tab being seen, read while its screen is still on the page. */
+  function placeSeen() {
+    const id = latestActiveId.current;
+    return id === null ? undefined : readPlace(id);
+  }
+
   /** To be called before what is being seen changes, while it is still on the page. */
   function leave() {
-    const scroll = window.scrollY;
-    setTabs((current) => keptPlace(current, scroll));
+    const place = placeSeen();
+    setTabs((current) => keptPlace(current, place));
     onChange();
   }
 
@@ -174,7 +181,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
   function follow(route: Route) {
     let next = followed(tabs, route);
     if (next.activeId !== tabs.activeId) {
-      next = followed(keptPlace(tabs, window.scrollY), route);
+      next = followed(keptPlace(tabs, placeSeen()), route);
       onChange();
     }
     setTabs(next);
@@ -222,7 +229,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
       const shown = before[before.length - 1];
       // A record is read again, so it starts at the top; only the list returns to its place.
       if (shown.view.kind === "list") return before;
-      return [...before.slice(0, -1), { ...shown, scroll: 0 }];
+      return [...before.slice(0, -1), { ...shown, place: undefined }];
     });
   }
 
@@ -258,7 +265,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
       });
       // The message is at the top, so the page goes there.
       const back = withEntries(saved, id, (entries) =>
-        visited(entries, list).map((entry) => ({ ...entry, scroll: 0 })),
+        visited(entries, list).map((entry) => ({ ...entry, place: undefined })),
       );
       return isSeen ? { ...back, focusRequest: { on: "title" } } : back;
     });

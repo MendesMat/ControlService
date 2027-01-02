@@ -361,7 +361,25 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await page.EvaluateAsync("() => window.scrollTo(0, document.documentElement.scrollHeight)");
         await page.GoBackAsync();
         await ShouldStayScrolledToAsync(page, point);
+
+        // The message of a saved record is at the top only until the person moves on.
+        await link.ClickAsync();
+        await Button(page, "Salvar usuário").ClickAsync();
+        var saved = page.GetByText($"Cadastro de {prefix} 5 salvo.");
+        await Expect(saved).ToBeVisibleAsync();
+        var row = page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 3", Exact = true });
+        await ScrollToAsync(page, row);
+        var height = await TopInWindowAsync(row);
+
+        await row.ClickAsync();
+        await Button(page, "Voltar para Usuários").ClickAsync();
+
+        await Expect(saved).ToBeHiddenAsync();
+        (await TopInWindowAsync(row)).ShouldBe(height, tolerance: 1);
     }
+
+    private static Task<double> TopInWindowAsync(ILocator element) =>
+        element.EvaluateAsync<double>("element => element.getBoundingClientRect().top");
 
     // #152-T18
     [Fact]

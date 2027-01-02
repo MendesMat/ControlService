@@ -20,6 +20,7 @@ import type { MenuData, OpenScreen } from "./menuApi";
 import { readyScreens } from "./readyScreens";
 import { ScreenDenied } from "./ScreenDenied";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
+import { goToPlace } from "./place";
 import { readAddress, showAddress } from "./routes";
 import { TabBar } from "./TabBar";
 import { panelElementId, tabElementId } from "./tabIds";
@@ -87,8 +88,8 @@ export function Workspace({
     tabs.active &&
     `${tabs.active.id}/${tabs.active.entries.length}/${currentOf(tabs.active).view.kind}`;
   const restorePlace = useEffectEvent(() => {
-    const place = tabs.active && currentOf(tabs.active).scroll;
-    window.scrollTo(0, place ?? 0);
+    if (tabs.active) goToPlace(tabs.active.id, currentOf(tabs.active).place);
+    else window.scrollTo(0, 0);
   });
   useLayoutEffect(() => restorePlace(), [shownScreen]);
 
