@@ -27,6 +27,8 @@ export function usePasswordReset(user: User | undefined, userId: string) {
   }
 
   async function send() {
+    // Cleared so that the same refusal counts as a new one and moves the focus again.
+    setFieldError("");
     setFailure("");
     setIsSending(true);
     try {

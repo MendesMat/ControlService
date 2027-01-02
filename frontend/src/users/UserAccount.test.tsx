@@ -471,3 +471,22 @@ test.each([
     expect(screen.queryByText(message)).toBeNull();
   },
 );
+
+// #204-T20
+test("goes back to the field when the same password is refused again", async () => {
+  const refusal = json(400, {
+    code: "validation_failed",
+    message: "Dados inválidos.",
+    errors: { temporaryPassword: [tooShort] },
+  });
+  const { actor, requests } = await openReset({ answers: [refusal, refusal] });
+  await sendPassword(actor, "curta");
+  await within(dialogOfReset()).findByText(tooShort);
+
+  await answerDialog(actor, "Redefinir senha");
+
+  expect(posts(requests, "reset-password")).toHaveLength(2);
+  await waitFor(() =>
+    expect(document.activeElement).toBe(field("Senha temporária")),
+  );
+});
