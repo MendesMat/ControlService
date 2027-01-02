@@ -52,9 +52,6 @@ export function usePasswordReset(user: User | undefined, userId: string) {
 
   function close() {
     setIsOpen(false);
-    // The error was already read in the window. While sending there is none yet: the answer
-    // still has to show above the buttons.
-    if (isSending) return;
     setFieldError("");
     setFailure("");
   }
