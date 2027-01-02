@@ -69,7 +69,7 @@ export function UserForm({
   const [errors, setErrors] = useState<UserErrors>({});
   const [failure, setFailure] = useState("");
   const [conflict, setConflict] = useState("");
-  const [isSending, setIsSending] = useState(false);
+  const [isSendingRecord, setIsSendingRecord] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const profiles = useList(listProfiles, isActive);
   // USR-47: a profile that no longer exists leaves the choice.
@@ -81,10 +81,12 @@ export function UserForm({
   const isDirty =
     !isSameChoice(selected, stillThere(initial.profileIds)) ||
     screenOrder.some((field) => values[field] !== initial.values[field]);
+  const passwordReset = usePasswordReset(record);
+  // NAV-19: nothing else is accepted while an answer is awaited.
+  const isSending = isSendingRecord || passwordReset.isSending;
   useFormState({ isDirty, isBusy: isSending }, onFormStateChange);
   const [isAskingAboutProfiles, setIsAskingAboutProfiles] = useState(false);
   const [isAskingAboutStatus, setIsAskingAboutStatus] = useState(false);
-  const passwordReset = usePasswordReset(record);
 
   function change(field: UserField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -165,11 +167,11 @@ export function UserForm({
   async function send(operation: () => Promise<string>) {
     setFailure("");
     passwordReset.clearDone();
-    setIsSending(true);
+    setIsSendingRecord(true);
     try {
       onSaved(await operation());
     } catch (error) {
-      setIsSending(false);
+      setIsSendingRecord(false);
       if (isConflict(error)) return setConflict(error.message);
       if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       showRefused(error.details.fields!);
@@ -235,8 +237,12 @@ export function UserForm({
           </Button>
           {canManage && record && (
             <>
-              <Button type="button" variant="secondary" busy={isSending}
-                onClick={passwordReset.open}>
+              <Button
+                type="button"
+                variant="secondary"
+                busy={isSending}
+                onClick={passwordReset.open}
+              >
                 Redefinir senha
               </Button>
               {statusChange && (
@@ -278,10 +284,7 @@ export function UserForm({
         </ConfirmDialog>
       )}
       {isActive && passwordReset.isOpen && (
-        <ResetPasswordDialog
-          name={record!.displayName}
-          reset={passwordReset}
-        />
+        <ResetPasswordDialog name={record!.displayName} reset={passwordReset} />
       )}
       {isActive && conflict && (
         <ConflictDialog

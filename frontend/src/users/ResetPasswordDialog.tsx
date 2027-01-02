@@ -49,10 +49,17 @@ export function ResetPasswordDialog({ name, reset }: ResetPasswordDialogProps) {
         />
         {reset.failure && <Notice tone="error" message={reset.failure} />}
         <div className="actions">
-          <Button type="button" variant="secondary" onClick={reset.close}>
+          <Button
+            type="button"
+            variant="secondary"
+            busy={reset.isSending}
+            onClick={reset.close}
+          >
             Cancelar
           </Button>
-          <Button type="submit">Redefinir senha</Button>
+          <Button type="submit" busy={reset.isSending}>
+            Redefinir senha
+          </Button>
         </div>
       </form>
     </Dialog>

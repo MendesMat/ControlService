@@ -368,3 +368,23 @@ test("shows in the window why the password was not set", async () => {
   expect(await screen.findByText(resetDoneMessage)).toBeDefined();
   expect(posts(requests, "reset-password")).toHaveLength(2);
 });
+
+const isBusy = (button: HTMLElement) =>
+  button.getAttribute("aria-disabled") === "true";
+
+// #204-T15
+test("sends the password only once", async () => {
+  const { actor, requests } = await openReset({ answers: [noAnswerYet] });
+  await sendPassword(actor, "senha-temporaria-1");
+
+  await answerDialog(actor, "Redefinir senha");
+
+  expect(posts(requests, "reset-password")).toHaveLength(1);
+  for (const button of within(dialogOfReset()).getAllByRole("button")) {
+    expect(isBusy(button)).toBe(true);
+  }
+  expect(field("Senha temporária").disabled).toBe(false);
+  for (const name of ["Salvar usuário", "Fechar aba Bruno Lima", "Sair"]) {
+    expect(isBusy(screen.getByRole("button", { name }))).toBe(true);
+  }
+});
