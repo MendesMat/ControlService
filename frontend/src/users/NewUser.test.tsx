@@ -506,7 +506,8 @@ test("sends the whole record and goes back to the list", async () => {
     answers: [created],
   });
   for (const [label, value] of typedUser) {
-    await actor.type(field(label), value);
+    await actor.click(field(label));
+    await actor.paste(value);
   }
   await actor.selectOptions(field("Tipo sanguíneo (opcional)"), "O+");
   await actor.click(await screen.findByRole("checkbox", { name: /Vendedor/ }));
