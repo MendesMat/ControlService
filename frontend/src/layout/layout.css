@@ -134,9 +134,10 @@
   color: var(--ink-muted);
 }
 
-/* The height of the tab bar, which stays at the top while the page scrolls (NAV-20). */
+/* The height of the tab bar, which stays at the top while the page scrolls (NAV-20). It counts
+   the horizontal scroll bar that appears when the tabs do not fit. */
 :root:has(.tabs) {
-  --tab-bar-height: calc(var(--touch-target) + var(--space-4));
+  --tab-bar-height: calc(var(--touch-target) + 2 * var(--space-4));
   /* What takes the focus is not left behind the bar. */
   scroll-padding-top: var(--tab-bar-height);
 }
