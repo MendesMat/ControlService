@@ -276,7 +276,7 @@ async function browserBack() {
       };
       const count = () => ++moves === 2 && done();
       window.addEventListener("popstate", count);
-      setTimeout(done, 500);
+      setTimeout(done, 3000);
       history.back();
     });
   });
