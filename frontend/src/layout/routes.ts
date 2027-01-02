@@ -6,7 +6,16 @@ import { readyScreens } from "./readyScreens";
 
 /** Writes the address without adding a step to the history of the browser. */
 export function showAddress(screenKey = "", view: View = { kind: "list" }) {
-  history.replaceState(null, "", addressOf(screenKey, view));
+  history.replaceState(history.state, "", addressOf(screenKey, view));
+}
+
+/** The number the system gave to an entry of the history of the browser; see `useBrowserHistory`. */
+export function stepOf(state: unknown): number | undefined {
+  return (state as { step?: number } | null)?.step;
+}
+
+export function markStep(step: number) {
+  history.replaceState({ step }, "");
 }
 
 export type Route = { screenKey: string; view: View } | "home" | "unknown";

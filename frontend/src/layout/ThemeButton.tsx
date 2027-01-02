@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon } from "./Icon";
+import { Icon } from "../common/Icon";
 import { chooseTheme, chosenTheme, type Theme } from "./theme";
 import { useMediaQuery } from "./useMediaQuery";
 

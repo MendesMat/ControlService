@@ -1,5 +1,5 @@
-import { type KeyboardEvent, useEffect } from "react";
-import { Icon } from "./Icon";
+import { type KeyboardEvent, useLayoutEffect } from "react";
+import { Icon } from "../common/Icon";
 import { panelElementId, tabElementId } from "./tabIds";
 import type { Tab } from "./useTabs";
 
@@ -11,8 +11,9 @@ type TabBarProps = {
 };
 
 export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
-  // On a narrow screen the bar scrolls, so the active tab is brought into view.
-  useEffect(() => {
+  // On a narrow screen the bar scrolls, so the active tab is brought into view. It happens
+  // before the page is put back at the place of the tab, which it must not move.
+  useLayoutEffect(() => {
     if (activeId === undefined) return;
     document
       .getElementById(tabElementId(activeId))
