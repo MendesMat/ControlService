@@ -103,7 +103,10 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: personName);
         await AuthTestSupport.GrantAsync(
             browser.Services, person.Id, ScreenKeys.PermissionProfiles, AccessLevel.Manager);
-        await AuthTestSupport.GrantAsync(browser.Services, person.Id, ScreenKeys.Users, AccessLevel.Editor);
+        // Manager, so that the record of someone else shows its four buttons.
+        await AuthTestSupport.GrantAsync(browser.Services, person.Id, ScreenKeys.Users, AccessLevel.Manager);
+        var otherName = $"{Guid.NewGuid():N}{Guid.NewGuid():N}".PadRight(81, 'v');
+        var other = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: otherName);
         foreach (var screen in new[] { ScreenKeys.Vehicles, ScreenKeys.Products, ScreenKeys.Warranties })
         {
             await AuthTestSupport.GrantAsync(browser.Services, person.Id, screen, AccessLevel.Reader);
@@ -161,6 +164,18 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Button(page, "Novo usuário").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = profileName })).ToBeVisibleAsync();
         await ShouldFitTheWidthAsync(page, "cadastro de usuário com perfil de nome longo");
+        await Button(page, "Cancelar").ClickAsync();
+
+        await page.GetByLabel("Buscar por nome, login ou CPF").FillAsync(other.Login);
+        await page.GetByRole(AriaRole.Link, new() { Name = otherName, Exact = true }).ClickAsync();
+        await Expect(Button(page, "Desativar usuário")).ToBeVisibleAsync();
+        await ShouldFitTheWidthAsync(page, "cadastro de usuário com as ações da conta");
+
+        await Button(page, "Redefinir senha").ClickAsync();
+        var passwordWindow = page.GetByRole(AriaRole.Dialog, new() { Name = "Redefinir senha" });
+        await Expect(passwordWindow).ToBeInViewportAsync(new() { Ratio = 1 });
+        await ShouldFitTheWidthAsync(page, "janela da senha com nome longo");
+        await passwordWindow.GetByRole(AriaRole.Button, new() { Name = "Cancelar" }).ClickAsync();
         await Button(page, "Cancelar").ClickAsync();
 
         await OpenScreenAsync(page, "Gerenciamento", "Produtos");
