@@ -7,13 +7,14 @@ import { UserForm } from "./UserForm";
 
 /** The level counts when the form opens, as in the form of a profile (PERM-14, PERM-26). */
 export function NewUser(props: ScreenProps) {
-  const { level, onNavigate } = props;
+  const { level, onNavigate, back } = props;
   const [isAllowed] = useState(() => canEdit(level));
 
   if (!isAllowed) {
     return (
       <FormRefused
         title="Novo usuário"
+        back={back}
         onBack={() => onNavigate({ kind: "list" })}
       />
     );
@@ -21,7 +22,7 @@ export function NewUser(props: ScreenProps) {
 
   return (
     <>
-      <PageTitle>Novo usuário</PageTitle>
+      <PageTitle back={back}>Novo usuário</PageTitle>
       <p className="lead">
         Preencha os dados da pessoa e defina uma senha temporária para o
         primeiro acesso.

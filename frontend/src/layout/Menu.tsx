@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Icon } from "./Icon";
+import { Icon } from "../common/Icon";
 import type { Area, CatalogScreen } from "../common/access";
 import type { OpenScreen } from "./menuApi";
 import { searchScreens } from "./searchScreens";

@@ -76,6 +76,8 @@ export const summary = {
 export type Opening = {
   address?: string;
   level?: string;
+  /** The levels on the other screens. */
+  otherLevels?: Record<string, string>;
   /** What reading the user answers, in order. */
   reads?: Answer[];
   /** The answers to what is sent, in order. */
@@ -85,6 +87,7 @@ export type Opening = {
 export async function openUsers({
   address = listAddress,
   level = "editor",
+  otherLevels = {},
   reads = [json(200, record())],
   answers = [],
 }: Opening = {}) {
@@ -92,7 +95,10 @@ export async function openUsers({
   const requests = fakeApi(session(), ...answers);
   fakeRead(
     "/api/v1/me",
-    json(200, me("Ana Souza", { "gerenciamento/usuarios": level })),
+    json(
+      200,
+      me("Ana Souza", { ...otherLevels, "gerenciamento/usuarios": level }),
+    ),
   );
   fakeRead(
     searchUrl,

@@ -22,6 +22,15 @@ export function addressOf(screenKey: string, view: View) {
   return `#/${screenKey}${pathOf(view)}`;
 }
 
+/** The way to the screen seen before in the same tab (NAV-05). */
+export type Back = {
+  /** The name the tab had on that screen. */
+  destination: string;
+  /** While the record is being saved or deleted it does not answer (NAV-19). */
+  busy: boolean;
+  onBack: () => void;
+};
+
 /** What the frame gives to a screen that is built. */
 export type ScreenProps = {
   /** Who is using the system. */
@@ -34,6 +43,8 @@ export type ScreenProps = {
   areas: Area[];
   screenKey: string;
   view: View;
+  /** None when the tab has no screen before this one. */
+  back?: Back;
   /** Changes what the tab shows, asking first when there are changes (NAV-07). */
   onNavigate: (view: View) => void;
   /** Whether the person has access to a screen. */

@@ -207,7 +207,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Button(page, "Novo usuário").ClickAsync();
         await page.GetByLabel("Nome completo").FillAsync($"Davi {suffix}");
         await page.GetByLabel("Nome de exibição").FillAsync($"Davi {suffix}");
-        await page.GetByLabel("Login").FillAsync(login);
+        await page.GetByLabel("Login", new() { Exact = true }).FillAsync(login);
         await page.GetByLabel("Senha temporária").FillAsync(TemporaryPassword);
         await Button(page, "Cadastrar usuário").ClickAsync();
         await Button(page, "Salvar sem perfil").ClickAsync();
@@ -216,7 +216,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await using var otherContext = await browser.NewContextAsync();
         var other = await otherContext.NewPageAsync();
         await other.GotoAsync("/");
-        await other.GetByLabel("Login").FillAsync(login);
+        await other.GetByLabel("Login", new() { Exact = true }).FillAsync(login);
         await other.GetByLabel("Senha").FillAsync(TemporaryPassword);
         await Button(other, "Entrar").ClickAsync();
 
@@ -288,7 +288,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await page.GetByRole(AriaRole.Cell, new() { Name = profileName }).ClickAsync(new() { Force = true });
 
         await Expect(Title(page)).ToHaveTextAsync(person.DisplayName);
-        await Expect(page.GetByLabel("Login")).ToHaveValueAsync(person.Login);
+        await Expect(page.GetByLabel("Login", new() { Exact = true })).ToHaveValueAsync(person.Login);
     }
 
     // #204-T17
@@ -328,6 +328,144 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(page.GetByText($"Acesso de {person.DisplayName} reativado.")).ToBeVisibleAsync();
         await ShouldLandAtAsync(person with { Password = TemporaryPassword }, "Crie uma senha nova");
     }
+
+    // #152-T17
+    [Fact]
+    public async Task The_list_returns_to_the_same_point()
+    {
+        var prefix = await CreatePeopleAsync();
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenPeopleListAsync(context, prefix, AccessLevel.Editor);
+        var link = page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 5", Exact = true });
+        var point = await ScrollToAsync(page, link);
+
+        await link.ClickAsync();
+        await Expect(Title(page)).ToHaveTextAsync($"{prefix} 5");
+        await ShouldBeScrolledToAsync(page, 0);
+
+        await Button(page, "Voltar para Usuários").ClickAsync();
+        await ShouldBeScrolledToAsync(page, point);
+
+        await link.ClickAsync();
+        await Button(page, "Cancelar").ClickAsync();
+        await ShouldBeScrolledToAsync(page, point);
+    }
+
+    // #152-T18
+    [Fact]
+    public async Task Each_tab_keeps_its_own_point()
+    {
+        var prefix = await CreatePeopleAsync(1);
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenPeopleListAsync(context, prefix, AccessLevel.Editor, ScreenKeys.PermissionProfiles);
+        await page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 0", Exact = true }).ClickAsync();
+        var link = page.GetByRole(AriaRole.Link, new() { Name = "Permissões", Exact = true });
+        var point = await ScrollToAsync(page, link);
+        point.ShouldBeGreaterThan(0);
+        var bar = page.GetByRole(AriaRole.Tablist);
+        await Expect(bar).ToBeInViewportAsync(new() { Ratio = 1 });
+        (await bar.BoundingBoxAsync())!.Y.ShouldBe(0, tolerance: 1);
+
+        await link.ClickAsync();
+        await Expect(Title(page)).ToHaveTextAsync("Permissões");
+        await ShouldBeScrolledToAsync(page, 0);
+
+        await page.GetByRole(AriaRole.Tab, new() { Name = $"{prefix} 0" }).ClickAsync();
+        await ShouldBeScrolledToAsync(page, point);
+    }
+
+    // #152-T19
+    [Fact]
+    public async Task The_field_in_error_is_not_hidden_behind_the_tab_bar()
+    {
+        var prefix = await CreatePeopleAsync(1);
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenPeopleListAsync(context, prefix, AccessLevel.Editor);
+        await page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 0", Exact = true }).ClickAsync();
+        var fullName = page.GetByLabel("Nome completo");
+        await fullName.FillAsync("");
+
+        await Button(page, "Salvar usuário").ClickAsync();
+
+        await Expect(fullName).ToBeFocusedAsync();
+        await Expect(fullName).ToBeInViewportAsync(new() { Ratio = 1 });
+        var bar = (await page.GetByRole(AriaRole.Tablist).BoundingBoxAsync())!;
+        (await fullName.BoundingBoxAsync())!.Y.ShouldBeGreaterThanOrEqualTo(bar.Y + bar.Height);
+    }
+
+    // #152-T20
+    [Fact]
+    public async Task The_notice_at_the_top_is_seen_with_the_page_scrolled()
+    {
+        var prefix = await CreatePeopleAsync();
+        await using var context = await browser.NewContextAsync(new() { Width = 375, Height = 812 });
+        var page = await OpenPeopleListAsync(context, prefix, AccessLevel.Editor, ScreenKeys.Vehicles);
+        await page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 5", Exact = true }).ClickAsync();
+
+        await Button(page, "Salvar usuário").ClickAsync();
+
+        await Expect(page.GetByText($"Cadastro de {prefix} 5 salvo.")).ToBeInViewportAsync(new() { Ratio = 1 });
+
+        for (var tabs = 1; tabs < 15; tabs++)
+        {
+            await OpenScreenAsync(page, "Gerenciamento", "Veículos");
+        }
+
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Usuários" }).ClickAsync();
+        var link = page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 7", Exact = true });
+        await ScrollToAsync(page, link);
+
+        await link.ClickAsync(new() { Modifiers = [KeyboardModifier.Control] });
+
+        var notice = page.GetByRole(AriaRole.Alert);
+        await Expect(notice).ToContainTextAsync("Você já tem 15 abas abertas.");
+        await Expect(notice).ToBeInViewportAsync(new() { Ratio = 1 });
+    }
+
+    /// <summary>People enough for a list that scrolls, who share a name nobody else has and a profile, so that
+    /// saving one asks nothing.</summary>
+    private async Task<string> CreatePeopleAsync(int count = 8)
+    {
+        var prefix = $"rol{ProfileTestSupport.UniqueSuffix()}";
+        var profileId = await ProfileTestSupport.CreateProfileAsync(browser.Services, $"Perfil {prefix}");
+        for (var position = 0; position < count; position++)
+        {
+            var person = await AuthTestSupport.CreateUserAsync(
+                browser.Services, login: $"{prefix}{position}", displayName: $"{prefix} {position}");
+            await ProfileTestSupport.AssignProfileAsync(browser.Services, person.Id, profileId);
+        }
+
+        return prefix;
+    }
+
+    private async Task<IPage> OpenPeopleListAsync(
+        IBrowserContext context, string prefix, AccessLevel level, string? alsoReads = null)
+    {
+        var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Nina"));
+        await AuthTestSupport.GrantAsync(browser.Services, person.Id, ScreenKeys.Users, level);
+        if (alsoReads is not null)
+        {
+            await AuthTestSupport.GrantAsync(browser.Services, person.Id, alsoReads, AccessLevel.Reader);
+        }
+
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, person);
+        await OpenScreenAsync(page, "Gerenciamento", "Usuários");
+        await page.GetByLabel("Buscar por nome, login ou CPF").FillAsync(prefix);
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 0", Exact = true })).ToBeVisibleAsync();
+        return page;
+    }
+
+    /// <summary>Scrolls until the element is in the middle of the window and returns where the page is.</summary>
+    private static async Task<int> ScrollToAsync(IPage page, ILocator element)
+    {
+        await element.EvaluateAsync("element => element.scrollIntoView({ block: 'center' })");
+        return await page.EvaluateAsync<int>("() => Math.round(window.scrollY)");
+    }
+
+    private static async Task ShouldBeScrolledToAsync(IPage page, int point) =>
+        await page.WaitForFunctionAsync("point => Math.abs(window.scrollY - point) <= 1", point);
 
     /// <summary>Signs in on another browser and checks the screen the person gets.</summary>
     private async Task ShouldLandAtAsync(TestUser user, string title)

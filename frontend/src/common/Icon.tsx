@@ -29,6 +29,7 @@ const paths = {
   chevron: <path d="m6 9 6 6 6-6" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  back: <path d="M19 12H5M11 18l-6-6 6-6" />,
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />

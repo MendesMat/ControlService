@@ -31,7 +31,7 @@ export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
 
   return (
     <>
-      <PageTitle>{user?.displayName ?? "Usuário"}</PageTitle>
+      <PageTitle back={props.back}>{user?.displayName ?? "Usuário"}</PageTitle>
       {user ? (
         <>
           {!canChange && (

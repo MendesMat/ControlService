@@ -24,6 +24,7 @@ export function ProfileRecord({
   level,
   areas,
   isActive,
+  back,
   onNavigate,
   onSaved,
   onFormStateChange,
@@ -36,19 +37,19 @@ export function ProfileRecord({
   const isSystem = profile?.isSystem ?? false;
   const canChange = isEditor && !isSystem;
   const canDelete = openedLevel === "gerenciador" && !isSystem;
-  const back = () => onNavigate({ kind: "list" });
+  const toList = () => onNavigate({ kind: "list" });
 
   const nameTab = useEffectEvent(onTabNameChange);
   useEffect(() => nameTab(profile?.name), [profile?.name]);
 
   return (
     <>
-      <PageTitle>{profile?.name ?? "Perfil"}</PageTitle>
+      <PageTitle back={back}>{profile?.name ?? "Perfil"}</PageTitle>
       {!profile ? (
         <RecordNotRead
           failure={failure}
           onReadAgain={onReadAgain}
-          onBack={back}
+          onBack={toList}
         />
       ) : (
         <>
@@ -78,7 +79,7 @@ export function ProfileRecord({
               remove={
                 canDelete ? () => deleteProfile(id, profile.version) : undefined
               }
-              onBack={back}
+              onBack={toList}
               onSaved={onSaved}
               onStateChange={onFormStateChange}
             />

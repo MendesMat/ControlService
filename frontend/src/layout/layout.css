@@ -36,12 +36,6 @@
   margin-left: auto;
 }
 
-.icon {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-}
-
 .person {
   display: flex;
   align-items: center;
@@ -140,8 +134,24 @@
   color: var(--ink-muted);
 }
 
+/* The height of the tab bar, which stays at the top while the page scrolls (NAV-20). */
+:root:has(.tabs) {
+  --tab-bar-height: calc(var(--touch-target) + var(--space-4));
+  /* What takes the focus is not left behind the bar. */
+  scroll-padding-top: var(--tab-bar-height);
+}
+
+/* The tabs are in the bar, so focusing one does not move the page. */
+.tabs button {
+  scroll-margin-top: calc(-1 * var(--tab-bar-height));
+}
+
 /* One row that scrolls to the side when the tabs do not fit. */
 .tabs {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--bg);
   display: flex;
   gap: var(--space-1);
   overflow-x: auto;
@@ -237,7 +247,8 @@
 @media (max-width: 900px) {
   .menu {
     position: absolute;
-    z-index: 1;
+    /* Over the tab bar too. */
+    z-index: 2;
     top: 0;
     bottom: 0;
     left: 0;

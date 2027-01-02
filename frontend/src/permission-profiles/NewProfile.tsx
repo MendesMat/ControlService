@@ -20,12 +20,13 @@ type NewProfileProps = ScreenProps & {
  */
 export function NewProfile(props: NewProfileProps) {
   const [isAllowed] = useState(() => canEdit(props.level));
-  const { copyOf, onNavigate } = props;
+  const { copyOf, onNavigate, back } = props;
 
   if (!isAllowed) {
     return (
       <FormRefused
         title="Novo perfil"
+        back={back}
         onBack={() => onNavigate({ kind: "list" })}
       />
     );
@@ -33,7 +34,7 @@ export function NewProfile(props: NewProfileProps) {
 
   return (
     <>
-      <PageTitle>Novo perfil</PageTitle>
+      <PageTitle back={back}>Novo perfil</PageTitle>
       <p className="lead">
         Dê um nome ao perfil e escolha o nível de acesso de cada tela.
       </p>

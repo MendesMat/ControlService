@@ -3,12 +3,20 @@ import type { NoticeProps } from "../common/Notice";
 import { type FormState, pathOf, type View } from "../common/screen";
 import type { Route } from "./routes";
 
-export type Tab = {
-  id: number;
-  screenKey: string;
+/** One screen the person went through inside a tab. */
+export type Entry = {
   view: View;
   /** The name of the open record, once the screen has read it. */
   recordName?: string;
+  /** Where the page was when the screen was left; without it, at the top (NAV-20). */
+  scroll?: number;
+};
+
+export type Tab = {
+  id: number;
+  screenKey: string;
+  /** The screens the person went through, ending in the one shown (NAV-05). */
+  entries: Entry[];
   /** Without a form on the screen, there is nothing to tell. */
   formState?: FormState;
   /** Shows the mark of the tab; saving does not change it (NAV-07). */
@@ -55,6 +63,33 @@ function dismissed(tabs: Tabs): Tabs {
 
 const list: View = { kind: "list" };
 
+export const currentOf = ({ entries }: Tab) => entries[entries.length - 1];
+
+/** Keeps where the page is on the screen being seen, which is about to be left (NAV-20). */
+function keptPlace(tabs: Tabs, scroll: number): Tabs {
+  const open = tabs.open.map((tab) =>
+    tab.id === tabs.activeId
+      ? {
+          ...tab,
+          entries: [...tab.entries.slice(0, -1), { ...currentOf(tab), scroll }],
+        }
+      : tab,
+  );
+
+  return { ...tabs, open };
+}
+
+/**
+ * The list is always the first screen of a history: going to it forgets what came after, and a
+ * record opened directly leaves the history when the list replaces it (NAV-06).
+ */
+function visited(entries: Entry[], view: View): Entry[] {
+  if (view.kind !== "list") return [...entries, { view }];
+
+  const [first] = entries;
+  return [first.view.kind === "list" ? first : { view }];
+}
+
 function opened(tabs: Tabs, screenKey: string, view: View = list): Tabs {
   // NAV-11
   if (tabs.open.length === limit) {
@@ -65,7 +100,7 @@ function opened(tabs: Tabs, screenKey: string, view: View = list): Tabs {
     };
   }
 
-  const tab = { id: tabs.nextId, screenKey, view };
+  const tab = { id: tabs.nextId, screenKey, entries: [{ view }] };
 
   return {
     open: [...dismissed(tabs).open, tab],
@@ -85,7 +120,7 @@ function followed(tabs: Tabs, route: Route): Tabs {
 
   const showing = (tab: Tab) =>
     tab.screenKey === route.screenKey &&
-    pathOf(tab.view) === pathOf(route.view);
+    pathOf(currentOf(tab).view) === pathOf(route.view);
   if (tabs.open.some((tab) => tab.id === tabs.activeId && showing(tab))) {
     return tabs;
   }
@@ -128,16 +163,26 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     latestActiveId.current = tabs.activeId;
   }, [tabs.activeId]);
 
+  /** To be called before what is being seen changes, while it is still on the page. */
+  function leave() {
+    const scroll = window.scrollY;
+    setTabs((current) => keptPlace(current, scroll));
+    onChange();
+  }
+
   /** Returns the tab left active, for the address to go back to what it shows. */
   function follow(route: Route) {
-    const next = followed(tabs, route);
-    if (next.activeId !== tabs.activeId) onChange();
+    let next = followed(tabs, route);
+    if (next.activeId !== tabs.activeId) {
+      next = followed(keptPlace(tabs, window.scrollY), route);
+      onChange();
+    }
     setTabs(next);
     return next.open.find((tab) => tab.id === next.activeId);
   }
 
   function openTab(screenKey: string, view?: View) {
-    onChange();
+    leave();
     setTabs((current) => opened(current, screenKey, view));
   }
 
@@ -148,16 +193,49 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     ),
   });
 
-  /** Changes what a tab shows, inside the same screen (NAV-03). */
-  function navigate(id: number, view: View) {
-    onChange();
-    setTabs((current) =>
-      changed(dismissed(current), id, { view, recordName: undefined }),
-    );
+  function withEntries(
+    current: Tabs,
+    id: number,
+    change: (entries: Entry[]) => Entry[],
+  ) {
+    const { entries } = current.open.find((tab) => tab.id === id)!;
+    return changed(current, id, { entries: change(entries) });
   }
 
+  /** Changes what a tab shows, inside the same screen (NAV-03). */
+  function move(id: number, change: (entries: Entry[]) => Entry[]) {
+    leave();
+    setTabs((current) => ({
+      ...withEntries(dismissed(current), id, change),
+      focusRequest: { on: "title" },
+    }));
+  }
+
+  function navigate(id: number, view: View) {
+    move(id, (entries) => visited(entries, view));
+  }
+
+  /** To the screen seen before in the tab (NAV-05). */
+  function goBack(id: number) {
+    move(id, (entries) => {
+      const before = entries.slice(0, -1);
+      const shown = before[before.length - 1];
+      // A record is read again, so it starts at the top; only the list returns to its place.
+      if (shown.view.kind === "list") return before;
+      return [...before.slice(0, -1), { ...shown, scroll: 0 }];
+    });
+  }
+
+  /** Names the screen shown, even when the answer comes after the tab was closed. */
   function nameTab(id: number, recordName?: string) {
-    setTabs((current) => changed(current, id, { recordName }));
+    setTabs((current) => {
+      if (!current.open.some((tab) => tab.id === id)) return current;
+
+      return withEntries(current, id, (entries) => [
+        ...entries.slice(0, -1),
+        { ...entries[entries.length - 1], recordName },
+      ]);
+    });
   }
 
   function reportFormState(id: number, formState: FormState) {
@@ -173,18 +251,21 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
   /** The tab that saved goes back to the list; the notices of the others stay (PERM-32). */
   function showSaved(id: number, message: string) {
     const isSeen = latestActiveId.current === id;
-    if (isSeen) onChange();
-    setTabs((current) =>
-      changed(isSeen ? dismissed(current) : current, id, {
-        view: list,
-        recordName: undefined,
+    if (isSeen) leave();
+    setTabs((current) => {
+      const saved = changed(isSeen ? dismissed(current) : current, id, {
         savedNotice: { tone: "info", message },
-      }),
-    );
+      });
+      // The message is at the top, so the page goes there.
+      const back = withEntries(saved, id, (entries) =>
+        visited(entries, list).map((entry) => ({ ...entry, scroll: 0 })),
+      );
+      return isSeen ? { ...back, focusRequest: { on: "title" } } : back;
+    });
   }
 
   function selectTab(id: number) {
-    if (id !== tabs.activeId) onChange();
+    if (id !== tabs.activeId) leave();
     setTabs((current) => ({
       ...dismissed(current),
       activeId: id,
@@ -193,7 +274,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
   }
 
   function closeTab(id: number) {
-    onChange();
+    leave();
     setTabs((current) => closed(dismissed(current), id));
   }
 
@@ -205,6 +286,7 @@ export function useTabs(openingRoute: Route, onChange: () => void) {
     notice: tabs.notice,
     openTab,
     navigate,
+    goBack,
     nameTab,
     showSaved,
     reportFormState,

@@ -9,11 +9,11 @@ import {
 import { Button } from "../common/Button";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Notice, type NoticeProps } from "../common/Notice";
-import type { FormState } from "../common/screen";
+import type { Back, FormState, View } from "../common/screen";
 import { TopBar } from "../common/TopBar";
 import { allowedAreas } from "./allowedAreas";
 import { HomePage } from "./HomePage";
-import { Icon } from "./Icon";
+import { Icon } from "../common/Icon";
 import { initials } from "./initials";
 import { Menu } from "./Menu";
 import type { MenuData, OpenScreen } from "./menuApi";
@@ -24,8 +24,9 @@ import { readAddress, showAddress } from "./routes";
 import { TabBar } from "./TabBar";
 import { panelElementId, tabElementId } from "./tabIds";
 import { ThemeButton } from "./ThemeButton";
+import { useBrowserHistory } from "./useBrowserHistory";
 import { useSideMenu } from "./useSideMenu";
-import { useTabs } from "./useTabs";
+import { currentOf, type Entry, useTabs } from "./useTabs";
 import "./layout.css";
 
 type WorkspaceProps = {
@@ -75,24 +76,42 @@ export function Workspace({
       tabs.focusRequest.on === "tab"
         ? document.getElementById(tabElementId(activeId))
         : document.querySelector<HTMLElement>(
-            `#${panelElementId(activeId)} h1`,
+            `#${panelElementId(activeId)} [data-shown] h1`,
           );
-    target?.focus();
+    // Where the page goes is decided below, and taking the focus must not undo it.
+    target?.focus({ preventScroll: true });
   }, [tabs.focusRequest, activeId]);
 
+  // NAV-20: each screen of each tab is shown at the place where it was left.
+  const shownScreen =
+    tabs.active &&
+    `${tabs.active.id}/${tabs.active.entries.length}/${currentOf(tabs.active).view.kind}`;
+  const restorePlace = useEffectEvent(() => {
+    const place = tabs.active && currentOf(tabs.active).scroll;
+    window.scrollTo(0, place ?? 0);
+  });
+  useLayoutEffect(() => restorePlace(), [shownScreen]);
+
+  // A notice at the top of the content has to be seen (NAV-20).
+  useLayoutEffect(() => {
+    if (tabs.notice || failure) window.scrollTo(0, 0);
+  }, [tabs.notice, failure]);
+
   const activeKey = tabs.active?.screenKey;
-  const activeView = tabs.active?.view;
+  const activeView = tabs.active && currentOf(tabs.active).view;
   useEffect(() => showAddress(activeKey, activeView), [activeKey, activeView]);
 
-  const followAddress = useEffectEvent(() => {
-    const tab = tabs.follow(readAddress(location.hash, screens));
-    showAddress(tab?.screenKey, tab?.view);
+  const browserHistory = useBrowserHistory({
+    // Only the active tab goes back, and no tab is switched or reopened (NAV-05).
+    onBack: () => {
+      if (tabs.active) goBack(tabs.active.id);
+    },
+    onReturn: () => showAddress(activeKey, activeView),
+    onAddress: () => {
+      const tab = tabs.follow(readAddress(location.hash, screens));
+      showAddress(tab?.screenKey, tab && currentOf(tab).view);
+    },
   });
-  useEffect(() => {
-    const listen = () => followAddress();
-    window.addEventListener("hashchange", listen);
-    return () => window.removeEventListener("hashchange", listen);
-  }, []);
 
   const isAnyForm = (state: FormState) =>
     tabs.open.some((tab) => tab.formState === state);
@@ -119,12 +138,10 @@ export function Workspace({
     screen: screens.get(tab.screenKey)!,
   }));
 
-  function content({
-    id,
-    screenKey,
-    screen,
-    view,
-  }: (typeof openScreens)[number]) {
+  type OpenTab = (typeof openScreens)[number];
+
+  function content(tab: OpenTab, { view }: Entry, isShown: boolean) {
+    const { id, screenKey, screen, entries } = tab;
     if (!allowedKeys.has(screenKey)) {
       return <ScreenDenied label={screen.label} />;
     }
@@ -139,10 +156,11 @@ export function Workspace({
         userId={menu.person.id}
         screenKey={screenKey}
         level={levels.get(screenKey)!}
-        isActive={id === tabs.active?.id}
+        isActive={isShown && id === tabs.active?.id}
         areas={menu.areas}
         view={view}
-        onNavigate={(next) => discarding(id, () => tabs.navigate(id, next))}
+        back={isShown ? backOf(tab, entries[entries.length - 2]) : undefined}
+        onNavigate={(next) => navigate(id, next)}
         canOpen={(key) => allowedKeys.has(key)}
         onOpenTab={(next, key = screenKey) => tabs.openTab(key, next)}
         onTabNameChange={(name) => tabs.nameTab(id, name)}
@@ -155,12 +173,50 @@ export function Workspace({
     );
   }
 
-  function tabName({
-    screenKey,
-    screen,
-    view,
-    recordName,
-  }: (typeof openScreens)[number]) {
+  /**
+   * The screen shown and, behind it, the list it was opened from, which stays mounted so that
+   * its search, filter and page are there on the way back (NAV-09).
+   */
+  function screensOf(tab: OpenTab) {
+    const current = currentOf(tab);
+    // Without access there is only the message, and nothing of the screen is kept (PERM-09).
+    if (!allowedKeys.has(tab.screenKey)) {
+      return <div data-shown>{content(tab, current, true)}</div>;
+    }
+
+    const [first] = tab.entries;
+    const isOnList = current.view.kind === "list";
+
+    return (
+      <>
+        {first.view.kind === "list" && (
+          <div key="list" hidden={!isOnList} data-shown={isOnList || undefined}>
+            {content(tab, first, isOnList)}
+          </div>
+        )}
+        {!isOnList && (
+          <div key={tab.entries.length} data-shown>
+            {content(tab, current, true)}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  function backOf(tab: OpenTab, previous?: Entry): Back | undefined {
+    if (!previous) return undefined;
+
+    return {
+      destination: nameOf(tab, previous),
+      busy: tab.formState === "saving",
+      onBack: () => goBack(tab.id),
+    };
+  }
+
+  const tabName = (tab: OpenTab) => nameOf(tab, currentOf(tab));
+
+  /** The name of a tab while it shows one screen of its history. */
+  function nameOf({ screenKey, screen }: OpenTab, { view, recordName }: Entry) {
     if (view.kind === "list") return screen.label;
     const { newTitle, recordTitle } = readyScreens[screenKey].records!;
     return view.kind === "new" ? newTitle : (recordName ?? recordTitle);
@@ -172,6 +228,21 @@ export function Workspace({
     const tab = openScreens.find((open) => open.id === tabId);
     if (tab?.formState === "dirty") return setQuestion({ tabId, discard });
     discard();
+  }
+
+  function goBack(id: number) {
+    const tab = openScreens.find((open) => open.id === id)!;
+    // The record may already be stored, so the screen stays while it saves (NAV-19).
+    if (tab.formState === "saving" || tab.entries.length === 1) return;
+    discarding(id, () => tabs.goBack(id));
+  }
+
+  /** Each screen gone into is also a step for the Back button of the browser (NAV-13). */
+  function navigate(id: number, view: View) {
+    discarding(id, () => {
+      if (view.kind !== "list") browserHistory.addStep();
+      tabs.navigate(id, view);
+    });
   }
 
   function closeTab(id: number) {
@@ -255,7 +326,7 @@ export function Workspace({
                 aria-labelledby={tabElementId(tab.id)}
                 hidden={tab.id !== tabs.active?.id}
               >
-                {content(tab)}
+                {screensOf(tab)}
               </div>
             ))}
           </main>
