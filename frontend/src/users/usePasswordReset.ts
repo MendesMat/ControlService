@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { isRefusedFields } from "../common/ApiError";
 import { errorMessage } from "../common/errorMessage";
+import { endSession } from "../common/session";
 import { resetUserPassword, type User } from "./usersApi";
 
 /**
  * The reset of the password of an open record (USR-54). It lives in the form, not in the window,
  * so the answer still shows if the window is closed while it is sent.
  */
-export function usePasswordReset(user: User | undefined) {
+export function usePasswordReset(user: User | undefined, userId: string) {
+  /** AUTH-31: whoever resets the own password signs in again. */
+  const isOwn = user?.id === userId;
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -34,6 +37,11 @@ export function usePasswordReset(user: User | undefined) {
     } finally {
       setIsSending(false);
     }
+    if (isOwn) {
+      return endSession(
+        "Senha temporária definida. Entre com ela para criar a sua senha nova.",
+      );
+    }
     setIsOpen(false);
     setDone(
       `Senha temporária de ${user!.displayName} definida. A pessoa vai criar a própria senha ao entrar.`,
@@ -47,6 +55,7 @@ export function usePasswordReset(user: User | undefined) {
   }
 
   return {
+    isOwn,
     isOpen,
     open,
     close: () => setIsOpen(false),

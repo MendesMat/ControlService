@@ -388,3 +388,32 @@ test("sends the password only once", async () => {
     expect(isBusy(screen.getByRole("button", { name }))).toBe(true);
   }
 });
+
+// #204-T16
+test("takes who resets the own password to the sign-in screen", async () => {
+  const { actor } = await openReset({
+    reads: [json(200, record({ id: "ana" }))],
+    answers: [noContent],
+  });
+  const dialog = dialogOfReset();
+  expect(
+    within(dialog).getByText(
+      "A sua senha atual vai deixar de funcionar, e você vai precisar entrar de novo. As alterações não salvas, em qualquer aba, serão perdidas.",
+    ),
+  ).toBeDefined();
+  expect(
+    within(dialog).getByText(
+      "Pelo menos 8 caracteres. Você vai criar uma senha nova ao entrar.",
+    ),
+  ).toBeDefined();
+
+  await sendPassword(actor, "senha-temporaria-1");
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Entrar" }),
+  ).toBeDefined();
+  expect(screen.getByRole("status").textContent).toBe(
+    "Senha temporária definida. Entre com ela para criar a sua senha nova.",
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+});

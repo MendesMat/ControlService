@@ -81,7 +81,7 @@ export function UserForm({
   const isDirty =
     !isSameChoice(selected, stillThere(initial.profileIds)) ||
     screenOrder.some((field) => values[field] !== initial.values[field]);
-  const passwordReset = usePasswordReset(record);
+  const passwordReset = usePasswordReset(record, userId);
   // NAV-19: nothing else is accepted while an answer is awaited.
   const isSending = isSendingRecord || passwordReset.isSending;
   useFormState({ isDirty, isBusy: isSending }, onFormStateChange);

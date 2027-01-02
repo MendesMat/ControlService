@@ -32,11 +32,19 @@ export function ResetPasswordDialog({ name, reset }: ResetPasswordDialogProps) {
       initialFocus={password}
       onClose={reset.close}
     >
-      <p id={textId}>A senha atual de {name} vai deixar de funcionar.</p>
+      <p id={textId}>
+        {reset.isOwn
+          ? "A sua senha atual vai deixar de funcionar, e você vai precisar entrar de novo. As alterações não salvas, em qualquer aba, serão perdidas."
+          : `A senha atual de ${name} vai deixar de funcionar.`}
+      </p>
       <form className="stack" onSubmit={submit}>
         <TextField
           label="Senha temporária"
-          hint="Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
+          hint={
+            reset.isOwn
+              ? "Pelo menos 8 caracteres. Você vai criar uma senha nova ao entrar."
+              : "Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
+          }
           type="text"
           autoComplete="off"
           autoCapitalize="none"

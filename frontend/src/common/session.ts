@@ -1,5 +1,6 @@
 import { ApiError } from "./ApiError";
 import { del, get, post, put } from "./http";
+import type { NoticeProps } from "./Notice";
 
 export type Session = {
   /** The person of the session: the cookie is one per browser, so a renewal can bring another. */
@@ -12,11 +13,20 @@ export type Session = {
 // Only in memory: the token never reaches a storage that a script could read later.
 let current: Session | null = null;
 
-let sessionOver: (message: string) => void = () => {};
+let sessionOver: (why: NoticeProps) => void = () => {};
 
-/** `listener` receives the message to show when the session of the person ends. */
-export function onSessionOver(listener: (message: string) => void) {
+/** `listener` receives what to tell when the session of the person ends. */
+export function onSessionOver(listener: (why: NoticeProps) => void) {
   sessionOver = listener;
+}
+
+function lose(message: string) {
+  sessionOver({ tone: "error", message });
+}
+
+/** Leaves the session because of what the person did, which is not a failure. */
+export function endSession(message: string) {
+  sessionOver({ tone: "info", message });
 }
 
 let forbidden: () => void = () => {};
@@ -47,7 +57,7 @@ otherTabs.onmessage = ({ data }: MessageEvent<Pick<Session, "userId">>) => {
   if (!current || current.userId === data.userId) return;
 
   forgetSession();
-  sessionOver(
+  lose(
     "Outra pessoa entrou no sistema neste navegador. Entre de novo para continuar.",
   );
 };
@@ -127,7 +137,7 @@ async function withSession<T>(request: Request<T>): Promise<T> {
   try {
     return await renewingToken(request);
   } catch (error) {
-    if (isSessionOver(error)) sessionOver(error.message);
+    if (isSessionOver(error)) lose(error.message);
     if (isForbidden(error)) forbidden();
     throw error;
   }
