@@ -349,6 +349,18 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await link.ClickAsync();
         await Button(page, "Cancelar").ClickAsync();
         await ShouldBeScrolledToAsync(page, point);
+
+        // The browser keeps a scroll position of its own for each entry, which must not win.
+        await link.ClickAsync();
+        await Expect(Title(page)).ToHaveTextAsync($"{prefix} 5");
+        await page.GoBackAsync();
+        await ShouldStayScrolledToAsync(page, point);
+
+        await link.ClickAsync();
+        await Expect(page.GetByLabel("Nome completo")).ToBeVisibleAsync();
+        await page.EvaluateAsync("() => window.scrollTo(0, document.documentElement.scrollHeight)");
+        await page.GoBackAsync();
+        await ShouldStayScrolledToAsync(page, point);
     }
 
     // #152-T18
@@ -467,6 +479,8 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await OpenScreenAsync(page, "Gerenciamento", "Usuários");
         await page.GetByLabel("Buscar por nome, login ou CPF").FillAsync(prefix);
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = $"{prefix} 0", Exact = true })).ToBeVisibleAsync();
+        // The list before the search has this person too, and measuring it would measure the wrong rows.
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = person.DisplayName, Exact = true })).ToBeHiddenAsync();
         return page;
     }
 
@@ -479,6 +493,14 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
 
     private static async Task ShouldBeScrolledToAsync(IPage page, int point) =>
         await page.WaitForFunctionAsync("point => Math.abs(window.scrollY - point) <= 1", point);
+
+    /// <summary>The browser restores its own position a moment after the screen is back.</summary>
+    private static async Task ShouldStayScrolledToAsync(IPage page, int point)
+    {
+        await Expect(Title(page)).ToHaveTextAsync("Usuários");
+        await page.WaitForTimeoutAsync(500);
+        await ShouldBeScrolledToAsync(page, point);
+    }
 
     /// <summary>Signs in on another browser and checks the screen the person gets.</summary>
     private async Task ShouldLandAtAsync(TestUser user, string title)

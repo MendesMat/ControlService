@@ -46,6 +46,8 @@ export function useBrowserHistory({
   });
 
   useEffect(() => {
+    // Each screen has its own place (NAV-20), which the one the browser keeps would override.
+    history.scrollRestoration = "manual";
     const step = stepOf(history.state) ?? 0;
     position.current = step;
     markStep(step);
