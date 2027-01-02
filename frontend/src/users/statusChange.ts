@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { deactivateUser, reactivateUser, type User } from "./usersApi";
 
 type StatusChange = {
@@ -40,6 +41,43 @@ const reactivation: StatusChange = {
     isDirty ? { title: "Reativar este usuário?", text: discarded } : null,
 };
 
-export function statusChangeOf({ status }: User) {
-  return status === "active" ? deactivation : reactivation;
+type StatusChangeOptions = {
+  record: User | undefined;
+  userId: string;
+  isDirty: boolean;
+  /** Sends what ends the form, with the message the operation answers. */
+  send: (operation: () => Promise<string>) => void;
+};
+
+/** Deactivating or reactivating the open record, whichever fits its status. */
+export function useStatusChange({
+  record,
+  userId,
+  isDirty,
+  send,
+}: StatusChangeOptions) {
+  const [isAsking, setIsAsking] = useState(false);
+  // USR-19: nobody deactivates their own account.
+  if (!record || record.id === userId) return null;
+
+  const change = record.status === "active" ? deactivation : reactivation;
+  const question = change.question(record.displayName, isDirty);
+
+  function apply() {
+    setIsAsking(false);
+    send(async () => {
+      const { displayName } = await change.send(record!.id, record!.version);
+      return change.done(displayName);
+    });
+  }
+
+  return {
+    buttonLabel: change.buttonLabel,
+    variant: change.variant,
+    /** Set while the person is being asked. */
+    question: isAsking ? question : null,
+    choose: () => (question ? setIsAsking(true) : apply()),
+    keep: () => setIsAsking(false),
+    apply,
+  };
 }

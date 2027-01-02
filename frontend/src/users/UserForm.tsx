@@ -9,10 +9,11 @@ import { refusedSummary } from "../common/refusedFields";
 import type { ScreenProps } from "../common/screen";
 import { useFormState } from "../common/useFormState";
 import { useList } from "../common/useList";
+import { AccountActions } from "./AccountActions";
 import { PermissionsLink } from "./PermissionsLink";
 import { ProfileChoices } from "./ProfileChoices";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
-import { statusChangeOf } from "./statusChange";
+import { useStatusChange } from "./statusChange";
 import { useLoginSuggestion } from "./useLoginSuggestion";
 import { usePasswordReset } from "./usePasswordReset";
 import {
@@ -86,7 +87,7 @@ export function UserForm({
   const isSending = isSendingRecord || passwordReset.isSending;
   useFormState({ isDirty, isBusy: isSending }, onFormStateChange);
   const [isAskingAboutProfiles, setIsAskingAboutProfiles] = useState(false);
-  const [isAskingAboutStatus, setIsAskingAboutStatus] = useState(false);
+  const statusChange = useStatusChange({ record, userId, isDirty, send });
 
   function change(field: UserField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -140,27 +141,6 @@ export function UserForm({
   function save() {
     setIsAskingAboutProfiles(false);
     send(store);
-  }
-
-  // USR-19: nobody deactivates their own account.
-  const statusChange =
-    record && record.id !== userId ? statusChangeOf(record) : null;
-  const statusQuestion = statusChange?.question(record!.displayName, isDirty);
-
-  function chooseStatusChange() {
-    if (statusChange!.question(record!.displayName, isDirty)) {
-      return setIsAskingAboutStatus(true);
-    }
-    changeStatus();
-  }
-
-  function changeStatus() {
-    setIsAskingAboutStatus(false);
-    send(async () => {
-      const { send: sendChange, done } = statusChange!;
-      const { displayName } = await sendChange(record!.id, record!.version);
-      return done(displayName);
-    });
   }
 
   /** Sends what ends the form: on success, the tab goes back to the list with the message. */
@@ -239,26 +219,11 @@ export function UserForm({
             {readOnly ? "Voltar para a lista" : "Cancelar"}
           </Button>
           {canManage && record && (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                busy={isSending}
-                onClick={passwordReset.open}
-              >
-                Redefinir senha
-              </Button>
-              {statusChange && (
-                <Button
-                  type="button"
-                  variant={statusChange.variant}
-                  busy={isSending}
-                  onClick={chooseStatusChange}
-                >
-                  {statusChange.buttonLabel}
-                </Button>
-              )}
-            </>
+            <AccountActions
+              busy={isSending}
+              onResetPassword={passwordReset.open}
+              statusChange={statusChange}
+            />
           )}
         </div>
       </form>
@@ -275,15 +240,15 @@ export function UserForm({
           sistema, mas não vai ver nenhuma tela até receber um perfil.
         </ConfirmDialog>
       )}
-      {isActive && isAskingAboutStatus && statusQuestion && (
+      {isActive && statusChange?.question && (
         <ConfirmDialog
-          title={statusQuestion.title}
+          title={statusChange.question.title}
           keepLabel="Cancelar"
-          discardLabel={statusChange!.buttonLabel}
-          onKeep={() => setIsAskingAboutStatus(false)}
-          onDiscard={changeStatus}
+          discardLabel={statusChange.buttonLabel}
+          onKeep={statusChange.keep}
+          onDiscard={statusChange.apply}
         >
-          {statusQuestion.text}
+          {statusChange.question.text}
         </ConfirmDialog>
       )}
       {isActive && passwordReset.isOpen && (
