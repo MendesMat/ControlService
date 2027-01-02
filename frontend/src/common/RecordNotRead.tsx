@@ -1,21 +1,21 @@
-import { isNotFound } from "../common/ApiError";
-import { Button } from "../common/Button";
-import { errorMessage } from "../common/errorMessage";
-import { Notice } from "../common/Notice";
+import { isNotFound } from "./ApiError";
+import { Button } from "./Button";
+import { errorMessage } from "./errorMessage";
+import { Notice } from "./Notice";
 
-type ProfileNotReadProps = {
-  /** Without it, the profile is still being read. */
+type RecordNotReadProps = {
+  /** Without it, the record is still being read. */
   failure?: unknown;
   onReadAgain: () => void;
   onBack: () => void;
 };
 
-/** What shows in place of a profile that has not arrived. */
-export function ProfileNotRead({
+/** What shows in place of a record that has not arrived. */
+export function RecordNotRead({
   failure,
   onReadAgain,
   onBack,
-}: ProfileNotReadProps) {
+}: RecordNotReadProps) {
   if (failure === undefined) return <p className="loading">Carregando…</p>;
 
   return (

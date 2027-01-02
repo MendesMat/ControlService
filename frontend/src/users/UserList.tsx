@@ -3,6 +3,7 @@ import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { ListReading } from "../common/ListReading";
 import { PageTitle } from "../common/PageTitle";
+import { RecordLink } from "../common/RecordLink";
 import { SystemTag } from "../common/SystemTag";
 import type { ScreenProps } from "../common/screen";
 import { TextField } from "../common/TextField";
@@ -28,7 +29,13 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
 /** How long after the last key the search happens. */
 const searchDelay = 300;
 
-export function UserList({ isActive, level, onNavigate }: ScreenProps) {
+export function UserList({
+  isActive,
+  level,
+  screenKey,
+  onNavigate,
+  onOpenTab,
+}: ScreenProps) {
   const [query, setQuery] = useState<UserSearch>({
     page: 1,
     search: "",
@@ -89,7 +96,14 @@ export function UserList({ isActive, level, onNavigate }: ScreenProps) {
         hasList={list !== null}
         onTryAgain={tryAgain}
       />
-      {list && list.items.length > 0 && <UserTable users={list.items} />}
+      {list && list.items.length > 0 && (
+        <UserTable
+          users={list.items}
+          screenKey={screenKey}
+          onNavigate={onNavigate}
+          onOpenTab={onOpenTab}
+        />
+      )}
       <ListSummary
         list={list}
         onPageChange={(page) => setQuery({ ...query, page })}
@@ -183,7 +197,13 @@ function StatusField({
  * `data-label` names each value where the narrow screen hides the header (users.css). The roles
  * are declared because a browser drops those of a table that stops being displayed as one.
  */
-function UserTable({ users }: { users: UserSummary[] }) {
+function UserTable({
+  users,
+  ...links
+}: { users: UserSummary[] } & Pick<
+  ScreenProps,
+  "screenKey" | "onNavigate" | "onOpenTab"
+>) {
   return (
     <div className="card list-card">
       <table className="list-table user-table" role="table">
@@ -207,7 +227,11 @@ function UserTable({ users }: { users: UserSummary[] }) {
           {users.map((user) => (
             <tr key={user.id} role="row">
               <td role="cell" data-label="Nome">
-                <strong>{user.displayName}</strong>{" "}
+                <strong>
+                  <RecordLink id={user.id} {...links}>
+                    {user.displayName}
+                  </RecordLink>
+                </strong>{" "}
                 {user.isSystem && <SystemTag />}
                 <p className="list-secondary">{user.fullName}</p>
               </td>

@@ -102,6 +102,8 @@ textarea.input {
 .input:disabled {
   background: var(--bg);
   border-color: var(--line);
+  /* The browser fades a disabled list of options; its text stays as legible as the others. */
+  opacity: 1;
 }
 
 .input[aria-invalid="true"] {

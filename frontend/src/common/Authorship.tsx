@@ -1,14 +1,6 @@
-// CNV-11: who acted on an open record, and when, in Brasília time.
+import { when } from "./when";
 
-const timeZone = "America/Sao_Paulo";
-const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone });
-const time = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short", timeZone });
-
-const when = (instant: string) => {
-  const moment = new Date(instant);
-
-  return `em ${date.format(moment)} às ${time.format(moment)}`;
-};
+// CNV-11: who acted on an open record, and when.
 
 type AuthorshipProps = {
   createdAt: string;

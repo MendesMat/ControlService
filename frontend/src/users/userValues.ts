@@ -1,4 +1,5 @@
 import { digitsOf, masked } from "../common/masks";
+import type { User } from "./usersApi";
 
 /** What is typed in the form, by the path under which the API reports the error of each field. */
 export const emptyUser = {
@@ -31,6 +32,40 @@ export type UserErrors = Partial<Record<UserField, string>>;
 
 /** The fields as they appear on the screen. */
 export const screenOrder = Object.keys(emptyUser) as UserField[];
+
+/** A stored date, shown as it is typed (CNV-21). */
+function typedDate(iso: string) {
+  const [year, month, day] = iso.split("-");
+
+  return iso ? `${day}/${month}/${year}` : "";
+}
+
+/** A stored record as the form shows it. */
+export function valuesOf(user: User): UserValues {
+  const { address, emergencyContact } = user;
+
+  return {
+    fullName: user.fullName,
+    displayName: user.displayName,
+    cpf: masked("cpf", user.cpf),
+    rg: user.rg,
+    birthDate: typedDate(user.birthDate),
+    bloodType: user.bloodType,
+    login: user.login,
+    temporaryPassword: "",
+    email: user.email,
+    phone: masked("phone", user.phone),
+    "address.cep": masked("cep", address.cep),
+    "address.street": address.street,
+    "address.number": address.number,
+    "address.complement": address.complement,
+    "address.district": address.district,
+    "address.city": address.city,
+    "emergencyContact.name": emergencyContact.name,
+    "emergencyContact.relationship": emergencyContact.relationship,
+    "emergencyContact.phone": masked("phone", emergencyContact.phone),
+  };
+}
 
 /** A date goes as `YYYY-MM-DD`; an incomplete one goes as typed, for the API to refuse (USR-37). */
 function isoDate(typed: string) {
@@ -67,6 +102,5 @@ export function requestOf(values: UserValues, profileIds: string[]) {
       phone: digitsOf(values["emergencyContact.phone"]),
     },
     profileIds,
-    temporaryPassword: values.temporaryPassword,
   };
 }

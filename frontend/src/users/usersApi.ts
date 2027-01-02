@@ -1,5 +1,9 @@
-import { getWithSession, postWithSession } from "../common/session";
-import type { requestOf } from "./userForm";
+import {
+  getWithSession,
+  postWithSession,
+  putWithSession,
+} from "../common/session";
+import type { requestOf } from "./userValues";
 
 export type UserSummary = {
   id: string;
@@ -57,6 +61,55 @@ export function listProfiles() {
   return getWithSession<ProfileOption[]>("/api/v1/permission-profiles");
 }
 
-export function createUser(data: ReturnType<typeof requestOf>) {
+type Address = {
+  cep: string;
+  street: string;
+  number: string;
+  complement: string;
+  district: string;
+  city: string;
+};
+
+export type User = {
+  id: string;
+  version: string;
+  login: string;
+  email: string;
+  status: "active" | "inactive";
+  isSystem: boolean;
+  deactivatedAt: string;
+  deactivatedByName: string;
+  createdAt: string;
+  createdByName: string;
+  updatedAt: string;
+  updatedByName: string;
+  fullName: string;
+  displayName: string;
+  cpf: string;
+  rg: string;
+  birthDate: string;
+  bloodType: string;
+  phone: string;
+  address: Address;
+  emergencyContact: { name: string; relationship: string; phone: string };
+  profileIds: string[];
+};
+
+export function getUser(id: string) {
+  return getWithSession<User>(`/api/v1/users/${id}`);
+}
+
+type UserData = ReturnType<typeof requestOf>;
+
+export function createUser(data: UserData & { temporaryPassword: string }) {
   return postWithSession<{ displayName: string }>("/api/v1/users", data);
+}
+
+/** Replaces the whole record, if it is still the version that was read (CNV-12). */
+export function updateUser(id: string, data: UserData, version: string) {
+  return putWithSession<{ displayName: string }>(
+    `/api/v1/users/${id}`,
+    data,
+    version,
+  );
 }

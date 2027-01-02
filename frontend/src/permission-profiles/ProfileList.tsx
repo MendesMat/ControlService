@@ -1,11 +1,10 @@
-import type { MouseEvent } from "react";
 import { canEdit } from "../common/access";
 import { Button } from "../common/Button";
 import { ListReading } from "../common/ListReading";
-import { middleButton } from "../common/middleButton";
+import { RecordLink } from "../common/RecordLink";
 import { PageTitle } from "../common/PageTitle";
 import { SystemTag } from "../common/SystemTag";
-import { addressOf, type ScreenProps, type View } from "../common/screen";
+import { type ScreenProps } from "../common/screen";
 import { useList } from "../common/useList";
 import { listProfiles, type ProfileSummary } from "./profilesApi";
 import "../common/list-table.css";
@@ -64,15 +63,6 @@ function ProfileTable({
   onNavigate,
   onOpenTab,
 }: ProfileTableProps) {
-  /** The address of a link would open another tab of the system, so the tab navigates. */
-  function follow(event: MouseEvent, view: View) {
-    event.preventDefault();
-    // NAV-04: with these keys, as in a browser, it is one more tab.
-    if (event.ctrlKey || event.metaKey || event.shiftKey)
-      return onOpenTab(view);
-    onNavigate(view);
-  }
-
   return (
     <div className="card list-card">
       <table className="list-table profile-table">
@@ -88,14 +78,15 @@ function ProfileTable({
             <tr key={id}>
               <td>
                 <strong>
-                  <a
+                  <RecordLink
+                    id={id}
                     className="profile-name"
-                    href={addressOf(screenKey, { kind: "record", id })}
-                    onClick={(event) => follow(event, { kind: "record", id })}
-                    {...middleButton(() => onOpenTab({ kind: "record", id }))}
+                    screenKey={screenKey}
+                    onNavigate={onNavigate}
+                    onOpenTab={onOpenTab}
                   >
                     {profile.name}
-                  </a>
+                  </RecordLink>
                 </strong>{" "}
                 {profile.isSystem && <SystemTag />}
                 <p className="list-secondary">

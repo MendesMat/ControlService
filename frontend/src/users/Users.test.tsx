@@ -500,11 +500,13 @@ test("keeps the list when reading it again fails", async () => {
 });
 
 // #150-T16
-test.each([
-  "0192f1a3-9e2b-7c4d-8a1f-3b5c7d9e1f20",
-  "novo?copiar=0192f1a3-9e2b-7c4d-8a1f-3b5c7d9e1f20",
-])("warns that a user has no address yet: %s", async (last) => {
-  history.replaceState(null, "", `${listAddress}/${last}`);
+// #151-T04
+test("warns that a user has no address for a copy", async () => {
+  history.replaceState(
+    null,
+    "",
+    `${listAddress}/novo?copiar=0192f1a3-9e2b-7c4d-8a1f-3b5c7d9e1f20`,
+  );
   fakeApi(session());
   render(<App />);
 
