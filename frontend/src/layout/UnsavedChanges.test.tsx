@@ -305,7 +305,7 @@ test("removes the mark after saving", async () => {
   await saveSeller(user);
 
   expect(await screen.findByText("Perfil Vendedor salvo.")).toBeDefined();
-  expect(tabNames()).toEqual(["Permissões"]);
+  await waitFor(() => expect(tabNames()).toEqual(["Permissões"]));
   await user.click(closeButton("Permissões"));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("tab")).toBeNull();
@@ -322,7 +322,9 @@ test("keeps the mark when saving is not possible", async () => {
 
   expect(await screen.findByText(noAnswerMessage)).toBeDefined();
   expect(tabNames()).toEqual(["Novo perfil (não salvo)"]);
-  expect(closeButton().getAttribute("aria-disabled")).toBeNull();
+  await waitFor(() =>
+    expect(closeButton().getAttribute("aria-disabled")).toBeNull(),
+  );
   await user.click(closeButton());
   expect(dialog()).toBeDefined();
 });
@@ -400,7 +402,7 @@ test("signs out when the person confirms", async () => {
 
   expect(await screen.findByText("Você saiu do sistema.")).toBeDefined();
   expect(signOutRequests(requests)).toHaveLength(1);
-  expect(leavingWarns()).toBe(false);
+  await waitFor(() => expect(leavingWarns()).toBe(false));
 });
 
 // #148-T19

@@ -107,7 +107,7 @@ test("opens the profile in the same tab from the list", async () => {
   await user.click(await findLink("Vendedor"));
 
   expect(await screen.findByDisplayValue("Vendedor")).toBe(nameField());
-  expect(tabNames()).toEqual(["Vendedor"]);
+  await waitFor(() => expect(tabNames()).toEqual(["Vendedor"]));
   expect(location.hash).toBe(sellerAddress);
   expect(descriptionField().value).toBe("Equipe comercial");
   expect(levelOf("Clientes", "Editor").checked).toBe(true);

@@ -138,11 +138,12 @@ const noAnswerMessage =
 // #150-T02
 test("lets the list be read again when it does not load", async () => {
   const first = heldAnswer();
-  const { actor } = await openList([first.answer, page(users)]);
+  const { actor, requests } = await openList([first.answer, page(users)]);
 
   expect(
     await screen.findByText("Carregando…", { selector: ".loading" }),
   ).toBeDefined();
+  await waitFor(() => expect(searches(requests)).toHaveLength(1));
   await first.fail();
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
