@@ -11,8 +11,10 @@ import { useFormState } from "../common/useFormState";
 import { useList } from "../common/useList";
 import { PermissionsLink } from "./PermissionsLink";
 import { ProfileChoices } from "./ProfileChoices";
+import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { statusChangeOf } from "./statusChange";
 import { useLoginSuggestion } from "./useLoginSuggestion";
+import { usePasswordReset } from "./usePasswordReset";
 import {
   emptyUser,
   requestOf,
@@ -82,6 +84,7 @@ export function UserForm({
   useFormState({ isDirty, isBusy: isSending }, onFormStateChange);
   const [isAskingAboutProfiles, setIsAskingAboutProfiles] = useState(false);
   const [isAskingAboutStatus, setIsAskingAboutStatus] = useState(false);
+  const passwordReset = usePasswordReset(record);
 
   function change(field: UserField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -161,6 +164,7 @@ export function UserForm({
   /** Sends what ends the form: on success, the tab goes back to the list with the message. */
   async function send(operation: () => Promise<string>) {
     setFailure("");
+    passwordReset.clearDone();
     setIsSending(true);
     try {
       onSaved(await operation());
@@ -212,6 +216,9 @@ export function UserForm({
           )}
         </ProfileChoices>
         {failure && <Notice tone="error" message={failure} />}
+        {passwordReset.done && (
+          <Notice tone="info" message={passwordReset.done} />
+        )}
         <div className="actions">
           {!readOnly && (
             <Button type="submit" busy={isSending}>
@@ -228,7 +235,8 @@ export function UserForm({
           </Button>
           {canManage && record && (
             <>
-              <Button type="button" variant="secondary" busy={isSending}>
+              <Button type="button" variant="secondary" busy={isSending}
+                onClick={passwordReset.open}>
                 Redefinir senha
               </Button>
               {statusChange && (
@@ -268,6 +276,12 @@ export function UserForm({
         >
           {statusQuestion.text}
         </ConfirmDialog>
+      )}
+      {isActive && passwordReset.isOpen && (
+        <ResetPasswordDialog
+          name={record!.displayName}
+          reset={passwordReset}
+        />
       )}
       {isActive && conflict && (
         <ConflictDialog

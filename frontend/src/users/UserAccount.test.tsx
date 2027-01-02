@@ -1,7 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { json, noAnswerYet, type SentRequest } from "../testing/fakeApi";
+import {
+  json,
+  noAnswerYet,
+  noContent,
+  type SentRequest,
+} from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeDialog } from "../testing/fakeDialog";
 import { fakeLocks } from "../testing/fakeLocks";
@@ -16,6 +21,7 @@ import {
   openRecord,
   type Opening,
   record,
+  tabNames,
 } from "../testing/userRecord";
 
 beforeEach(() => {
@@ -255,4 +261,54 @@ test("accepts no other action while deactivating", async () => {
       screen.getByRole("button", { name }).getAttribute("aria-disabled"),
     ).toBe("true");
   }
+});
+
+const dialogOfReset = () =>
+  screen.getByRole("dialog", { name: "Redefinir senha" });
+
+// #204-T11
+test("opens a window to reset the password", async () => {
+  const { actor, requests } = await openManaged();
+
+  await press(actor, "Redefinir senha");
+
+  expect(
+    within(dialogOfReset()).getByText(
+      "A senha atual de Bruno Lima vai deixar de funcionar.",
+    ),
+  ).toBeDefined();
+  expect(document.activeElement).toBe(field("Senha temporária"));
+  await answerDialog(actor, "Cancelar");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(posts(requests, "reset-password")).toEqual([]);
+});
+
+const resetDoneMessage =
+  "Senha temporária de Bruno Lima definida. A pessoa vai criar a própria senha ao entrar.";
+
+const openReset = async (opening: Opening = {}) => {
+  const opened = await openManaged(opening);
+  await press(opened.actor, "Redefinir senha");
+  return opened;
+};
+
+// #204-T12
+test("sets the temporary password without touching the record", async () => {
+  const { actor, requests } = await openManaged({ answers: [noContent] });
+  await actor.type(field("Rua"), " Nova");
+  await press(actor, "Redefinir senha");
+
+  await actor.type(field("Senha temporária"), "senha-temporaria-1{Enter}");
+
+  expect(await screen.findByText(resetDoneMessage)).toBeDefined();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const [sent, ...others] = posts(requests, "reset-password");
+  expect(others).toEqual([]);
+  expect(sent.body).toEqual({ temporaryPassword: "senha-temporaria-1" });
+  expect(sent.headers.get("If-Match")).toBeNull();
+  expect(requests.filter(({ method }) => method === "PUT")).toEqual([]);
+  expect(heading("Bruno Lima")).toBeDefined();
+  expect(field("Rua").value).toBe("Rua da Assembleia Nova");
+  expect(tabNames()).toEqual(["Bruno Lima (não salvo)"]);
 });

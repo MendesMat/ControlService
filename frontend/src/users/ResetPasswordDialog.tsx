@@ -1,0 +1,52 @@
+import { type FormEvent, useId, useRef } from "react";
+import { Button } from "../common/Button";
+import { Dialog } from "../common/Dialog";
+import { TextField } from "../common/TextField";
+import type { PasswordReset } from "./usePasswordReset";
+
+type ResetPasswordDialogProps = {
+  name: string;
+  reset: PasswordReset;
+};
+
+/** USR-54: asks for the temporary password of the person. */
+export function ResetPasswordDialog({ name, reset }: ResetPasswordDialogProps) {
+  const textId = useId();
+  const password = useRef<HTMLInputElement>(null);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    reset.send();
+  }
+
+  return (
+    <Dialog
+      title="Redefinir senha"
+      describedBy={textId}
+      initialFocus={password}
+      onClose={reset.close}
+    >
+      <p id={textId}>A senha atual de {name} vai deixar de funcionar.</p>
+      <form className="stack" onSubmit={submit}>
+        <TextField
+          label="Senha temporária"
+          hint="Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar."
+          type="text"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          ref={password}
+          value={reset.password}
+          onChange={(event) => reset.type(event.target.value)}
+        />
+        <div className="actions">
+          <Button type="button" variant="secondary" onClick={reset.close}>
+            Cancelar
+          </Button>
+          <Button type="submit">Redefinir senha</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

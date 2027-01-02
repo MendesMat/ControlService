@@ -134,3 +134,10 @@ export function deactivateUser(id: string, version: string) {
 export function reactivateUser(id: string, version: string) {
   return changeStatus("reactivate", id, version);
 }
+
+/** AUTH-29. The password is not part of the record, so no version is sent. */
+export function resetUserPassword(id: string, temporaryPassword: string) {
+  return postWithSession<void>(`/api/v1/users/${id}/reset-password`, {
+    temporaryPassword,
+  });
+}
