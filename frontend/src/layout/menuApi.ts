@@ -2,6 +2,7 @@ import type { Area, CatalogScreen, ScreenLevel } from "../common/access";
 import { getWithSession } from "../common/session";
 
 export type Person = {
+  id: string;
   displayName: string;
   levels: ScreenLevel[];
 };

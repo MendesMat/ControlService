@@ -137,8 +137,15 @@ export function postRenewingToken<T>(path: string, body?: unknown) {
   return renewingToken((accessToken) => post<T>(path, { body, accessToken }));
 }
 
-export function postWithSession<T>(path: string, body?: unknown) {
-  return withSession((accessToken) => post<T>(path, { body, accessToken }));
+/** With `version`, only if the record is still the version that was read (CNV-12). */
+export function postWithSession<T>(
+  path: string,
+  body?: unknown,
+  version?: string,
+) {
+  return withSession((accessToken) =>
+    post<T>(path, { body, accessToken, version }),
+  );
 }
 
 export function getWithSession<T>(path: string) {

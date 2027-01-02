@@ -113,3 +113,12 @@ export function updateUser(id: string, data: UserData, version: string) {
     version,
   );
 }
+
+/** Ends every session of the person (AUTH-21). */
+export function deactivateUser(id: string, version: string) {
+  return postWithSession<{ displayName: string }>(
+    `/api/v1/users/${id}/deactivate`,
+    undefined,
+    version,
+  );
+}

@@ -1,0 +1,132 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { beforeEach, expect, test } from "vitest";
+import { json, type SentRequest } from "../testing/fakeApi";
+import { fakeDevice } from "../testing/fakeDevice";
+import { fakeDialog } from "../testing/fakeDialog";
+import { fakeLocks } from "../testing/fakeLocks";
+import {
+  admin,
+  brunoUrl,
+  field,
+  heading,
+  openRecord,
+  type Opening,
+  record,
+} from "../testing/userRecord";
+
+beforeEach(() => {
+  fakeLocks();
+  fakeDevice();
+  fakeDialog();
+  localStorage.clear();
+});
+
+const inactive = record({
+  status: "inactive",
+  deactivatedAt: "2026-09-21T01:41:00Z",
+  deactivatedByName: "Ana Souza",
+});
+
+const actions = () =>
+  ["Redefinir senha", "Desativar usuário", "Reativar usuário"].filter((name) =>
+    screen.queryByRole("button", { name }),
+  );
+
+// #204-T01
+test.each([
+  ["gerenciador", record(), ["Redefinir senha", "Desativar usuário"]],
+  ["gerenciador", inactive, ["Redefinir senha", "Reativar usuário"]],
+  ["editor", record(), []],
+  ["leitor", record(), []],
+  ["gerenciador", admin, []],
+])("offers the actions of the account to: %s", async (level, user, names) => {
+  await openRecord({ level, reads: [json(200, user)] });
+
+  expect(actions()).toEqual(names);
+});
+
+// #204-T02
+test("does not offer to deactivate the own account", async () => {
+  await openRecord({
+    level: "gerenciador",
+    reads: [json(200, record({ id: "ana" }))],
+  });
+
+  expect(actions()).toEqual(["Redefinir senha"]);
+});
+
+const posts = (requests: SentRequest[], action: string) =>
+  requests.filter(({ url }) => url === `${brunoUrl}/${action}`);
+
+const press = (actor: UserEvent, name: string) =>
+  actor.click(screen.getByRole("button", { name }));
+
+const openManaged = (opening: Opening = {}) =>
+  openRecord({ level: "gerenciador", ...opening });
+
+const answerDialog = (actor: UserEvent, name: string) =>
+  actor.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name }),
+  );
+
+// #204-T03
+test("asks before deactivating", async () => {
+  const { actor, requests } = await openManaged();
+
+  await press(actor, "Desativar usuário");
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Desativar este usuário?",
+  });
+  expect(
+    within(dialog).getByText(
+      "Bruno Lima não vai mais conseguir entrar no sistema. Você pode reativar depois.",
+    ),
+  ).toBeDefined();
+  expect(document.activeElement).toBe(
+    within(dialog).getByRole("button", { name: "Cancelar" }),
+  );
+  await answerDialog(actor, "Cancelar");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(posts(requests, "deactivate")).toEqual([]);
+});
+
+// #204-T04
+test("warns that the changes will be discarded by deactivating", async () => {
+  const { actor } = await openManaged();
+
+  await actor.type(field("Rua"), " Nova");
+  await press(actor, "Desativar usuário");
+
+  expect(screen.getByRole("dialog").textContent).toContain(
+    "Você pode reativar depois. As alterações não salvas neste cadastro serão descartadas.",
+  );
+});
+
+const menuReads = (requests: SentRequest[]) =>
+  requests.filter(({ url }) => url === "/api/v1/me").length;
+
+// #204-T05
+test("deactivates with the version that was read", async () => {
+  const { actor, requests } = await openManaged({
+    answers: [json(200, record({ status: "inactive" }))],
+  });
+  const readBefore = menuReads(requests);
+
+  await press(actor, "Desativar usuário");
+  await answerDialog(actor, "Desativar usuário");
+
+  expect(
+    await screen.findByText("Acesso de Bruno Lima desativado."),
+  ).toBeDefined();
+  expect(heading("Usuários")).toBeDefined();
+  expect(posts(requests, "deactivate")).toHaveLength(1);
+  expect(posts(requests, "deactivate")[0].headers.get("If-Match")).toBe(
+    '"742"',
+  );
+  await waitFor(() =>
+    expect(menuReads(requests)).toBeGreaterThan(readBefore),
+  );
+});

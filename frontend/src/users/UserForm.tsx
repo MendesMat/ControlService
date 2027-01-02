@@ -28,7 +28,13 @@ import {
   EmergencySection,
   PersonalSection,
 } from "./UserSections";
-import { createUser, listProfiles, updateUser, type User } from "./usersApi";
+import {
+  createUser,
+  deactivateUser,
+  listProfiles,
+  updateUser,
+  type User,
+} from "./usersApi";
 import "../common/form.css";
 import "./users.css";
 
@@ -37,6 +43,8 @@ type UserFormProps = ScreenProps & {
   record?: User;
   /** Only to be seen: nothing is changed nor saved (USR-51). */
   readOnly?: boolean;
+  /** Also offers what only the Manager does with the account (PERM-11). */
+  canManage?: boolean;
   /** Discards what was typed and shows the current version of the record (CNV-14). */
   onReload?: () => void;
 };
@@ -44,6 +52,8 @@ type UserFormProps = ScreenProps & {
 export function UserForm({
   record,
   readOnly = false,
+  canManage = false,
+  userId,
   onReload,
   isActive,
   canOpen,
@@ -62,7 +72,7 @@ export function UserForm({
   const [errors, setErrors] = useState<UserErrors>({});
   const [failure, setFailure] = useState("");
   const [conflict, setConflict] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const profiles = useList(listProfiles, isActive);
   // USR-47: a profile that no longer exists leaves the choice.
@@ -74,8 +84,9 @@ export function UserForm({
   const isDirty =
     !isSameChoice(selected, stillThere(initial.profileIds)) ||
     screenOrder.some((field) => values[field] !== initial.values[field]);
-  useFormState({ isDirty, isBusy: isSaving }, onFormStateChange);
+  useFormState({ isDirty, isBusy: isSending }, onFormStateChange);
   const [isAskingAboutProfiles, setIsAskingAboutProfiles] = useState(false);
+  const [isAskingAboutStatus, setIsAskingAboutStatus] = useState(false);
 
   function change(field: UserField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -126,14 +137,24 @@ export function UserForm({
     return `Cadastro de ${saved.displayName} criado. Passe a senha temporária para a pessoa: ela vai criar a própria senha ao entrar.`;
   }
 
-  async function save() {
+  function save() {
     setIsAskingAboutProfiles(false);
+    send(store);
+  }
+
+  async function deactivate() {
+    const { displayName } = await deactivateUser(record!.id, record!.version);
+    return `Acesso de ${displayName} desativado.`;
+  }
+
+  /** Sends what ends the form: on success, the tab goes back to the list with the message. */
+  async function send(operation: () => Promise<string>) {
     setFailure("");
-    setIsSaving(true);
+    setIsSending(true);
     try {
-      onSaved(await store());
+      onSaved(await operation());
     } catch (error) {
-      setIsSaving(false);
+      setIsSending(false);
       if (isConflict(error)) return setConflict(error.message);
       if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       showRefused(error.details.fields!);
@@ -182,18 +203,37 @@ export function UserForm({
         {failure && <Notice tone="error" message={failure} />}
         <div className="actions">
           {!readOnly && (
-            <Button type="submit" busy={isSaving}>
+            <Button type="submit" busy={isSending}>
               {record ? "Salvar usuário" : "Cadastrar usuário"}
             </Button>
           )}
           <Button
             type="button"
             variant="secondary"
-            busy={isSaving}
+            busy={isSending}
             onClick={() => onNavigate({ kind: "list" })}
           >
             {readOnly ? "Voltar para a lista" : "Cancelar"}
           </Button>
+          {canManage && record && (
+            <>
+              <Button type="button" variant="secondary">
+                Redefinir senha
+              </Button>
+              {/* USR-19: nobody deactivates their own account. */}
+              {record.id !== userId && (
+                <Button
+                  type="button"
+                  variant="danger"
+                  onClick={() => setIsAskingAboutStatus(true)}
+                >
+                  {record.status === "active"
+                    ? "Desativar usuário"
+                    : "Reativar usuário"}
+                </Button>
+              )}
+            </>
+          )}
         </div>
       </form>
       {isActive && isAskingAboutProfiles && (
@@ -207,6 +247,23 @@ export function UserForm({
         >
           {values.displayName.trim() || "Esta pessoa"} vai conseguir entrar no
           sistema, mas não vai ver nenhuma tela até receber um perfil.
+        </ConfirmDialog>
+      )}
+      {isActive && isAskingAboutStatus && (
+        <ConfirmDialog
+          title="Desativar este usuário?"
+          keepLabel="Cancelar"
+          discardLabel="Desativar usuário"
+          onKeep={() => setIsAskingAboutStatus(false)}
+          onDiscard={() => {
+            setIsAskingAboutStatus(false);
+            send(deactivate);
+          }}
+        >
+          {record!.displayName} não vai mais conseguir entrar no sistema. Você
+          pode reativar depois.
+          {isDirty &&
+            " As alterações não salvas neste cadastro serão descartadas."}
         </ConfirmDialog>
       )}
       {isActive && conflict && (
