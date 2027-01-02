@@ -439,3 +439,35 @@ test.each([
     expect(notice.nextElementSibling?.textContent).toContain("Salvar usuário");
   },
 );
+
+// #204-T19
+test.each([
+  [
+    "a refused password, by Cancelar",
+    json(400, {
+      code: "validation_failed",
+      message: "Dados inválidos.",
+      errors: { temporaryPassword: [tooShort] },
+    }),
+    tooShort,
+    (actor: UserEvent) => answerDialog(actor, "Cancelar"),
+  ],
+  [
+    "a failed sending, by Esc",
+    networkFailure,
+    noAnswerText,
+    (actor: UserEvent) => actor.keyboard("{Escape}"),
+  ],
+])(
+  "does not repeat in the record the error seen in the window: %s",
+  async (_, answer, message, leave) => {
+    const { actor } = await openReset({ answers: [answer] });
+    await sendPassword(actor, "curta");
+    await within(dialogOfReset()).findByText(message);
+
+    await leave(actor);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(message)).toBeNull();
+  },
+);

@@ -48,6 +48,15 @@ export function usePasswordReset(user: User | undefined, userId: string) {
     );
   }
 
+  function close() {
+    setIsOpen(false);
+    // The error was already read in the window. While sending there is none yet: the answer
+    // still has to show above the buttons.
+    if (isSending) return;
+    setFieldError("");
+    setFailure("");
+  }
+
   function type(value: string) {
     setPassword(value);
     // CNV-18: the message goes as soon as its field changes.
@@ -58,7 +67,7 @@ export function usePasswordReset(user: User | undefined, userId: string) {
     isOwn,
     isOpen,
     open,
-    close: () => setIsOpen(false),
+    close,
     password,
     type,
     fieldError,
