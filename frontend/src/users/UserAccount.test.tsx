@@ -19,6 +19,7 @@ import {
   field,
   findBox,
   heading,
+  heldAnswer,
   openRecord,
   type Opening,
   record,
@@ -417,3 +418,24 @@ test("takes who resets the own password to the sign-in screen", async () => {
   );
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// #204-T18
+test.each([
+  ["set", noContent, "status", resetDoneMessage],
+  ["not set", networkFailure, "alert", noAnswerText],
+])(
+  "tells above the buttons that the password was %s with the window closed",
+  async (_, answer, role, message) => {
+    const held = heldAnswer();
+    const { actor } = await openReset({ answers: [held.answer] });
+    await sendPassword(actor, "senha-temporaria-1");
+    await actor.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await held.arrive(answer);
+
+    const notice = screen.getByText(message);
+    expect(notice.getAttribute("role")).toBe(role);
+    expect(notice.nextElementSibling?.textContent).toContain("Salvar usuário");
+  },
+);

@@ -166,7 +166,7 @@ export function UserForm({
   /** Sends what ends the form: on success, the tab goes back to the list with the message. */
   async function send(operation: () => Promise<string>) {
     setFailure("");
-    passwordReset.clearDone();
+    passwordReset.clearOutcome();
     setIsSendingRecord(true);
     try {
       onSaved(await operation());
@@ -218,6 +218,9 @@ export function UserForm({
           )}
         </ProfileChoices>
         {failure && <Notice tone="error" message={failure} />}
+        {passwordReset.unseenFailure && (
+          <Notice tone="error" message={passwordReset.unseenFailure} />
+        )}
         {passwordReset.done && (
           <Notice tone="info" message={passwordReset.done} />
         )}

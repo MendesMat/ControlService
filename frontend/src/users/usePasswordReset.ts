@@ -63,10 +63,16 @@ export function usePasswordReset(user: User | undefined, userId: string) {
     type,
     fieldError,
     failure,
+    /** Why it failed, for when the window was closed before the answer. */
+    unseenFailure: isOpen ? "" : fieldError || failure,
     send,
     isSending,
     done,
-    clearDone: () => setDone(""),
+    clearOutcome: () => {
+      setDone("");
+      setFieldError("");
+      setFailure("");
+    },
   };
 }
 
