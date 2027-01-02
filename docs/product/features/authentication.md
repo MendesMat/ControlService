@@ -21,7 +21,7 @@ Access by e-mail (activation links, "Esqueci minha senha") is postponed until th
 | AUTH-05 | *Retired: no e-mail is sent (decision 21). It required saving the user before sending the activation e-mail.* |
 | AUTH-06 | *Retired: no e-mail is sent (decision 21). It described what happened when sending failed.* |
 | AUTH-29 | Someone with the Manager level on the Users screen can **reset the password** of a user ("Redefinir senha"): they set a new temporary password, the mandatory change comes back (AUTH-14), every session of that person ends, an active lockout is cleared and the count of failed attempts starts again. The user record, its version and its authorship do not change. This is the only way back for someone who forgot the password. It is never available for the Admin (AUTH-15). |
-| AUTH-31 | Someone with the Manager level on the Users screen can also reset their own password, with the same effects: their sessions end, the current one included, and they sign in again with the temporary password and replace it (AUTH-14). |
+| AUTH-31 | Someone with the Manager level on the Users screen can also reset their own password, with the same effects: their sessions end, the current one included, and they sign in again with the temporary password and replace it (AUTH-14). The screen warns about it before and then goes to the sign-in screen, with a message that is not an error. |
 | AUTH-32 | The password of a deactivated user can be reset. The person stays deactivated, and the temporary password is valid once they are reactivated. |
 | AUTH-33 | When more than one refusal applies to a reset, the answer is the first of: invalid temporary password (400), unknown user (404), the Admin (USR-28). |
 
@@ -127,6 +127,7 @@ Verbatim, in Portuguese.
 | User created | Cadastro de *{nome}* criado. Passe a senha temporária para a pessoa: ela vai criar a própria senha ao entrar. |
 | Temporary password left blank | Informe a senha temporária. |
 | Password reset (AUTH-29) | Senha temporária de *{nome}* definida. A pessoa vai criar a própria senha ao entrar. |
+| Sign-in screen after resetting one's own password (AUTH-31) | Senha temporária definida. Entre com ela para criar a sua senha nova. |
 | Wrong login or password | Login ou senha incorretos. |
 | Locked out | Muitas tentativas sem sucesso. Aguarde 15 minutos e tente de novo. |
 | Too many requests (rate limit) | Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente de novo. |

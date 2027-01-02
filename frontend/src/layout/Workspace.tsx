@@ -136,6 +136,7 @@ export function Workspace({
     }
     return (
       <Ready.Component
+        userId={menu.person.id}
         screenKey={screenKey}
         level={levels.get(screenKey)!}
         isActive={id === tabs.active?.id}

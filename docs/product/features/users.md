@@ -214,6 +214,11 @@ The paging rules (page and page size, limits, a page after the last) are API-17.
 | USR-49 | **Opening.** A click anywhere on the row of the list opens the record in the same tab (NAV-03), with the display name as a real link; Ctrl (or Cmd), Shift and middle click open it in another tab (NAV-04). The address is `#/gerenciamento/usuarios/{id}` (NAV-13); a user has no address for a copy. The tab and the title show the stored display name, and *"Usuário"* while it is being read or if the reading fails; then the screen shows the message of the error, *"Tentar de novo"* (not for a user that does not exist) and *"Voltar para a lista"*. |
 | USR-50 | **Changing.** The form of the registration, filled with the stored record: CPF, phones and CEP with their masks and the date as `dd/mm/aaaa` (CNV-07, CNV-21), without *"Senha temporária"*. *"Acesso ao sistema"* shows the account status: *"Situação: Ativo"*, or who deactivated and when, in Brasília time. The login is not suggested again (USR-14 is only for registering). *"Salvar usuário"* sends the whole record with the version that was read (CNV-12). After saving, the tab goes back to the updated list and the menu is read again (PERM-14). The tab is marked as changed while the form differs from what was read (NAV-07). If the profile options cannot be read, saving keeps the profiles the person had. On a conflict, CNV-14. The footer shows who created and changed the record (CNV-11). |
 | USR-51 | **Only to be seen.** For a Reader, with the message of PERM-11, and for anyone on the Admin, with the message of USR-28 instead: every field, the blood type and the profiles are disabled, and the only button is *"Voltar para a lista"*. The help below the fields and the *"Permissões"* link, which are for whoever fills the form in, are not shown; the explanations of the sections stay. The level that counts is the one of when the record was opened. |
+| USR-52 | **Deactivating on screen.** *"Desativar usuário"* is only for the Manager level (PERM-11) and shows on an active record, except one's own (USR-19) and the Admin's (USR-28). It asks first, with the focus on *"Cancelar"*; with changes not saved, the question says they will be discarded. It sends the version that was read (CNV-12). Then the tab goes back to the updated list with the message and the menu is read again (PERM-14). |
+| USR-53 | **Reactivating on screen.** *"Reativar usuário"* is only for the Manager level and shows on a deactivated record. It asks nothing (USR-18), except with changes not saved, which would be lost when the tab goes back to the list. It sends the version that was read (CNV-12). Then as in USR-52. |
+| USR-54 | **Resetting the password on screen.** *"Redefinir senha"* is only for the Manager level, and never on the Admin. It opens a window with the field *"Senha temporária"*, which takes the focus and, as in the registration (USR-45), is visible while typed and refuses autofill, spell check and automatic capitals. The error of the password shows below the field and goes when it changes; any other failure shows in the window, and what was typed stays. If the window is closed while the password is sent, the result shows above the buttons of the record. After setting it, the window closes and **the record stays open**, with the message of AUTH-29 above the buttons until the next action: what was typed and the mark of the tab stay as they were, since a reset changes neither the record nor its version. On one's own account, AUTH-31. |
+
+While one of the three actions is sent, the buttons of the form and of the window, closing the tab and *"Sair"* do not answer (NAV-19). A refusal to deactivate or reactivate shows above the buttons and what was typed stays; on an old version, the window of CNV-14.
 
 | Situation | Text |
 |---|---|
@@ -222,6 +227,16 @@ The paging rules (page and page size, limits, a page after the last) are API-17.
 | Account status, active | Situação: Ativo |
 | Account status, deactivated | Situação: Desativado por *{nome}* em *{dd/mm/aaaa}* às *{hh:mm}* |
 | Help of the login in a stored record | Usado para entrar no sistema. |
+| Buttons of the account | Redefinir senha / Desativar usuário / Reativar usuário |
+| Question of deactivating | **Desativar este usuário?** (text in [Deactivation and reactivation](#deactivation-and-reactivation)) |
+| Buttons of that question | Cancelar / Desativar usuário |
+| Question of reactivating with changes not saved | **Reativar este usuário?** As alterações não salvas neste cadastro serão descartadas. |
+| Buttons of that question | Cancelar / Reativar usuário |
+| Window of the password | **Redefinir senha** A senha atual de *{nome}* vai deixar de funcionar. |
+| Field and help | Senha temporária: Pelo menos 8 caracteres. Anote e passe para a pessoa: ela vai criar a própria senha ao entrar. |
+| Window of the password, on one's own account | **Redefinir senha** A sua senha atual vai deixar de funcionar, e você vai precisar entrar de novo. As alterações não salvas, em qualquer aba, serão perdidas. |
+| Help of the field, on one's own account | Pelo menos 8 caracteres. Você vai criar uma senha nova ao entrar. |
+| Buttons of the window of the password | Cancelar / Redefinir senha |
 
 ## Users without a profile
 

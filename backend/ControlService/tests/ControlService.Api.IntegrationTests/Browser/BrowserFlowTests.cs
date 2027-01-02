@@ -103,7 +103,10 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: personName);
         await AuthTestSupport.GrantAsync(
             browser.Services, person.Id, ScreenKeys.PermissionProfiles, AccessLevel.Manager);
-        await AuthTestSupport.GrantAsync(browser.Services, person.Id, ScreenKeys.Users, AccessLevel.Editor);
+        // Manager, so that the record of someone else shows its four buttons.
+        await AuthTestSupport.GrantAsync(browser.Services, person.Id, ScreenKeys.Users, AccessLevel.Manager);
+        var otherName = $"{Guid.NewGuid():N}{Guid.NewGuid():N}".PadRight(81, 'v');
+        var other = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: otherName);
         foreach (var screen in new[] { ScreenKeys.Vehicles, ScreenKeys.Products, ScreenKeys.Warranties })
         {
             await AuthTestSupport.GrantAsync(browser.Services, person.Id, screen, AccessLevel.Reader);
@@ -161,6 +164,19 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Button(page, "Novo usuário").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = profileName })).ToBeVisibleAsync();
         await ShouldFitTheWidthAsync(page, "cadastro de usuário com perfil de nome longo");
+        await Button(page, "Cancelar").ClickAsync();
+
+        await page.GetByLabel("Buscar por nome, login ou CPF").FillAsync(other.Login);
+        await page.GetByRole(AriaRole.Link, new() { Name = otherName, Exact = true }).ClickAsync();
+        await Expect(Button(page, "Desativar usuário")).ToBeVisibleAsync();
+        await ShouldFitTheWidthAsync(page, "cadastro de usuário com as ações da conta");
+
+        await Button(page, "Redefinir senha").ClickAsync();
+        var passwordWindow = page.GetByRole(AriaRole.Dialog, new() { Name = "Redefinir senha" });
+        await Expect(passwordWindow).ToBeInViewportAsync(new() { Ratio = 1 });
+        await ShouldFitTheWidthAsync(page, "janela da senha com nome longo");
+        await ShouldFitTheWindowAsync(passwordWindow, "janela da senha com nome longo");
+        await passwordWindow.GetByRole(AriaRole.Button, new() { Name = "Cancelar" }).ClickAsync();
         await Button(page, "Cancelar").ClickAsync();
 
         await OpenScreenAsync(page, "Gerenciamento", "Produtos");
@@ -275,6 +291,63 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(page.GetByLabel("Login")).ToHaveValueAsync(person.Login);
     }
 
+    // #204-T17
+    [Fact]
+    public async Task What_the_manager_does_to_the_account_counts_at_sign_in()
+    {
+        var manager = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Gina"));
+        await AuthTestSupport.GrantAsync(browser.Services, manager.Id, ScreenKeys.Users, AccessLevel.Manager);
+        var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Beto"));
+        const string TemporaryPassword = "senha-temporaria-1";
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, manager);
+        await Expect(Title(page)).ToHaveTextAsync("Olá, Gina");
+        var recordAddress = $"/#/gerenciamento/usuarios/{person.Id}";
+        await page.GotoAsync(recordAddress);
+
+        await Button(page, "Redefinir senha").ClickAsync();
+        var window = page.GetByRole(AriaRole.Dialog, new() { Name = "Redefinir senha" });
+        await window.GetByLabel("Senha temporária").FillAsync(TemporaryPassword);
+        await window.GetByRole(AriaRole.Button, new() { Name = "Redefinir senha" }).ClickAsync();
+        await Expect(page.GetByText($"Senha temporária de {person.DisplayName} definida.")).ToBeVisibleAsync();
+        await ShouldLandAtAsync(person with { Password = TemporaryPassword }, "Crie uma senha nova");
+
+        await Button(page, "Desativar usuário").ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Desativar este usuário?" })
+            .GetByRole(AriaRole.Button, new() { Name = "Desativar usuário" })
+            .ClickAsync();
+        await Expect(page.GetByText($"Acesso de {person.DisplayName} desativado.")).ToBeVisibleAsync();
+        await ShouldBeRefusedAsync(
+            person with { Password = TemporaryPassword },
+            "Este acesso está desativado. Fale com o responsável pelo sistema.");
+
+        await page.GotoAsync(recordAddress);
+        await Button(page, "Reativar usuário").ClickAsync();
+        await Expect(page.GetByText($"Acesso de {person.DisplayName} reativado.")).ToBeVisibleAsync();
+        await ShouldLandAtAsync(person with { Password = TemporaryPassword }, "Crie uma senha nova");
+    }
+
+    /// <summary>Signs in on another browser and checks the screen the person gets.</summary>
+    private async Task ShouldLandAtAsync(TestUser user, string title)
+    {
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, user);
+        await Expect(Title(page)).ToHaveTextAsync(title);
+    }
+
+    private async Task ShouldBeRefusedAsync(TestUser user, string message)
+    {
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, user);
+        await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync(message);
+    }
+
     private async Task<IPage> OpenUserListAsReaderAsync(IBrowserContext context, TestUser person)
     {
         var reader = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Lia"));
@@ -314,6 +387,12 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         var excess = await page.EvaluateAsync<int>(
             "() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
         excess.ShouldBeLessThanOrEqualTo(0, $"The page scrolls sideways at the step \"{step}\".");
+    }
+
+    private static async Task ShouldFitTheWindowAsync(ILocator window, string step)
+    {
+        var excess = await window.EvaluateAsync<int>("element => element.scrollWidth - element.clientWidth");
+        excess.ShouldBeLessThanOrEqualTo(0, $"The window scrolls sideways at the step \"{step}\".");
     }
 
     /// <summary>The display name is unique in the database that every test shares, and the home screen greets by

@@ -24,6 +24,8 @@ export function addressOf(screenKey: string, view: View) {
 
 /** What the frame gives to a screen that is built. */
 export type ScreenProps = {
+  /** Who is using the system. */
+  userId: string;
   /** The level of the person on this screen. */
   level: AccessLevel;
   /** Whether the tab of the screen is the one being seen. */

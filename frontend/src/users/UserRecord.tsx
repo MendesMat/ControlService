@@ -23,6 +23,8 @@ export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
   const [openedLevel] = useState(props.level);
   const { record: user, failure } = useRecord(getUser, id);
   const canChange = canEdit(openedLevel) && !user?.isSystem;
+  // PERM-11: only the Manager deactivates, reactivates and resets passwords.
+  const canManage = openedLevel === "gerenciador" && !user?.isSystem;
 
   const nameTab = useEffectEvent(props.onTabNameChange);
   useEffect(() => nameTab(user?.displayName), [user?.displayName]);
@@ -43,6 +45,7 @@ export function UserRecord({ id, onReadAgain, ...props }: UserRecordProps) {
               {...props}
               record={user}
               readOnly={!canChange}
+              canManage={canManage}
               onReload={onReadAgain}
             />
             <Authorship {...user} />

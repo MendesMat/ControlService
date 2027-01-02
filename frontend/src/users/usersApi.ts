@@ -113,3 +113,31 @@ export function updateUser(id: string, data: UserData, version: string) {
     version,
   );
 }
+
+function changeStatus(
+  action: "deactivate" | "reactivate",
+  id: string,
+  version: string,
+) {
+  return postWithSession<{ displayName: string }>(
+    `/api/v1/users/${id}/${action}`,
+    undefined,
+    version,
+  );
+}
+
+/** Ends every session of the person (AUTH-21). */
+export function deactivateUser(id: string, version: string) {
+  return changeStatus("deactivate", id, version);
+}
+
+export function reactivateUser(id: string, version: string) {
+  return changeStatus("reactivate", id, version);
+}
+
+/** AUTH-29. The password is not part of the record, so no version is sent. */
+export function resetUserPassword(id: string, temporaryPassword: string) {
+  return postWithSession<void>(`/api/v1/users/${id}/reset-password`, {
+    temporaryPassword,
+  });
+}

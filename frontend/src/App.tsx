@@ -38,7 +38,7 @@ export function App() {
   useLayoutEffect(() => applyTheme(chosenTheme()), []);
 
   useEffect(() => {
-    onSessionOver((message) => leave({ tone: "error", message }));
+    onSessionOver(leave);
     renewSession()
       .then(enter)
       .catch((error) => setNotice(openingNotice(error)))

@@ -924,15 +924,15 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 
 ### 39. Janela de confirmação com o `<dialog>` do navegador
 
-1. **O que é.** A pergunta antes de descartar o que foi digitado, a confirmação de exclusão e o aviso de conflito são um componente do projeto, o `ConfirmDialog`, feito sobre o `<dialog>`, o elemento de janela que o próprio navegador tem. Aberto com `showModal`, ele fica por cima da página.
+1. **O que é.** A pergunta antes de descartar o que foi digitado, a confirmação de exclusão e o aviso de conflito são um componente do projeto, o `ConfirmDialog`, feito sobre o `<dialog>`, o elemento de janela que o próprio navegador tem. Aberto com `showModal`, ele fica por cima da página. A moldura da janela (título, foco e Esc) fica no componente `Dialog`, que o `ConfirmDialog` usa para perguntar e a janela de redefinir senha usa para receber um campo.
 
    ```tsx
    useLayoutEffect(() => {
      const opened = dialog.current!;
      opened.showModal();
-     keep.current!.focus();
+     initialFocus.current!.focus();
      return () => opened.close();
-   }, []);
+   }, [initialFocus]);
    ```
 
    Ao voltar à aba, a pergunta continua lá.
@@ -942,7 +942,7 @@ As decisões deste bloco foram tomadas em 2026-12-27. **A construção acontece 
 5. **Alternativas mais simples.** O `window.confirm`, uma linha, mas com botões que não dá para nomear nem estilizar. Ou um pacote de janelas, que acrescentaria uma dependência.
 6. **Por que escolhemos assim.** O navegador já faz o difícil, e o mesmo componente serve às próximas telas que excluem ou desativam registros.
 
-- **Onde ver no código:** [ConfirmDialog.tsx](../frontend/src/common/ConfirmDialog.tsx) e [fakeDialog.ts](../frontend/src/testing/fakeDialog.ts).
+- **Onde ver no código:** [Dialog.tsx](../frontend/src/common/Dialog.tsx), [ConfirmDialog.tsx](../frontend/src/common/ConfirmDialog.tsx) e [fakeDialog.ts](../frontend/src/testing/fakeDialog.ts).
 - **Em uma frase:** uso a janela do próprio navegador, que já cuida do teclado, sem instalar pacote.
 
 ## Antes de ir para o mundo real

@@ -9,9 +9,13 @@ import { refusedSummary } from "../common/refusedFields";
 import type { ScreenProps } from "../common/screen";
 import { useFormState } from "../common/useFormState";
 import { useList } from "../common/useList";
+import { AccountActions } from "./AccountActions";
 import { PermissionsLink } from "./PermissionsLink";
 import { ProfileChoices } from "./ProfileChoices";
+import { ResetPasswordDialog } from "./ResetPasswordDialog";
+import { useStatusChange } from "./statusChange";
 import { useLoginSuggestion } from "./useLoginSuggestion";
+import { usePasswordReset } from "./usePasswordReset";
 import {
   emptyUser,
   requestOf,
@@ -37,6 +41,8 @@ type UserFormProps = ScreenProps & {
   record?: User;
   /** Only to be seen: nothing is changed nor saved (USR-51). */
   readOnly?: boolean;
+  /** Also offers what only the Manager does with the account (PERM-11). */
+  canManage?: boolean;
   /** Discards what was typed and shows the current version of the record (CNV-14). */
   onReload?: () => void;
 };
@@ -44,6 +50,8 @@ type UserFormProps = ScreenProps & {
 export function UserForm({
   record,
   readOnly = false,
+  canManage = false,
+  userId,
   onReload,
   isActive,
   canOpen,
@@ -62,7 +70,7 @@ export function UserForm({
   const [errors, setErrors] = useState<UserErrors>({});
   const [failure, setFailure] = useState("");
   const [conflict, setConflict] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSendingRecord, setIsSendingRecord] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const profiles = useList(listProfiles, isActive);
   // USR-47: a profile that no longer exists leaves the choice.
@@ -74,8 +82,12 @@ export function UserForm({
   const isDirty =
     !isSameChoice(selected, stillThere(initial.profileIds)) ||
     screenOrder.some((field) => values[field] !== initial.values[field]);
-  useFormState({ isDirty, isBusy: isSaving }, onFormStateChange);
+  const passwordReset = usePasswordReset(record, userId);
+  // NAV-19: nothing else is accepted while an answer is awaited.
+  const isSending = isSendingRecord || passwordReset.isSending;
+  useFormState({ isDirty, isBusy: isSending }, onFormStateChange);
   const [isAskingAboutProfiles, setIsAskingAboutProfiles] = useState(false);
+  const statusChange = useStatusChange({ record, userId, isDirty, send });
 
   function change(field: UserField, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -126,18 +138,30 @@ export function UserForm({
     return `Cadastro de ${saved.displayName} criado. Passe a senha temporária para a pessoa: ela vai criar a própria senha ao entrar.`;
   }
 
-  async function save() {
+  function save() {
     setIsAskingAboutProfiles(false);
+    send(store);
+  }
+
+  /** Sends what ends the form: on success, the tab goes back to the list with the message. */
+  async function send(operation: () => Promise<string>) {
     setFailure("");
-    setIsSaving(true);
+    passwordReset.clearOutcome();
+    setIsSendingRecord(true);
     try {
-      onSaved(await store());
+      onSaved(await operation());
     } catch (error) {
-      setIsSaving(false);
+      setIsSendingRecord(false);
       if (isConflict(error)) return setConflict(error.message);
       if (!isRefusedFields(error)) return setFailure(errorMessage(error));
       showRefused(error.details.fields!);
     }
+  }
+
+  function openPasswordReset() {
+    // Like every other action, it starts without the failure of the one before.
+    setFailure("");
+    passwordReset.open();
   }
 
   /** CNV-18: each message below its field, and the first of them, on screen, takes the focus. */
@@ -180,20 +204,33 @@ export function UserForm({
           )}
         </ProfileChoices>
         {failure && <Notice tone="error" message={failure} />}
+        {passwordReset.unseenFailure && (
+          <Notice tone="error" message={passwordReset.unseenFailure} />
+        )}
+        {passwordReset.done && (
+          <Notice tone="info" message={passwordReset.done} />
+        )}
         <div className="actions">
           {!readOnly && (
-            <Button type="submit" busy={isSaving}>
+            <Button type="submit" busy={isSending}>
               {record ? "Salvar usuário" : "Cadastrar usuário"}
             </Button>
           )}
           <Button
             type="button"
             variant="secondary"
-            busy={isSaving}
+            busy={isSending}
             onClick={() => onNavigate({ kind: "list" })}
           >
             {readOnly ? "Voltar para a lista" : "Cancelar"}
           </Button>
+          {canManage && record && (
+            <AccountActions
+              busy={isSending}
+              onResetPassword={openPasswordReset}
+              statusChange={statusChange}
+            />
+          )}
         </div>
       </form>
       {isActive && isAskingAboutProfiles && (
@@ -208,6 +245,20 @@ export function UserForm({
           {values.displayName.trim() || "Esta pessoa"} vai conseguir entrar no
           sistema, mas não vai ver nenhuma tela até receber um perfil.
         </ConfirmDialog>
+      )}
+      {isActive && statusChange?.question && (
+        <ConfirmDialog
+          title={statusChange.question.title}
+          keepLabel="Cancelar"
+          discardLabel={statusChange.buttonLabel}
+          onKeep={statusChange.keep}
+          onDiscard={statusChange.apply}
+        >
+          {statusChange.question.text}
+        </ConfirmDialog>
+      )}
+      {isActive && passwordReset.isOpen && (
+        <ResetPasswordDialog name={record!.displayName} reset={passwordReset} />
       )}
       {isActive && conflict && (
         <ConflictDialog
