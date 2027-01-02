@@ -175,6 +175,7 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         var passwordWindow = page.GetByRole(AriaRole.Dialog, new() { Name = "Redefinir senha" });
         await Expect(passwordWindow).ToBeInViewportAsync(new() { Ratio = 1 });
         await ShouldFitTheWidthAsync(page, "janela da senha com nome longo");
+        await ShouldFitTheWindowAsync(passwordWindow, "janela da senha com nome longo");
         await passwordWindow.GetByRole(AriaRole.Button, new() { Name = "Cancelar" }).ClickAsync();
         await Button(page, "Cancelar").ClickAsync();
 
@@ -386,6 +387,12 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         var excess = await page.EvaluateAsync<int>(
             "() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
         excess.ShouldBeLessThanOrEqualTo(0, $"The page scrolls sideways at the step \"{step}\".");
+    }
+
+    private static async Task ShouldFitTheWindowAsync(ILocator window, string step)
+    {
+        var excess = await window.EvaluateAsync<int>("element => element.scrollWidth - element.clientWidth");
+        excess.ShouldBeLessThanOrEqualTo(0, $"The window scrolls sideways at the step \"{step}\".");
     }
 
     /// <summary>The display name is unique in the database that every test shares, and the home screen greets by
