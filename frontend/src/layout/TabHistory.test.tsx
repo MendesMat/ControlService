@@ -222,8 +222,9 @@ test("keeps the search, the filter and the page on the way back", async () => {
   await findLink("Bruno Lima");
   await searchSecondPage(actor, requests);
   const searches = () => requests.filter(({ url }) => url === searchUrl);
-  await openFromList(actor);
   const before = searches().length;
+  await openFromList(actor);
+  expect(searches()).toHaveLength(before);
   const answer = heldAnswer();
   fakeRead(searchUrl, answer.answer);
 
