@@ -18,7 +18,7 @@ type DialogProps = {
 
 /**
  * A window over the page. The `<dialog>` of the browser keeps the focus inside, blocks what is
- * behind and closes with Esc (decision 39).
+ * behind and closes with Esc.
  */
 export function Dialog({
   title,
