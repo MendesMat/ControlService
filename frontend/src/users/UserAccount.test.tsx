@@ -130,3 +130,58 @@ test("deactivates with the version that was read", async () => {
     expect(menuReads(requests)).toBeGreaterThan(readBefore),
   );
 });
+
+// #204-T06
+test("reactivates without a question", async () => {
+  const { actor, requests } = await openManaged({
+    reads: [json(200, inactive)],
+    answers: [json(200, record())],
+  });
+  const readBefore = menuReads(requests);
+
+  await press(actor, "Reativar usuário");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(
+    await screen.findByText(
+      "Acesso de Bruno Lima reativado. A pessoa já pode entrar no sistema.",
+    ),
+  ).toBeDefined();
+  expect(heading("Usuários")).toBeDefined();
+  expect(posts(requests, "reactivate")).toHaveLength(1);
+  expect(posts(requests, "reactivate")[0].headers.get("If-Match")).toBe(
+    '"742"',
+  );
+  await waitFor(() =>
+    expect(menuReads(requests)).toBeGreaterThan(readBefore),
+  );
+});
+
+// #204-T07
+test("asks before reactivating when something typed would be lost", async () => {
+  const { actor, requests } = await openManaged({
+    reads: [json(200, inactive)],
+    answers: [json(200, record())],
+  });
+  await actor.type(field("Rua"), " Nova");
+
+  await press(actor, "Reativar usuário");
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Reativar este usuário?",
+  });
+  expect(
+    within(dialog).getByText(
+      "As alterações não salvas neste cadastro serão descartadas.",
+    ),
+  ).toBeDefined();
+  await answerDialog(actor, "Cancelar");
+  expect(field("Rua").value).toBe("Rua da Assembleia Nova");
+  expect(posts(requests, "reactivate")).toEqual([]);
+
+  await press(actor, "Reativar usuário");
+  await answerDialog(actor, "Reativar usuário");
+
+  await screen.findByText(/Acesso de Bruno Lima reativado/);
+  expect(posts(requests, "reactivate")).toHaveLength(1);
+});

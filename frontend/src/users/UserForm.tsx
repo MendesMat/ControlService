@@ -11,6 +11,7 @@ import { useFormState } from "../common/useFormState";
 import { useList } from "../common/useList";
 import { PermissionsLink } from "./PermissionsLink";
 import { ProfileChoices } from "./ProfileChoices";
+import { statusChangeOf } from "./statusChange";
 import { useLoginSuggestion } from "./useLoginSuggestion";
 import {
   emptyUser,
@@ -30,7 +31,6 @@ import {
 } from "./UserSections";
 import {
   createUser,
-  deactivateUser,
   listProfiles,
   updateUser,
   type User,
@@ -142,9 +142,25 @@ export function UserForm({
     send(store);
   }
 
-  async function deactivate() {
-    const { displayName } = await deactivateUser(record!.id, record!.version);
-    return `Acesso de ${displayName} desativado.`;
+  // USR-19: nobody deactivates their own account.
+  const statusChange =
+    record && record.id !== userId ? statusChangeOf(record) : null;
+  const statusQuestion = statusChange?.question(record!.displayName, isDirty);
+
+  function chooseStatusChange() {
+    if (statusChange!.question(record!.displayName, isDirty)) {
+      return setIsAskingAboutStatus(true);
+    }
+    changeStatus();
+  }
+
+  function changeStatus() {
+    setIsAskingAboutStatus(false);
+    send(async () => {
+      const { send: sendChange, done } = statusChange!;
+      const { displayName } = await sendChange(record!.id, record!.version);
+      return done(displayName);
+    });
   }
 
   /** Sends what ends the form: on success, the tab goes back to the list with the message. */
@@ -220,16 +236,13 @@ export function UserForm({
               <Button type="button" variant="secondary">
                 Redefinir senha
               </Button>
-              {/* USR-19: nobody deactivates their own account. */}
-              {record.id !== userId && (
+              {statusChange && (
                 <Button
                   type="button"
-                  variant="danger"
-                  onClick={() => setIsAskingAboutStatus(true)}
+                  variant={statusChange.variant}
+                  onClick={chooseStatusChange}
                 >
-                  {record.status === "active"
-                    ? "Desativar usuário"
-                    : "Reativar usuário"}
+                  {statusChange.buttonLabel}
                 </Button>
               )}
             </>
@@ -249,21 +262,15 @@ export function UserForm({
           sistema, mas não vai ver nenhuma tela até receber um perfil.
         </ConfirmDialog>
       )}
-      {isActive && isAskingAboutStatus && (
+      {isActive && isAskingAboutStatus && statusQuestion && (
         <ConfirmDialog
-          title="Desativar este usuário?"
+          title={statusQuestion.title}
           keepLabel="Cancelar"
-          discardLabel="Desativar usuário"
+          discardLabel={statusChange!.buttonLabel}
           onKeep={() => setIsAskingAboutStatus(false)}
-          onDiscard={() => {
-            setIsAskingAboutStatus(false);
-            send(deactivate);
-          }}
+          onDiscard={changeStatus}
         >
-          {record!.displayName} não vai mais conseguir entrar no sistema. Você
-          pode reativar depois.
-          {isDirty &&
-            " As alterações não salvas neste cadastro serão descartadas."}
+          {statusQuestion.text}
         </ConfirmDialog>
       )}
       {isActive && conflict && (
