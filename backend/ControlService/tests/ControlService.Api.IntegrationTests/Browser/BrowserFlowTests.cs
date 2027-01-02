@@ -275,6 +275,63 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
         await Expect(page.GetByLabel("Login")).ToHaveValueAsync(person.Login);
     }
 
+    // #204-T17
+    [Fact]
+    public async Task What_the_manager_does_to_the_account_counts_at_sign_in()
+    {
+        var manager = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Gina"));
+        await AuthTestSupport.GrantAsync(browser.Services, manager.Id, ScreenKeys.Users, AccessLevel.Manager);
+        var person = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Beto"));
+        const string TemporaryPassword = "senha-temporaria-1";
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, manager);
+        await Expect(Title(page)).ToHaveTextAsync("Olá, Gina");
+        var recordAddress = $"/#/gerenciamento/usuarios/{person.Id}";
+        await page.GotoAsync(recordAddress);
+
+        await Button(page, "Redefinir senha").ClickAsync();
+        var window = page.GetByRole(AriaRole.Dialog, new() { Name = "Redefinir senha" });
+        await window.GetByLabel("Senha temporária").FillAsync(TemporaryPassword);
+        await window.GetByRole(AriaRole.Button, new() { Name = "Redefinir senha" }).ClickAsync();
+        await Expect(page.GetByText($"Senha temporária de {person.DisplayName} definida.")).ToBeVisibleAsync();
+        await ShouldLandAtAsync(person with { Password = TemporaryPassword }, "Crie uma senha nova");
+
+        await Button(page, "Desativar usuário").ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Desativar este usuário?" })
+            .GetByRole(AriaRole.Button, new() { Name = "Desativar usuário" })
+            .ClickAsync();
+        await Expect(page.GetByText($"Acesso de {person.DisplayName} desativado.")).ToBeVisibleAsync();
+        await ShouldBeRefusedAsync(
+            person with { Password = TemporaryPassword },
+            "Este acesso está desativado. Fale com o responsável pelo sistema.");
+
+        await page.GotoAsync(recordAddress);
+        await Button(page, "Reativar usuário").ClickAsync();
+        await Expect(page.GetByText($"Acesso de {person.DisplayName} reativado.")).ToBeVisibleAsync();
+        await ShouldLandAtAsync(person with { Password = TemporaryPassword }, "Crie uma senha nova");
+    }
+
+    /// <summary>Signs in on another browser and checks the screen the person gets.</summary>
+    private async Task ShouldLandAtAsync(TestUser user, string title)
+    {
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, user);
+        await Expect(Title(page)).ToHaveTextAsync(title);
+    }
+
+    private async Task ShouldBeRefusedAsync(TestUser user, string message)
+    {
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("/");
+        await SignInAsync(page, user);
+        await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync(message);
+    }
+
     private async Task<IPage> OpenUserListAsReaderAsync(IBrowserContext context, TestUser person)
     {
         var reader = await AuthTestSupport.CreateUserAsync(browser.Services, displayName: UniqueName("Lia"));
