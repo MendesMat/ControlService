@@ -1,14 +1,17 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { json, type SentRequest } from "../testing/fakeApi";
+import { json, noAnswerYet, type SentRequest } from "../testing/fakeApi";
 import { fakeDevice } from "../testing/fakeDevice";
 import { fakeDialog } from "../testing/fakeDialog";
 import { fakeLocks } from "../testing/fakeLocks";
 import {
   admin,
   brunoUrl,
+  conflict,
+  conflictMessage,
   field,
+  findBox,
   heading,
   openRecord,
   type Opening,
@@ -66,9 +69,7 @@ const openManaged = (opening: Opening = {}) =>
   openRecord({ level: "gerenciador", ...opening });
 
 const answerDialog = (actor: UserEvent, name: string) =>
-  actor.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name }),
-  );
+  actor.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
 
 // #204-T03
 test("asks before deactivating", async () => {
@@ -126,9 +127,7 @@ test("deactivates with the version that was read", async () => {
   expect(posts(requests, "deactivate")[0].headers.get("If-Match")).toBe(
     '"742"',
   );
-  await waitFor(() =>
-    expect(menuReads(requests)).toBeGreaterThan(readBefore),
-  );
+  await waitFor(() => expect(menuReads(requests)).toBeGreaterThan(readBefore));
 });
 
 // #204-T06
@@ -152,9 +151,7 @@ test("reactivates without a question", async () => {
   expect(posts(requests, "reactivate")[0].headers.get("If-Match")).toBe(
     '"742"',
   );
-  await waitFor(() =>
-    expect(menuReads(requests)).toBeGreaterThan(readBefore),
-  );
+  await waitFor(() => expect(menuReads(requests)).toBeGreaterThan(readBefore));
 });
 
 // #204-T07
@@ -184,4 +181,78 @@ test("asks before reactivating when something typed would be lost", async () => 
 
   await screen.findByText(/Acesso de Bruno Lima reativado/);
   expect(posts(requests, "reactivate")).toHaveLength(1);
+});
+
+const refused = (code: string, message: string) => json(409, { code, message });
+
+// #204-T08
+test("shows the refusal and keeps what was typed", async () => {
+  const message = "Só é possível reativar um acesso desativado.";
+  const { actor } = await openManaged({
+    reads: [json(200, inactive)],
+    answers: [refused("not_inactive", message)],
+  });
+  await actor.type(field("Rua"), " Nova");
+
+  await press(actor, "Reativar usuário");
+  await answerDialog(actor, "Reativar usuário");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe(message);
+  expect(alert.nextElementSibling?.textContent).toContain("Salvar usuário");
+  expect(field("Rua").value).toBe("Rua da Assembleia Nova");
+  for (const name of ["Salvar usuário", "Cancelar", "Reativar usuário"]) {
+    expect(
+      screen.getByRole("button", { name }).getAttribute("aria-disabled"),
+    ).toBeNull();
+  }
+});
+
+// #204-T09
+test("warns of a conflict when deactivating", async () => {
+  const { actor, requests } = await openManaged({
+    reads: [
+      json(200, record()),
+      json(200, record({ displayName: "Bruno Souza", version: "800" })),
+    ],
+    answers: [conflict],
+  });
+
+  await press(actor, "Desativar usuário");
+  await answerDialog(actor, "Desativar usuário");
+  const dialog = await screen.findByRole("dialog", {
+    name: "Outra pessoa alterou este cadastro",
+  });
+  expect(within(dialog).getByText(conflictMessage)).toBeDefined();
+  await answerDialog(actor, "Recarregar");
+
+  await findBox("Vendedor");
+  expect(field("Nome de exibição").value).toBe("Bruno Souza");
+  expect(posts(requests, "deactivate")).toHaveLength(1);
+});
+
+// #204-T10
+test("accepts no other action while deactivating", async () => {
+  const { actor, requests } = await openManaged({ answers: [noAnswerYet] });
+
+  await press(actor, "Desativar usuário");
+  await answerDialog(actor, "Desativar usuário");
+  await press(actor, "Desativar usuário");
+  await press(actor, "Salvar usuário");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(posts(requests, "deactivate")).toHaveLength(1);
+  expect(requests.filter(({ method }) => method === "PUT")).toEqual([]);
+  for (const name of [
+    "Salvar usuário",
+    "Cancelar",
+    "Redefinir senha",
+    "Desativar usuário",
+    "Fechar aba Bruno Lima",
+    "Sair",
+  ]) {
+    expect(
+      screen.getByRole("button", { name }).getAttribute("aria-disabled"),
+    ).toBe("true");
+  }
 });

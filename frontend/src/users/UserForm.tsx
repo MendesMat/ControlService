@@ -29,12 +29,7 @@ import {
   EmergencySection,
   PersonalSection,
 } from "./UserSections";
-import {
-  createUser,
-  listProfiles,
-  updateUser,
-  type User,
-} from "./usersApi";
+import { createUser, listProfiles, updateUser, type User } from "./usersApi";
 import "../common/form.css";
 import "./users.css";
 
@@ -233,13 +228,14 @@ export function UserForm({
           </Button>
           {canManage && record && (
             <>
-              <Button type="button" variant="secondary">
+              <Button type="button" variant="secondary" busy={isSending}>
                 Redefinir senha
               </Button>
               {statusChange && (
                 <Button
                   type="button"
                   variant={statusChange.variant}
+                  busy={isSending}
                   onClick={chooseStatusChange}
                 >
                   {statusChange.buttonLabel}
