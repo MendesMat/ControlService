@@ -389,8 +389,21 @@ public sealed class BrowserFlowTests(BrowserFixture browser) : IClassFixture<Bro
 
         await Expect(fullName).ToBeFocusedAsync();
         await Expect(fullName).ToBeInViewportAsync(new() { Ratio = 1 });
+        await ShouldBeBelowTheTabBarAsync(page, fullName);
+
+        // Going back to a field that lies behind the bar brings it out, too.
+        await page.GetByLabel("Nome de exibição").FocusAsync();
+        await fullName.EvaluateAsync("field => window.scrollBy(0, field.getBoundingClientRect().top - 4)");
+        await page.Keyboard.PressAsync("Shift+Tab");
+
+        await Expect(fullName).ToBeFocusedAsync();
+        await ShouldBeBelowTheTabBarAsync(page, fullName);
+    }
+
+    private static async Task ShouldBeBelowTheTabBarAsync(IPage page, ILocator element)
+    {
         var bar = (await page.GetByRole(AriaRole.Tablist).BoundingBoxAsync())!;
-        (await fullName.BoundingBoxAsync())!.Y.ShouldBeGreaterThanOrEqualTo(bar.Y + bar.Height);
+        (await element.BoundingBoxAsync())!.Y.ShouldBeGreaterThanOrEqualTo(bar.Y + bar.Height);
     }
 
     // #152-T20
